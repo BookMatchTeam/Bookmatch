@@ -10,7 +10,7 @@ trabalham no monorepo do BookMatch.
 | `backend/` | API REST: NestJS 12, ESM, Prisma 7, MariaDB, Vitest | `backend/ARCHITECTURE.md`, `backend/README.md` |
 | `frontend/` | App React 19 + Vite, PWA, Tailwind, shadcn | `frontend/ARCHITECTURE.md`, `frontend/README.md`, `frontend/docs/contrato-api.md` |
 | `infra/edge/` | Caddy de borda (HTTPS e domínios) | `infra/edge/README.md` |
-| `docs/` | Specs, relatórios e modelos de tabelas | `docs/specs/molde-spec.md`, `docs/modelos-tabelas.md` |
+| `docs/` | Specs, relatórios e modelos de tabelas | `docs/specs/form-spec.md`, `docs/modelos-tabelas.md` |
 | `.github/workflows/` | CI/CD separado por parte (backend, frontend, edge) | `README.md` da raiz |
 
 Cada parte tem seu próprio `package.json`. Rode os comandos de dentro da pasta
@@ -66,7 +66,7 @@ npm run lint && npm run build
 
 ## Fluxo de uma funcionalidade
 
-1. **Spec**: copie `docs/specs/molde-spec.md` para
+1. **Spec**: copie `docs/specs/form-spec.md` para
    `docs/specs/<funcionalidade>/spec.md`. A spec contém só decisões tomadas.
 2. **Implementação**: uma branch por funcionalidade, seguindo a spec. Se a
    implementação exigir uma decisão que a spec não cobre, pergunte em vez de
@@ -83,6 +83,10 @@ npm run lint && npm run build
   mudança é de uma parte só: `feat(backend): ...`, `fix(frontend): ...`,
   `docs: ...`.
 - Um commit por mudança lógica. Não misture backend e frontend no mesmo commit.
+- Worktrees ficam em `.worktrees/` na raiz do repositório, que o `.gitignore`
+  já ignora, com o nome da branch sem o prefixo:
+  `git worktree add .worktrees/<assunto> <tipo>/<assunto>`. Não crie worktrees
+  fora dessa pasta.
 - O merge na `main` dispara deploy automático em produção. Não rode os scripts
   de `deploy/` nem os workflows de CD manualmente sem pedido explícito.
 
