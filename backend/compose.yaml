@@ -54,5 +54,61 @@ services:
       retries: 12
       start_period: 10s
 
+  # Armazenamento de arquivos compativel com S3 (ADR-006). Sobe com o db:up.
+  # Na primeira subida, o proprio Garage monta o cluster de um no e cria a
+  # chave de acesso e o bucket com os valores STORAGE_* do .env.
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-0000000000000000000000000000000000000000000000000000000000000000}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-garage-admin-dev}
+      GARAGE_DEFAULT_ACCESS_KEY: ${STORAGE_ACCESS_KEY_ID:-GK000000000000000000000001}
+      GARAGE_DEFAULT_SECRET_KEY: ${STORAGE_SECRET_ACCESS_KEY:-1111111111111111111111111111111111111111111111111111111111111111}
+      GARAGE_DEFAULT_BUCKET: ${STORAGE_BUCKET:-bookmatch}
+    ports:
+      - "3900:3900"
+    volumes:
+      - ./deploy/garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+    healthcheck:
+      # A imagem nao tem shell nem curl: o proprio binario confere o no.
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  # Garage descartavel dos testes de integracao (npm run storage:test:up).
+  # Mesmo papel do mariadb-test: profile "test", outra porta e dados em
+  # memoria.
+  garage-test:
+    image: dxflrs/garage:v2.6.0
+    profiles: ["test"]
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: "0000000000000000000000000000000000000000000000000000000000000000"
+      GARAGE_ADMIN_TOKEN: garage-admin-test
+      GARAGE_DEFAULT_ACCESS_KEY: GK000000000000000000000002
+      GARAGE_DEFAULT_SECRET_KEY: "2222222222222222222222222222222222222222222222222222222222222222"
+      GARAGE_DEFAULT_BUCKET: bookmatch-test
+    ports:
+      - "3910:3900"
+    volumes:
+      - ./deploy/garage.toml:/etc/garage.toml:ro
+    tmpfs:
+      - /var/lib/garage/meta
+      - /var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 3s
+      timeout: 5s
+      retries: 12
+      start_period: 3s
+
 volumes:
   mariadb_data:
+  garage_meta:
+  garage_data:

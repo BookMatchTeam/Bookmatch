@@ -145,6 +145,39 @@ class EnvironmentReader {
     return value;
   }
 
+  /** URL `http` ou `https`. Uma barra final é removida. */
+  httpUrl(variable: string): string {
+    const value = this.required(variable);
+
+    if (value === '') {
+      return value;
+    }
+
+    const url = URL.canParse(value) ? new URL(value) : null;
+
+    if (
+      url === null ||
+      (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+      url.hostname === ''
+    ) {
+      this.issues.push({ variable, message: 'deve ser uma URL http ou https' });
+      return value;
+    }
+
+    return value.replace(/\/$/, '');
+  }
+
+  /** Valor obrigatório que precisa seguir um formato. */
+  matching(variable: string, pattern: RegExp, message: string): string {
+    const value = this.required(variable);
+
+    if (value !== '' && !pattern.test(value)) {
+      this.issues.push({ variable, message });
+    }
+
+    return value;
+  }
+
   appPassword(variable: string): string {
     return this.required(variable).replaceAll(' ', '');
   }
@@ -273,6 +306,21 @@ export function validateEnvironment(environment: Environment): AppConfig {
       secure: read.boolean('SMTP_SECURE'),
       auth: Object.freeze({ user: smtpUser, password: smtpPassword }),
       from: `"${fromName}" <${fromAddress}>`,
+    }),
+    storage: Object.freeze({
+      endpoint: read.httpUrl('STORAGE_ENDPOINT'),
+      region: read.string('STORAGE_REGION'),
+      bucket: read.string('STORAGE_BUCKET'),
+      accessKeyId: read.matching(
+        'STORAGE_ACCESS_KEY_ID',
+        /^GK[0-9a-f]{24}$/,
+        'deve ser GK seguido de 24 caracteres hexadecimais',
+      ),
+      secretAccessKey: read.matching(
+        'STORAGE_SECRET_ACCESS_KEY',
+        /^[0-9a-f]{64}$/,
+        'deve ter 64 caracteres hexadecimais',
+      ),
     }),
   };
 

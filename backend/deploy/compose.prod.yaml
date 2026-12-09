@@ -4,6 +4,8 @@
 # Servicos:
 # - api:     a aplicacao, imagem pronta baixada do GHCR.
 # - mariadb: o banco, acessivel apenas pela rede interna deste projeto.
+# - garage:  armazenamento de arquivos compativel com S3 (ADR-006), acessivel
+#            apenas pela rede interna deste projeto.
 # - migrate: tarefa avulsa que aplica as migrations do Prisma. Nao fica
 #            rodando; e executada pelo deploy.sh a cada deploy.
 #
@@ -63,6 +65,11 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:?defina SMTP_PASSWORD no .env}
       EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:?defina EMAIL_FROM_NAME no .env}
       EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:?defina EMAIL_FROM_ADDRESS no .env}
+      STORAGE_ENDPOINT: http://garage:3900
+      STORAGE_REGION: garage
+      STORAGE_BUCKET: ${STORAGE_BUCKET:?defina STORAGE_BUCKET no .env}
+      STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:?defina STORAGE_ACCESS_KEY_ID no .env}
+      STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:?defina STORAGE_SECRET_ACCESS_KEY no .env}
     # Sem "ports": a API so e alcancada pelo Caddy de borda, pela rede "edge".
     networks:
       default:
@@ -84,6 +91,8 @@ services:
     depends_on:
       mariadb:
         condition: service_healthy
+      garage:
+        condition: service_healthy
 
   mariadb:
     image: mariadb:11.8.9
@@ -104,6 +113,35 @@ services:
       retries: 12
       start_period: 10s
 
+  garage:
+    image: dxflrs/garage:v2.6.0
+    logging: *logging
+    restart: unless-stopped
+    # Na primeira subida, o Garage monta o cluster de um no e cria a chave de
+    # acesso e o bucket com os valores abaixo, os mesmos que a API usa. Nas
+    # seguintes, reaproveita o que ja existe nos volumes.
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?defina GARAGE_RPC_SECRET no .env}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?defina GARAGE_ADMIN_TOKEN no .env}
+      GARAGE_DEFAULT_ACCESS_KEY: ${STORAGE_ACCESS_KEY_ID:?defina STORAGE_ACCESS_KEY_ID no .env}
+      GARAGE_DEFAULT_SECRET_KEY: ${STORAGE_SECRET_ACCESS_KEY:?defina STORAGE_SECRET_ACCESS_KEY no .env}
+      GARAGE_DEFAULT_BUCKET: ${STORAGE_BUCKET:?defina STORAGE_BUCKET no .env}
+    # Sem "ports" e fora da rede "edge": so a API alcanca o Garage.
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      # Os arquivos enviados pelas pessoas. Nao podem ser recriados: este
+      # volume precisa entrar no backup da VPS.
+      - garage_data:/var/lib/garage/data
+    healthcheck:
+      # A imagem nao tem shell nem curl: o proprio binario confere o no.
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
   migrate:
     # So a CLI do Prisma, o schema e as migrations (estagio migrate do Dockerfile).
     image: ghcr.io/bookmatchteam/bookmatch-backend-migrate:${IMAGE_TAG:-defina-IMAGE_TAG}
@@ -116,6 +154,8 @@ services:
 
 volumes:
   mariadb_data:
+  garage_meta:
+  garage_data:
 
 networks:
   # Rede compartilhada com o Caddy de borda e o frontend. Criada pelo deploy.sh

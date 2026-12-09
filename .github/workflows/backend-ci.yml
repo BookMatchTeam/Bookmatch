@@ -38,6 +38,7 @@ jobs:
       FRONTEND_URL: https://bookmatch.galpao.tech
     # Banco dos testes de integracao, com os mesmos valores do servico
     # mariadb-test do compose.yaml (padroes de test/support/test-database.ts).
+    # O Garage dos testes sobe num passo proprio, mais abaixo.
     services:
       mariadb-test:
         image: mariadb:11.8.9
@@ -70,6 +71,10 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run test:e2e
+      # Garage dos testes de integracao. O GitHub Actions nao repassa o comando
+      # nem o garage.toml a um container de "services", entao ele sobe pelo
+      # compose.yaml (servico garage-test).
+      - run: npm run storage:test:up
       - run: npm run test:integration
 
       # Monta as imagens e liga banco, migrations e API como na VPS, chamando
