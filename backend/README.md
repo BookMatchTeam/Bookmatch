@@ -12,7 +12,7 @@ NodeAdapter, Prisma ORM 7 e MariaDB.
 ## Preparação
 
 ```bash
-cp .env.example .env   # gere o VERIFICATION_CODE_SECRET: openssl rand -hex 32
+cp .env.example .env   # gere chaves distintas para VERIFICATION_CODE_SECRET e SESSION_JWT_SECRET: openssl rand -hex 32
 npm install
 npm run db:up          # MariaDB
 npm run prisma:generate

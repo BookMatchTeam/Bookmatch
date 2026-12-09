@@ -25,6 +25,10 @@ export const testConfig: AppConfig = {
   cors: { origins: ['http://localhost:5173', 'http://localhost:3000'] },
   terms: { version: '1' },
   verificationCode: { secret: 'segredo-de-teste-com-32-caracteres!' },
+  session: {
+    secret: 'segredo-de-sessao-com-32-caracteres!!',
+    cookieSecure: false,
+  },
   mail: {
     host: 'smtp.gmail.com',
     port: 465,

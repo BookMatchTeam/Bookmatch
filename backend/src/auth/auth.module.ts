@@ -11,29 +11,44 @@ import type { VerificationCodeMailer } from './application/gateways/verification
 import type { CreateAccountGateway } from './application/usecases/create-account/create-account.gateway.js';
 import { CreateAccountUseCase } from './application/usecases/create-account/create-account.use-case.js';
 import type { PasswordHasher } from './application/usecases/create-account/password-hasher.gateway.js';
+import type { GetSessionGateway } from './application/usecases/get-session/get-session.gateway.js';
+import { GetSessionUseCase } from './application/usecases/get-session/get-session.use-case.js';
 import type { ResendVerificationCodeGateway } from './application/usecases/resend-verification-code/resend-verification-code.gateway.js';
 import { ResendVerificationCodeUseCase } from './application/usecases/resend-verification-code/resend-verification-code.use-case.js';
+import type { PasswordVerifier } from './application/usecases/sign-in/password-verifier.gateway.js';
+import type { SignInGateway } from './application/usecases/sign-in/sign-in.gateway.js';
+import { SignInUseCase } from './application/usecases/sign-in/sign-in.use-case.js';
 import type { VerifyEmailGateway } from './application/usecases/verify-email/verify-email.gateway.js';
 import { VerifyEmailUseCase } from './application/usecases/verify-email/verify-email.use-case.js';
 import {
   CREATE_ACCOUNT_GATEWAY,
+  GET_SESSION_GATEWAY,
   PASSWORD_HASHER,
   RESEND_VERIFICATION_CODE_GATEWAY,
+  SIGN_IN_GATEWAY,
   VERIFICATION_CODE_GENERATOR,
   VERIFICATION_CODE_HASHER,
   VERIFICATION_CODE_MAILER,
   VERIFY_EMAIL_GATEWAY,
 } from './infra/auth.tokens.js';
-import { Argon2PasswordHasher } from './infra/crypto/argon2-password-hasher.js';
+import {
+  Argon2PasswordHasher,
+  createDummyPasswordHash,
+} from './infra/crypto/argon2-password-hasher.js';
 import { HmacVerificationCodeHasher } from './infra/crypto/hmac-verification-code-hasher.js';
 import { RandomVerificationCodeGenerator } from './infra/crypto/random-verification-code-generator.js';
 import { CreateAccountController } from './infra/http/create-account.controller.js';
 import { ResendVerificationCodeController } from './infra/http/resend-verification-code.controller.js';
+import { SessionController } from './infra/http/session.controller.js';
 import { VerifyEmailController } from './infra/http/verify-email.controller.js';
 import { VerificationCodeEmailMailer } from './infra/mail/verification-code-email-mailer.js';
 import { PrismaCreateAccountGateway } from './infra/persistence/prisma/prisma-create-account.gateway.js';
 import { PrismaResendVerificationCodeGateway } from './infra/persistence/prisma/prisma-resend-verification-code.gateway.js';
+import { PrismaSessionGateway } from './infra/persistence/prisma/prisma-session.gateway.js';
 import { PrismaVerifyEmailGateway } from './infra/persistence/prisma/prisma-verify-email.gateway.js';
+import { SessionCookies } from './infra/session/session-cookies.js';
+import { SessionTokenService } from './infra/session/session-token.service.js';
+import { SessionGuard } from './infra/session/session.guard.js';
 
 @Module({
   imports: [EmailModule],
@@ -41,6 +56,7 @@ import { PrismaVerifyEmailGateway } from './infra/persistence/prisma/prisma-veri
     CreateAccountController,
     VerifyEmailController,
     ResendVerificationCodeController,
+    SessionController,
   ],
   providers: [
     { provide: CREATE_ACCOUNT_GATEWAY, useClass: PrismaCreateAccountGateway },
@@ -134,6 +150,40 @@ import { PrismaVerifyEmailGateway } from './infra/persistence/prisma/prisma-veri
         ID_GENERATOR,
         CLOCK,
       ],
+    },
+    { provide: SIGN_IN_GATEWAY, useClass: PrismaSessionGateway },
+    { provide: GET_SESSION_GATEWAY, useClass: PrismaSessionGateway },
+    {
+      provide: SessionTokenService,
+      useFactory: (config: AppConfig, clock: Clock) =>
+        new SessionTokenService(config.session.secret, clock),
+      inject: [APP_CONFIG, CLOCK],
+    },
+    {
+      provide: SessionCookies,
+      useFactory: (config: AppConfig) =>
+        new SessionCookies(config.session.cookieSecure),
+      inject: [APP_CONFIG],
+    },
+    SessionGuard,
+    {
+      provide: SignInUseCase,
+      useFactory: async (
+        gateway: SignInGateway,
+        passwordVerifier: PasswordVerifier,
+      ) =>
+        new SignInUseCase({
+          gateway,
+          passwordVerifier,
+          dummyPasswordHash: await createDummyPasswordHash(),
+        }),
+      inject: [SIGN_IN_GATEWAY, PASSWORD_HASHER],
+    },
+    {
+      provide: GetSessionUseCase,
+      useFactory: (gateway: GetSessionGateway) =>
+        new GetSessionUseCase({ gateway }),
+      inject: [GET_SESSION_GATEWAY],
     },
   ],
 })

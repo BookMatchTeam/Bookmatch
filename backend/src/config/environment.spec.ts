@@ -14,6 +14,8 @@ const validEnvironment = {
   TERMS_VERSION: '1',
   CORS_ORIGINS: 'http://localhost:5173,http://localhost:3000',
   VERIFICATION_CODE_SECRET: 'a'.repeat(32),
+  SESSION_JWT_SECRET: 'b'.repeat(32),
+  SESSION_COOKIE_SECURE: 'false',
   SMTP_HOST: 'smtp.gmail.com',
   SMTP_PORT: '465',
   SMTP_SECURE: 'true',
@@ -57,6 +59,7 @@ describe('validateEnvironment', () => {
       },
       terms: { version: '1' },
       verificationCode: { secret: 'a'.repeat(32) },
+      session: { secret: 'b'.repeat(32), cookieSecure: false },
       mail: {
         host: 'smtp.gmail.com',
         port: 465,
@@ -80,6 +83,7 @@ describe('validateEnvironment', () => {
     expect(Object.isFrozen(config.cors.origins)).toBe(true);
     expect(Object.isFrozen(config.terms)).toBe(true);
     expect(Object.isFrozen(config.verificationCode)).toBe(true);
+    expect(Object.isFrozen(config.session)).toBe(true);
     expect(Object.isFrozen(config.mail)).toBe(true);
   });
 
@@ -218,6 +222,44 @@ describe('validateEnvironment', () => {
           message: 'deve ter pelo menos 32 caracteres',
         },
       ]);
+    });
+  });
+
+  describe('SESSION', () => {
+    it('acumula chave curta, cookie inválido e chave igual à de verificação', () => {
+      expect(
+        captureIssues({
+          ...validEnvironment,
+          SESSION_JWT_SECRET: 'curta',
+          SESSION_COOKIE_SECURE: 'sim',
+        }),
+      ).toEqual([
+        {
+          variable: 'SESSION_JWT_SECRET',
+          message: 'deve ter pelo menos 32 caracteres',
+        },
+        {
+          variable: 'SESSION_COOKIE_SECURE',
+          message: 'deve ser true ou false',
+        },
+      ]);
+      expect(
+        captureIssues({
+          ...validEnvironment,
+          SESSION_JWT_SECRET: validEnvironment.VERIFICATION_CODE_SECRET,
+        }),
+      ).toContainEqual({
+        variable: 'SESSION_JWT_SECRET',
+        message: 'deve ser diferente de VERIFICATION_CODE_SECRET',
+      });
+    });
+    it('exige cookie Secure em produção', () => {
+      expect(
+        captureIssues({ ...validEnvironment, NODE_ENV: 'production' }),
+      ).toContainEqual({
+        variable: 'SESSION_COOKIE_SECURE',
+        message: 'deve ser true em produção',
+      });
     });
   });
 
