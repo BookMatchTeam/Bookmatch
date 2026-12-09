@@ -20,7 +20,7 @@ código por e-mail e, ao informá-lo, tem a conta ativada.
 |---|---|
 | Login, sessão e cookie | Terá spec própria. Esta spec só cria e ativa a conta |
 | Login com Google | Não será feito agora. O modelo exige senha |
-| Foto de perfil | Terá spec própria (armazenamento e redimensionamento). O campo opcional da tela não é enviado |
+| Foto de perfil | Terá spec própria (armazenamento e redimensionamento). O cadastro não tem campo de foto: ela só é enviada depois do login. Até lá, o avatar mostra as iniciais do nome e do sobrenome sobre um fundo colorido |
 | Nome de usuário (username) | A conta é identificada só pelo e-mail |
 | Recuperação de senha | Terá spec própria. A tabela de códigos já prevê o propósito `PASSWORD_RESET` |
 | Integração da tela no frontend e tela de digitar o código | Terá spec do frontend, que parte do relatório desta |
