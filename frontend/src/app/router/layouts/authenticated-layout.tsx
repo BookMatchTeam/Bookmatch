@@ -4,6 +4,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { paths } from '@/app/router/paths'
 import { PagePlaceholder } from '@/components/page-placeholder'
 import { Button } from '@/components/ui/button'
+import { UserAvatar } from '@/components/user-avatar'
 import {
   useSession,
   useSignOutMutation,
@@ -110,10 +111,13 @@ function AuthenticatedShell({ user }: { user: SessionUser }) {
 
           <div className="flex items-center justify-between gap-3 sm:justify-end">
             <span
-              className="truncate text-sm text-muted-foreground"
+              className="flex min-w-0 items-center gap-2"
               title={user.email}
             >
-              {user.name}
+              <UserAvatar name={user.name} colorSeed={user.id} />
+              <span className="truncate text-sm text-muted-foreground">
+                {user.name}
+              </span>
             </span>
             <Button
               variant="outline"

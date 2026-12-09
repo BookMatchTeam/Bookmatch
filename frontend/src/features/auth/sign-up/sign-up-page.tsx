@@ -17,7 +17,6 @@ import {
 } from '@/features/auth/components/auth-form-styles'
 import { AuthPageFooter } from '@/features/auth/components/auth-page-footer'
 import { AuthPageShell } from '@/features/auth/components/auth-page-shell'
-import { AvatarUploadField } from '@/features/auth/components/avatar-upload-field'
 import { GoogleSignInButton } from '@/features/auth/components/google-sign-in-button'
 import { OrDivider } from '@/features/auth/components/or-divider'
 import { PasswordVisibilityToggle } from '@/features/auth/components/password-visibility-toggle'
@@ -127,8 +126,6 @@ export function SignUpPage() {
               Seu próximo capítulo começa aqui.
             </p>
           </div>
-
-          <AvatarUploadField />
 
           <FormField
             control={form.control}

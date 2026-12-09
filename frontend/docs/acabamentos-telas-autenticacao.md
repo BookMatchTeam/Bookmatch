@@ -26,7 +26,6 @@ src/features/auth/
 │   ├── auth-input-variants.ts
 │   ├── auth-text-link.tsx
 │   ├── auth-theme-toggle.tsx
-│   ├── avatar-upload-field.tsx
 │   ├── google-sign-in-button.tsx
 │   ├── password-field.tsx
 │   ├── state-select-field.tsx
@@ -40,8 +39,6 @@ src/features/auth/
 │   └── use-auth-theme.ts
 ├── layouts/
 │   └── auth-layout.tsx
-├── lib/
-│   └── validate-avatar.ts
 ├── pages/
 │   ├── recover-password-page.tsx
 │   ├── sign-in-page.tsx
