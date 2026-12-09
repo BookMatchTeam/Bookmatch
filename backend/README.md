@@ -7,14 +7,14 @@ NodeAdapter, Prisma ORM 7 e MariaDB.
 
 - Node.js 22.22.3+ na linha 22, ou Node.js 24.15+
 - npm
-- Docker com Docker Compose para o banco local
+- Docker com Docker Compose para o banco e o armazenamento de arquivos locais
 
 ## Preparação
 
 ```bash
 cp .env.example .env   # gere chaves distintas para VERIFICATION_CODE_SECRET e SESSION_JWT_SECRET: openssl rand -hex 32
 npm install
-npm run db:up          # MariaDB
+npm run db:up          # MariaDB e Garage (armazenamento de arquivos)
 npm run prisma:generate
 npx prisma migrate deploy
 ```
@@ -39,6 +39,25 @@ Para alterar o schema, crie uma migration nova:
 npm run prisma:migrate -- --name <nome>
 ```
 
+### Armazenamento de arquivos
+
+As imagens enviadas pelas pessoas ficam no Garage, um servidor de arquivos
+compatível com S3 que roda no Docker Compose (ADR-006). O `npm run db:up` já o
+sobe na porta 3900 e, na primeira subida, cria a chave de acesso e o bucket
+com os valores `STORAGE_*` do `.env`.
+
+A API acessa o Garage pelo `ObjectStorageService` (`src/storage`). As chaves
+dos arquivos são montadas só por `storageKeys` (`src/storage/storage-keys.ts`),
+que organiza o bucket em pastas por dono:
+
+```text
+bookmatch/
+|-- users/<userId>/profile-photo/<photoId>.webp
+`-- books/<bookId>/photos/<photoId>.webp
+```
+
+As regras estão em `docs/specs/armazenamento-arquivos/spec.md`.
+
 ## Execução
 
 ```bash
@@ -59,13 +78,15 @@ npm test
 npm run test:e2e
 ```
 
-Os testes de integração usam um MariaDB próprio, separado do de
-desenvolvimento:
+Os testes de integração usam um MariaDB e um Garage próprios, separados dos
+de desenvolvimento:
 
 ```bash
 npm run db:test:up
+npm run storage:test:up
 npm run test:integration
 npm run db:test:down
+npm run storage:test:down
 ```
 
 ## Integração contínua

@@ -11,6 +11,7 @@ import {
 import { AppModule } from '../../src/app.module.js';
 import { APP_CONFIG, type AppConfig } from '../../src/config/app-config.js';
 import { EmailService } from '../../src/email/email.service.js';
+import { ObjectStorageService } from '../../src/storage/object-storage.service.js';
 import { configureApp } from '../../src/configure-app.js';
 
 export const testConfig: AppConfig = {
@@ -35,6 +36,13 @@ export const testConfig: AppConfig = {
     secure: true,
     auth: { user: 'teste@gmail.com', password: 'senha-de-app' },
     from: '"BookMatch" <teste@gmail.com>',
+  },
+  storage: {
+    endpoint: 'http://localhost:3910',
+    region: 'garage',
+    bucket: 'bookmatch-test',
+    accessKeyId: `GK${'0'.repeat(24)}`,
+    secretAccessKey: '0'.repeat(64),
   },
 };
 
@@ -106,7 +114,11 @@ export async function createTestApp(
     .useValue({
       onModuleInit: async () => undefined,
       send: async () => ({ messageId: 'fake-message-id' }),
-    });
+    })
+    // Nenhum teste e2e fala com o Garage: os domínios trocam o armazenamento
+    // por um em memória. Isto só evita a conferência do bucket na subida.
+    .overrideProvider(ObjectStorageService)
+    .useValue({ onModuleInit: async () => undefined });
 
   for (const { provide, useValue } of options.overrides ?? []) {
     builder = builder.overrideProvider(provide).useValue(useValue);
