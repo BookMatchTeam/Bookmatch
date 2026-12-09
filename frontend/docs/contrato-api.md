@@ -200,5 +200,11 @@ navegador) passa pela checagem de origem, mas ainda precisa do header.
 
 ### Aplicação
 
-- [ ] Tratar `401` de forma global, por exemplo no `onError` do `QueryCache`, limpando a sessão e redirecionando para `/entrar`. Depende do fluxo de autenticação da Etapa 5.
+- [x] Tratar `401` de forma global, por exemplo no `onError` do `QueryCache`, limpando a sessão e redirecionando para `/entrar`. Depende do fluxo de autenticação da Etapa 5.
+
+Concluída na integração do login. O `QueryCache` e o `MutationCache`
+(`services/api/query-client.ts`) avisam quando uma chamada recebe `401`
+`UNAUTHENTICATED`. O `AppProviders` então limpa a sessão, e o
+`AuthenticatedLayout` leva a pessoa para `/entrar`, guardando a página de
+origem para voltar a ela depois do login.
 - [ ] Remover `navigateFallbackDenylist: [/^\/api/]` da configuração do PWA, que não tem efeito porque a API está em outro subdomínio.
