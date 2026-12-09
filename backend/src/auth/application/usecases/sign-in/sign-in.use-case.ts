@@ -31,7 +31,7 @@ export class SignInUseCase {
       input.password,
     );
 
-    if (user === null || !passwordMatches) {
+    if (user === null || user.passwordHash === null || !passwordMatches) {
       throw new InvalidCredentialsException();
     }
 

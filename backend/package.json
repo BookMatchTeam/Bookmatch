@@ -24,9 +24,12 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:test:up": "docker compose --profile test up -d --wait mariadb-test",
-    "db:test:down": "docker compose --profile test rm --stop --force mariadb-test"
+    "db:test:down": "docker compose --profile test rm --stop --force mariadb-test",
+    "storage:test:up": "docker compose --profile test up -d --wait garage-test",
+    "storage:test:down": "docker compose --profile test rm --stop --force garage-test"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
     "@nestjs/common": "^12.3.3",
     "@nestjs/core": "^12.3.3",
     "@nestjs/platform-node": "^12.3.3",

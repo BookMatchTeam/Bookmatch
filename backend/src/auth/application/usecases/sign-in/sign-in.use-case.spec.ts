@@ -21,7 +21,7 @@ function setup({
   passwordHash = 'hash:Senha@1234',
 }: {
   status?: 'ACTIVE' | 'PENDING_VERIFICATION';
-  passwordHash?: string;
+  passwordHash?: string | null;
 } = {}) {
   const database = new InMemoryAuthDatabase();
   const passwordVerifier = new FakePasswordVerifier();
@@ -34,6 +34,7 @@ function setup({
     id: 'user-1',
     email: 'ana@exemplo.com',
     passwordHash,
+    ...(passwordHash === null ? { googleSubject: 'google-subject-1' } : {}),
     status,
   });
 
@@ -79,6 +80,16 @@ describe('SignInUseCase', () => {
     ).rejects.toThrow(InvalidCredentialsException);
     expect(passwordVerifier.calls).toEqual([
       { passwordHash: DUMMY_HASH, password: 'Senha@1234' },
+    ]);
+  });
+
+  it('recusa conta sem senha e confere o hash fixo (Google RN-21)', async () => {
+    const { useCase, passwordVerifier } = setup({ passwordHash: null });
+    await expect(
+      useCase.execute({ email: 'ana@exemplo.com', password: 'qualquer' }),
+    ).rejects.toThrow(InvalidCredentialsException);
+    expect(passwordVerifier.calls).toEqual([
+      { passwordHash: DUMMY_HASH, password: 'qualquer' },
     ]);
   });
 

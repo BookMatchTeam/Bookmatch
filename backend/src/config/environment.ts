@@ -145,6 +145,39 @@ class EnvironmentReader {
     return value;
   }
 
+  /** URL `http` ou `https`. Uma barra final é removida. */
+  httpUrl(variable: string): string {
+    const value = this.required(variable);
+
+    if (value === '') {
+      return value;
+    }
+
+    const url = URL.canParse(value) ? new URL(value) : null;
+
+    if (
+      url === null ||
+      (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+      url.hostname === ''
+    ) {
+      this.issues.push({ variable, message: 'deve ser uma URL http ou https' });
+      return value;
+    }
+
+    return value.replace(/\/$/, '');
+  }
+
+  /** Valor obrigatório que precisa seguir um formato. */
+  matching(variable: string, pattern: RegExp, message: string): string {
+    const value = this.required(variable);
+
+    if (value !== '' && !pattern.test(value)) {
+      this.issues.push({ variable, message });
+    }
+
+    return value;
+  }
+
   appPassword(variable: string): string {
     return this.required(variable).replaceAll(' ', '');
   }
@@ -185,6 +218,46 @@ export function validateEnvironment(environment: Environment): AppConfig {
   const smtpPassword = read.appPassword('SMTP_PASSWORD');
   const fromName = read.senderName('EMAIL_FROM_NAME');
   const fromAddress = read.email('EMAIL_FROM_ADDRESS');
+  const googleClientId = read.string('GOOGLE_CLIENT_ID');
+  const googleClientSecret = read.string('GOOGLE_CLIENT_SECRET');
+  const googleRedirectUri = read.string('GOOGLE_REDIRECT_URI');
+  const frontendUrl = read.string('FRONTEND_URL');
+
+  if (
+    googleClientId &&
+    !googleClientId.endsWith('.apps.googleusercontent.com')
+  ) {
+    read.issues.push({
+      variable: 'GOOGLE_CLIENT_ID',
+      message: 'deve terminar com .apps.googleusercontent.com',
+    });
+  }
+  const redirectUrl = URL.canParse(googleRedirectUri)
+    ? new URL(googleRedirectUri)
+    : null;
+  if (
+    googleRedirectUri &&
+    (!redirectUrl ||
+      !['http:', 'https:'].includes(redirectUrl.protocol) ||
+      !redirectUrl.hostname ||
+      !!redirectUrl.username ||
+      !!redirectUrl.password ||
+      !!redirectUrl.search ||
+      !!redirectUrl.hash ||
+      !redirectUrl.pathname.endsWith('/api/auth/google/callback'))
+  ) {
+    read.issues.push({
+      variable: 'GOOGLE_REDIRECT_URI',
+      message:
+        'deve ser uma URL HTTP(S) terminada em /api/auth/google/callback',
+    });
+  }
+  if (frontendUrl && toOrigin(frontendUrl) !== frontendUrl) {
+    read.issues.push({
+      variable: 'FRONTEND_URL',
+      message: 'deve ser um origin HTTP(S) sem barra final',
+    });
+  }
 
   if (
     smtpUser !== '' &&
@@ -221,12 +294,33 @@ export function validateEnvironment(environment: Environment): AppConfig {
       secret: sessionSecret,
       cookieSecure: read.boolean('SESSION_COOKIE_SECURE'),
     }),
+    google: Object.freeze({
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+      redirectUri: googleRedirectUri,
+      frontendUrl,
+    }),
     mail: Object.freeze({
       host: read.string('SMTP_HOST'),
       port: read.port('SMTP_PORT'),
       secure: read.boolean('SMTP_SECURE'),
       auth: Object.freeze({ user: smtpUser, password: smtpPassword }),
       from: `"${fromName}" <${fromAddress}>`,
+    }),
+    storage: Object.freeze({
+      endpoint: read.httpUrl('STORAGE_ENDPOINT'),
+      region: read.string('STORAGE_REGION'),
+      bucket: read.string('STORAGE_BUCKET'),
+      accessKeyId: read.matching(
+        'STORAGE_ACCESS_KEY_ID',
+        /^GK[0-9a-f]{24}$/,
+        'deve ser GK seguido de 24 caracteres hexadecimais',
+      ),
+      secretAccessKey: read.matching(
+        'STORAGE_SECRET_ACCESS_KEY',
+        /^[0-9a-f]{64}$/,
+        'deve ter 64 caracteres hexadecimais',
+      ),
     }),
   };
 
@@ -243,6 +337,17 @@ export function validateEnvironment(environment: Environment): AppConfig {
     read.issues.push({
       variable: 'SESSION_COOKIE_SECURE',
       message: 'deve ser true em produção',
+    });
+  }
+  if (
+    frontendUrl &&
+    toOrigin(frontendUrl) === frontendUrl &&
+    config.cors.origins.length > 0 &&
+    !config.cors.origins.includes(frontendUrl)
+  ) {
+    read.issues.push({
+      variable: 'FRONTEND_URL',
+      message: 'deve constar em CORS_ORIGINS',
     });
   }
 

@@ -37,12 +37,29 @@ function getRedirectPath(from: unknown) {
   return paths.discovery
 }
 
+// Motivos de `/entrar?google=` enviados pelo retorno do Google na API.
+const googleSignInMessages = new Map([
+  ['cancelado', 'Você cancelou a entrada com o Google.'],
+  ['email-nao-verificado', 'Seu e-mail ainda não foi confirmado no Google.'],
+  [
+    'conta-vinculada',
+    'Este e-mail já está ligado a outra conta Google. Entre com a conta Google certa ou use sua senha.',
+  ],
+])
+const googleSignInFallbackMessage =
+  'Não foi possível entrar com o Google. Tente novamente.'
+
 export function SignInPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const locationState = location.state as SignInLocationState
   const notice = locationState?.notice
   const redirectPath = getRedirectPath(locationState?.from)
+  const googleReason = new URLSearchParams(location.search).get('google')
+  const googleMessage =
+    googleReason === null
+      ? null
+      : (googleSignInMessages.get(googleReason) ?? googleSignInFallbackMessage)
   const [showPassword, setShowPassword] = useState(false)
   const session = useSession()
   const signInMutation = useSignInMutation()
@@ -78,7 +95,7 @@ export function SignInPage() {
     }
   })
 
-  if (session.data) {
+  if (session.data && googleReason === null) {
     return <Navigate to={redirectPath} replace />
   }
 
@@ -97,6 +114,7 @@ export function SignInPage() {
               prompt: 'Ainda não tem conta?',
               linkLabel: 'Faça seu cadastro',
               to: paths.signUp,
+              state: { from: redirectPath },
             }}
           />
         }
@@ -121,6 +139,14 @@ export function SignInPage() {
               role="status"
             >
               {notice}
+            </p>
+          ) : null}
+          {googleMessage ? (
+            <p
+              className="m-0 rounded-xl bg-auth-soft-surface p-3 text-sm text-auth-danger"
+              role="alert"
+            >
+              {googleMessage}
             </p>
           ) : null}
 
@@ -186,7 +212,7 @@ export function SignInPage() {
 
           <OrDivider />
 
-          <GoogleSignInButton onClick={() => navigate(paths.discovery)} />
+          <GoogleSignInButton from={redirectPath} />
         </form>
       </AuthPageShell>
     </>

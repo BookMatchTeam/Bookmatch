@@ -41,6 +41,10 @@ Frontend e API são subdomínios de `galpao.tech` e, por isso, pertencem ao mesm
 
 Requisições `GET`, `HEAD` e `OPTIONS` não enviam `X-BookMatch-Client` e, portanto, não passam por essa verificação. Por isso, esses métodos nunca devem alterar estado no backend.
 
+Exceção: `GET /api/auth/google/callback` pode vincular conta e abrir sessão após
+validar o `state` assinado e o código protegido por PKCE; ele chega por
+navegação do Google, sem o header CSRF.
+
 O backend deve incluir `X-BookMatch-Client` em `Access-Control-Allow-Headers`. Caso futuramente seja necessário aceitar novos origins ou requisições cross-site, deverá ser adotado um token CSRF explícito antes dessa mudança.
 
 ## Formato das respostas
@@ -153,6 +157,39 @@ Os limites contam todos os envios da conta: o cadastro, o cadastro refeito e
 os reenvios.
 
 ### Sessão (`auth`)
+
+#### Login com Google
+
+`GET /api/auth/google?from=/caminho` é aberto por navegação do navegador e
+responde `302` para o Google. `from` só vale como caminho interno; o padrão é
+`/descobrir`. O cookie temporário `bookmatch_google_oauth` é HttpOnly,
+SameSite=Lax, `Path=/api/auth/google`, validade de 10 minutos e `Secure` em
+produção. O frontend não recebe tokens Google.
+
+`GET /api/auth/google/callback` chega por redirecionamento do Google e sempre
+responde `302` para o frontend. Em caso de sucesso, cria
+`bookmatch_session` e segue para `from`. Na primeira entrada, cria o cookie
+`bookmatch_google_signup` (HttpOnly, SameSite=Lax,
+`Path=/api/auth/google/sign-up`, 30 minutos) e segue para
+`/completar-cadastro`. Sempre apaga `bookmatch_google_oauth`.
+
+Erros levam a `/entrar?google=` com `cancelado`, `email-nao-verificado`,
+`conta-vinculada` ou `falhou`.
+
+`GET /api/auth/google/sign-up` lê o cookie de cadastro e responde `200` com
+`{ "email": "ana@gmail.com", "name": "Ana", "from": "/descobrir" }` e
+`Cache-Control: no-store`. Cookie ausente, inválido ou vencido responde `401`
+`GOOGLE_SIGN_UP_EXPIRED`.
+
+`POST /api/auth/google/sign-up` exige `X-BookMatch-Client: web`, o cookie de
+cadastro e `{ "name": "Ana", "city": "São Paulo", "state": "SP",
+"acceptedTerms": true }`. Responde `200` com o mesmo perfil do login por
+senha, o cookie de sessão e o cookie de cadastro apagado. Também usa
+`Cache-Control: no-store`. Erros possíveis: `422` `VALIDATION_ERROR`,
+`INVALID_NAME`, `INVALID_CITY`, `INVALID_STATE`, `TERMS_NOT_ACCEPTED`;
+`401` `GOOGLE_SIGN_UP_EXPIRED`; `409` `EMAIL_ALREADY_REGISTERED`.
+
+Contas sem senha respondem `401` `INVALID_CREDENTIALS` no login por senha.
 
 `POST /api/auth/sign-in` recebe `{ "email": "ana@exemplo.com", "password": "Senha@1234" }`.
 Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.com", "city": "São Paulo", "state": "SP" }`, `Cache-Control: no-store` e o cookie `bookmatch_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`; `Secure` em produção). Não inclui o JWT no corpo.

@@ -16,6 +16,8 @@ Os ADRs contam como se chegou a ela.
 | [003](003-formato-unico-de-erro.md) | Formato único de erro da API | Aceito |
 | [004](004-prefixo-de-rotas-api.md) | Prefixo `/api` nas rotas da aplicação | Aceito |
 | [005](005-sessao-jwt-em-cookie.md) | Sessão JWT em cookie HttpOnly | Aceito |
+| [006](006-armazenamento-de-arquivos-no-garage.md) | Armazenamento de arquivos no Garage, em pastas por dono | Aceito |
+| [007](007-login-google-pelo-backend.md) | Login Google com Authorization Code e PKCE no backend | Aceito |
 
 ## Quando escrever um ADR
 

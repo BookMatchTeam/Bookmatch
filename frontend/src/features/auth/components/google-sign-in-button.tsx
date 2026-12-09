@@ -1,13 +1,14 @@
+import { startGoogleSignIn } from '@/features/auth/api/google-sign-in'
 import { AuthButton } from '@/features/auth/components/auth-button'
 
-export function GoogleSignInButton({ onClick }: { onClick: () => void }) {
+export function GoogleSignInButton({ from }: { from?: string }) {
   return (
     <AuthButton
       className="gap-3 text-[15px]"
       variant="outline"
       size="comfortable"
       type="button"
-      onClick={onClick}
+      onClick={() => startGoogleSignIn(from)}
     >
       <GoogleIcon />
       <span>Continuar com Google</span>

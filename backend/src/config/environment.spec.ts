@@ -16,6 +16,10 @@ const validEnvironment = {
   VERIFICATION_CODE_SECRET: 'a'.repeat(32),
   SESSION_JWT_SECRET: 'b'.repeat(32),
   SESSION_COOKIE_SECURE: 'false',
+  GOOGLE_CLIENT_ID: 'test.apps.googleusercontent.com',
+  GOOGLE_CLIENT_SECRET: 'test-secret',
+  GOOGLE_REDIRECT_URI: 'http://localhost:3000/api/auth/google/callback',
+  FRONTEND_URL: 'http://localhost:5173',
   SMTP_HOST: 'smtp.gmail.com',
   SMTP_PORT: '465',
   SMTP_SECURE: 'true',
@@ -23,6 +27,11 @@ const validEnvironment = {
   SMTP_PASSWORD: 'abcd efgh ijkl mnop',
   EMAIL_FROM_NAME: 'BookMatch',
   EMAIL_FROM_ADDRESS: 'Conta@Gmail.com',
+  STORAGE_ENDPOINT: 'http://localhost:3900',
+  STORAGE_REGION: 'garage',
+  STORAGE_BUCKET: 'bookmatch',
+  STORAGE_ACCESS_KEY_ID: `GK${'0'.repeat(24)}`,
+  STORAGE_SECRET_ACCESS_KEY: 'f'.repeat(64),
 };
 
 const requiredVariables = Object.keys(validEnvironment);
@@ -44,6 +53,23 @@ function captureIssues(
 }
 
 describe('validateEnvironment', () => {
+  it('valida credenciais e URLs do login Google', () => {
+    const issues = captureIssues({
+      ...validEnvironment,
+      GOOGLE_CLIENT_ID: 'outro-client-id',
+      GOOGLE_CLIENT_SECRET: '',
+      GOOGLE_REDIRECT_URI:
+        'https://api.example.com/api/auth/google/callback?extra=1',
+      FRONTEND_URL: 'https://outro.example.com',
+    });
+    expect(issues.map(({ variable }) => variable).sort()).toEqual([
+      'FRONTEND_URL',
+      'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET',
+      'GOOGLE_REDIRECT_URI',
+    ]);
+  });
+
   it('retorna a configuracao pronta e tipada quando o ambiente e valido', () => {
     expect(validateEnvironment(validEnvironment)).toEqual({
       server: { port: 3000 },
@@ -60,6 +86,12 @@ describe('validateEnvironment', () => {
       terms: { version: '1' },
       verificationCode: { secret: 'a'.repeat(32) },
       session: { secret: 'b'.repeat(32), cookieSecure: false },
+      google: {
+        clientId: 'test.apps.googleusercontent.com',
+        clientSecret: 'test-secret',
+        redirectUri: 'http://localhost:3000/api/auth/google/callback',
+        frontendUrl: 'http://localhost:5173',
+      },
       mail: {
         host: 'smtp.gmail.com',
         port: 465,
@@ -69,6 +101,13 @@ describe('validateEnvironment', () => {
           password: 'abcdefghijklmnop',
         },
         from: '"BookMatch" <Conta@Gmail.com>',
+      },
+      storage: {
+        endpoint: 'http://localhost:3900',
+        region: 'garage',
+        bucket: 'bookmatch',
+        accessKeyId: `GK${'0'.repeat(24)}`,
+        secretAccessKey: 'f'.repeat(64),
       },
     });
   });
@@ -350,6 +389,56 @@ describe('validateEnvironment', () => {
               : value.length > 100
                 ? 'deve ter até 100 caracteres'
                 : 'não pode conter aspas nem quebra de linha',
+        });
+      },
+    );
+  });
+
+  describe('armazenamento de arquivos', () => {
+    it.each(['garage:3900', 'ftp://garage:3900', 'http://'])(
+      'rejeita STORAGE_ENDPOINT que não é URL http ou https: %s',
+      (value) => {
+        expect(
+          captureIssues({ ...validEnvironment, STORAGE_ENDPOINT: value }),
+        ).toContainEqual({
+          variable: 'STORAGE_ENDPOINT',
+          message: 'deve ser uma URL http ou https',
+        });
+      },
+    );
+
+    it('remove a barra final de STORAGE_ENDPOINT', () => {
+      const config = validateEnvironment({
+        ...validEnvironment,
+        STORAGE_ENDPOINT: 'http://garage:3900/',
+      });
+
+      expect(config.storage.endpoint).toBe('http://garage:3900');
+    });
+
+    it.each(['GK123', `XX${'0'.repeat(24)}`, `GK${'g'.repeat(24)}`])(
+      'rejeita STORAGE_ACCESS_KEY_ID fora do formato do Garage: %s',
+      (value) => {
+        expect(
+          captureIssues({ ...validEnvironment, STORAGE_ACCESS_KEY_ID: value }),
+        ).toContainEqual({
+          variable: 'STORAGE_ACCESS_KEY_ID',
+          message: 'deve ser GK seguido de 24 caracteres hexadecimais',
+        });
+      },
+    );
+
+    it.each(['f'.repeat(63), 'g'.repeat(64)])(
+      'rejeita STORAGE_SECRET_ACCESS_KEY fora do formato do Garage: %s',
+      (value) => {
+        expect(
+          captureIssues({
+            ...validEnvironment,
+            STORAGE_SECRET_ACCESS_KEY: value,
+          }),
+        ).toContainEqual({
+          variable: 'STORAGE_SECRET_ACCESS_KEY',
+          message: 'deve ter 64 caracteres hexadecimais',
         });
       },
     );

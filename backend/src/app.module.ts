@@ -5,11 +5,13 @@ import { EmailModule } from './email/email.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { SharedModule } from './shared/infra/shared.module.js';
+import { StorageModule } from './storage/storage.module.js';
 
 @Module({
   imports: [
     AppConfigModule,
     EmailModule,
+    StorageModule,
     SharedModule,
     PrismaModule,
     HealthModule,

@@ -2,7 +2,8 @@
 # Publica na VPS a versao do backend informada em IMAGE_TAG (o hash do commit).
 #
 # Executado pelo workflow de CD (.github/workflows/backend-cd.yml), que antes
-# envia este arquivo e o compose.prod.yaml para ~/bookmatch e faz login no GHCR.
+# envia este arquivo, o compose.prod.yaml e o garage.toml para ~/bookmatch e faz
+# login no GHCR.
 # A VPS nao tem o codigo-fonte: as imagens chegam prontas.
 #
 # Manualmente (com login no GHCR feito antes, se o pacote for privado):
@@ -25,8 +26,8 @@ compose() {
 
 # Se algo falhar, mostra a causa no log (inclusive no GitHub Actions).
 on_error() {
-  echo "==> Falhou. Ultimos logs da API e do banco:" >&2
-  compose logs --no-color --tail=40 api mariadb >&2 || true
+  echo "==> Falhou. Ultimos logs da API, do banco e do Garage:" >&2
+  compose logs --no-color --tail=40 api mariadb garage >&2 || true
 }
 trap on_error ERR
 
@@ -38,13 +39,13 @@ if ! docker network inspect bookmatch-edge > /dev/null 2>&1; then
   docker network create bookmatch-edge > /dev/null
 fi
 
-# So as imagens da API. O MariaDB tem versao fixa no compose e o "up" so a
-# baixa se faltar: o deploy nao depende do Docker Hub a cada vez.
+# So as imagens da API. O MariaDB e o Garage tem versao fixa no compose e o
+# "up" so as baixa se faltarem: o deploy nao depende do Docker Hub a cada vez.
 echo "==> Baixando as imagens da API e do migrate"
 compose pull --quiet api migrate
 
-echo "==> Subindo o banco"
-compose up -d --wait mariadb
+echo "==> Subindo o banco e o Garage"
+compose up -d --wait mariadb garage
 
 echo "==> Aplicando as migrations"
 compose run --rm migrate

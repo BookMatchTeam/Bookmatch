@@ -26,6 +26,7 @@ export function toUser(row: UserRowWithTerms): User {
     name: PersonName.create(row.name),
     email: Email.create(row.email),
     passwordHash: row.passwordHash,
+    googleSubject: row.googleSubject,
     city: City.create(row.city),
     state: BrazilianState.create(row.state),
     status: row.status,

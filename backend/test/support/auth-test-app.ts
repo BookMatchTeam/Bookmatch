@@ -5,6 +5,8 @@ import {
   VERIFY_EMAIL_GATEWAY,
   SIGN_IN_GATEWAY,
   GET_SESSION_GATEWAY,
+  GOOGLE_SIGN_IN_GATEWAY,
+  COMPLETE_GOOGLE_SIGN_UP_GATEWAY,
 } from '../../src/auth/infra/auth.tokens.js';
 import { FakeVerificationCodeMailer } from '../../src/auth/testing/fake-verification-code-mailer.js';
 import { InMemoryAuthDatabase } from '../../src/auth/testing/in-memory-auth-database.js';
@@ -32,6 +34,8 @@ export async function createAuthTestApp(): Promise<AuthTestApp> {
       { provide: VERIFY_EMAIL_GATEWAY, useValue: database },
       { provide: SIGN_IN_GATEWAY, useValue: database },
       { provide: GET_SESSION_GATEWAY, useValue: database },
+      { provide: GOOGLE_SIGN_IN_GATEWAY, useValue: database },
+      { provide: COMPLETE_GOOGLE_SIGN_UP_GATEWAY, useValue: database },
       { provide: RESEND_VERIFICATION_CODE_GATEWAY, useValue: database },
       { provide: VERIFICATION_CODE_MAILER, useValue: mailer },
       { provide: CLOCK, useValue: clock },

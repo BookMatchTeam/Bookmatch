@@ -4,6 +4,7 @@ type FooterInvite = {
   prompt: string
   linkLabel: string
   to: string
+  state?: { from?: string }
 }
 
 /**
@@ -27,6 +28,7 @@ export function AuthPageFooter({
           <Link
             className="rounded-sm font-semibold text-auth-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-focus"
             to={invite.to}
+            state={invite.state}
           >
             {invite.linkLabel}
           </Link>

@@ -4,8 +4,9 @@ import type { PrismaClient } from '../../src/generated/prisma/client.js';
  * Ambiente dos testes de integracao.
  *
  * Usa variaveis proprias (TEST_DATABASE_*) para que o .env de desenvolvimento
- * nunca seja aproveitado por engano. Os valores padrao apontam para o servico
- * `mariadb-test` do compose.yaml (npm run db:test:up) e para o servico do CI.
+ * nunca seja aproveitado por engano. Os valores padrao apontam para os
+ * servicos `mariadb-test` e `garage-test` do compose.yaml (npm run db:test:up
+ * e npm run storage:test:up), que o CI tambem usa.
  */
 export function integrationEnvironment(): Record<string, string> {
   return {
@@ -18,6 +19,12 @@ export function integrationEnvironment(): Record<string, string> {
     TERMS_VERSION: '1',
     CORS_ORIGINS: 'http://localhost:5173,http://localhost:3000',
     VERIFICATION_CODE_SECRET: 'segredo-de-teste-com-32-caracteres!',
+    SESSION_JWT_SECRET: 'segredo-de-sessao-de-teste-com-32-caracteres!',
+    SESSION_COOKIE_SECURE: 'false',
+    GOOGLE_CLIENT_ID: 'test.apps.googleusercontent.com',
+    GOOGLE_CLIENT_SECRET: 'test-secret',
+    GOOGLE_REDIRECT_URI: 'http://localhost:3000/api/auth/google/callback',
+    FRONTEND_URL: 'http://localhost:5173',
     // Nenhum e-mail sai nos testes de integracao: o serviço e substituído.
     SMTP_HOST: 'smtp.gmail.com',
     SMTP_PORT: '465',
@@ -26,6 +33,13 @@ export function integrationEnvironment(): Record<string, string> {
     SMTP_PASSWORD: 'senha-de-app',
     EMAIL_FROM_NAME: 'BookMatch',
     EMAIL_FROM_ADDRESS: 'teste@gmail.com',
+    // Servico garage-test do compose.yaml (npm run storage:test:up).
+    STORAGE_ENDPOINT:
+      process.env.TEST_STORAGE_ENDPOINT ?? 'http://localhost:3910',
+    STORAGE_REGION: 'garage',
+    STORAGE_BUCKET: 'bookmatch-test',
+    STORAGE_ACCESS_KEY_ID: 'GK000000000000000000000002',
+    STORAGE_SECRET_ACCESS_KEY: '2'.repeat(64),
   };
 }
 
