@@ -23,6 +23,7 @@ export interface AppConfig {
     /** Chave do HMAC que protege os códigos de verificação salvos. */
     readonly secret: string;
   };
+  readonly session: { readonly secret: string; readonly cookieSecure: boolean };
   readonly mail: {
     readonly host: string;
     readonly port: number;

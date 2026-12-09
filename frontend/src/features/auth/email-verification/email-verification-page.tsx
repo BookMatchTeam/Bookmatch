@@ -35,6 +35,8 @@ import {
 
 type VerificationLocationState = {
   codeWasJustSent?: boolean
+  /** Aviso de quem chega aqui pelo login de uma conta pendente. */
+  notice?: string
 }
 
 const codeErrorCodes = new Set([
@@ -67,6 +69,7 @@ export function EmailVerificationPage() {
   const [searchParams] = useSearchParams()
   const email = searchParams.get('email')?.trim() ?? ''
   const locationState = location.state as VerificationLocationState | null
+  const notice = locationState?.notice
   const countdown = useResendCountdown(Boolean(locationState?.codeWasJustSent))
   const [resendFeedback, setResendFeedback] = useState<{
     kind: 'success' | 'error'
@@ -222,6 +225,15 @@ export function EmailVerificationPage() {
               . Ele vale por 15 minutos.
             </p>
           </div>
+
+          {notice ? (
+            <p
+              className="m-0 rounded-[10px] bg-auth-soft-surface px-3 py-2.5 text-[13px] leading-[1.45] text-auth-ink"
+              role="status"
+            >
+              {notice}
+            </p>
+          ) : null}
 
           <FormField
             control={form.control}

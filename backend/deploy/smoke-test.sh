@@ -49,6 +49,8 @@ MARIADB_ROOT_PASSWORD=smoketest-root-$RANDOM$RANDOM
 TERMS_VERSION=1
 CORS_ORIGINS=https://bookmatch.galpao.tech
 VERIFICATION_CODE_SECRET=smoketest-$RANDOM$RANDOM-com-pelo-menos-32-caracteres
+SESSION_JWT_SECRET=smoketest-session-$RANDOM$RANDOM-com-pelo-menos-32-caracteres
+SESSION_COOKIE_SECURE=true
 # A verificacao SMTP falha sem derrubar a API; o /health continua independente.
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465

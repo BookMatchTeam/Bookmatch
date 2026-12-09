@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import { paths } from '@/app/router/paths'
 import { FormField, useZodForm } from '@/components/form'
+import { useSession } from '@/features/auth/api/session.queries'
 import { AuthButton } from '@/features/auth/components/auth-button'
 import {
   authFieldClassName,
@@ -16,20 +17,73 @@ import { GoogleSignInButton } from '@/features/auth/components/google-sign-in-bu
 import { OrDivider } from '@/features/auth/components/or-divider'
 import { PasswordVisibilityToggle } from '@/features/auth/components/password-visibility-toggle'
 import { cn } from '@/lib/utils'
+import { isApiError } from '@/services/api'
 
-import { signInSchema } from './sign-in.schema'
+import { useSignInMutation } from './sign-in.queries'
+import { signInSchema, type SignInFormData } from './sign-in.schema'
+
+type SignInLocationState = {
+  notice?: string
+  /** Página protegida que a pessoa tentou abrir sem sessão. */
+  from?: string
+} | null
+
+function getRedirectPath(from: unknown) {
+  // Só caminhos internos, para não virar um redirecionamento aberto.
+  if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')) {
+    return from
+  }
+
+  return paths.discovery
+}
 
 export function SignInPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const notice = (location.state as { notice?: string } | null)?.notice
+  const locationState = location.state as SignInLocationState
+  const notice = locationState?.notice
+  const redirectPath = getRedirectPath(locationState?.from)
   const [showPassword, setShowPassword] = useState(false)
+  const session = useSession()
+  const signInMutation = useSignInMutation()
   const form = useZodForm(signInSchema, {
-    defaultValues: { identity: '', password: '' },
+    defaultValues: { email: '', password: '' },
   })
 
-  // Login ainda sem integração com a API: segue para a descoberta.
-  const handleSubmit = form.handleSubmit(() => navigate(paths.discovery))
+  const handleSubmit = form.handleSubmit(async (data: SignInFormData) => {
+    form.clearErrors()
+
+    try {
+      // Com sucesso, a sessão é gravada e o redirecionamento abaixo leva a
+      // pessoa para a página de destino.
+      await signInMutation.mutateAsync(data)
+    } catch (error) {
+      if (isApiError(error) && error.code === 'EMAIL_NOT_VERIFIED') {
+        const search = new URLSearchParams({ email: data.email })
+
+        navigate(`${paths.emailVerification}?${search.toString()}`, {
+          state: {
+            notice:
+              'Seu e-mail ainda não foi confirmado. Digite o código que enviamos ou peça um novo.',
+          },
+        })
+        return
+      }
+
+      form.setError('root', {
+        message: isApiError(error)
+          ? error.message
+          : 'Não foi possível entrar. Tente novamente.',
+      })
+    }
+  })
+
+  if (session.data) {
+    return <Navigate to={redirectPath} replace />
+  }
+
+  const submitting = form.formState.isSubmitting || signInMutation.isPending
+  const rootError = form.formState.errors.root?.message
 
   return (
     <>
@@ -72,11 +126,14 @@ export function SignInPage() {
 
           <FormField
             control={form.control}
-            name="identity"
-            id="signin-identity"
-            label="E-mail ou usuário"
+            name="email"
+            id="signin-email"
+            label="E-mail"
+            type="email"
             placeholder="voce@exemplo.com"
             autoComplete="username"
+            maxLength={254}
+            disabled={submitting}
             labelClassName={authFieldLabelClassName}
             fieldClassName={authFieldClassName}
             errorClassName={authFieldErrorClassName}
@@ -101,19 +158,30 @@ export function SignInPage() {
               type={showPassword ? 'text' : 'password'}
               placeholder="Sua senha"
               autoComplete="current-password"
+              disabled={submitting}
               fieldClassName={cn(authFieldClassName, 'pr-[52px]')}
               errorClassName={authFieldErrorClassName}
               endAdornment={
                 <PasswordVisibilityToggle
                   visible={showPassword}
                   onToggle={() => setShowPassword((visible) => !visible)}
+                  disabled={submitting}
                 />
               }
             />
           </div>
 
-          <AuthButton size="comfortable" type="submit">
-            Entrar
+          {rootError ? (
+            <p
+              className="m-0 rounded-[10px] bg-auth-soft-surface px-3 py-2.5 text-[13px] leading-[1.45] text-auth-danger"
+              role="alert"
+            >
+              {rootError}
+            </p>
+          ) : null}
+
+          <AuthButton size="comfortable" type="submit" disabled={submitting}>
+            {submitting ? 'Entrando…' : 'Entrar'}
           </AuthButton>
 
           <OrDivider />

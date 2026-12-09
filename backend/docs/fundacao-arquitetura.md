@@ -190,7 +190,7 @@ Status: concluído.
       alternativas descartadas: RFC 9457, `requestId`, `fieldErrors` e
       `success`.
 - [x] ADR-004: prefixo `/api` nas rotas da aplicação (decidido no item 5).
-- [ ] ADR-005: estratégia de sessão e autenticação. Fica para o início do
+- [x] ADR-005: estratégia de sessão e autenticação, registrada no início do
       domínio `auth`.
 
 ### Decisões

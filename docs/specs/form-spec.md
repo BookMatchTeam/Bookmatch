@@ -61,6 +61,42 @@ principal (3a, 3b...). Cite as regras que cada passo aplica.
 
 2a. <desvio a partir do passo 2>.
 
+## Contrato HTTP
+
+<!--
+O contrato que a implementação deve estabelecer e que o frontend vai seguir.
+Uma subseção por rota, com o método e o caminho completo (sob `/api`).
+Para cada rota: headers exigidos, corpo da requisição, resposta de sucesso
+(status, corpo e cookies) e a tabela de erros. Os erros seguem o formato
+único do ADR-003 (`statusCode`, `code`, `message`).
+Cite a RN que origina cada erro. Termine listando a documentação que precisa
+ser atualizada (por exemplo, `frontend/docs/contrato-api.md` e Swagger).
+Se a spec não cria nem altera rotas, escreva "Não se aplica".
+-->
+
+### `<MÉTODO> /api/<caminho>`
+
+<Headers exigidos e cookies lidos ou gravados, se houver.>
+
+```json
+{ "<campo>": "<exemplo>" }
+```
+
+Resposta `<status>`:
+
+```json
+{ "<campo>": "<exemplo>" }
+```
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | Campo ausente ou de tipo errado (DTO) |
+| <status> | `<CODIGO_DO_ERRO>` | RN-01 |
+
+### Documentação a atualizar
+
+- <arquivo>: <o que muda>.
+
 ## Critérios de aceite
 
 <!--

@@ -1,5 +1,6 @@
 import { EmailAlreadyRegisteredException } from '../exceptions/email-already-registered.exception.js';
 import { EmailAlreadyVerifiedException } from '../exceptions/email-already-verified.exception.js';
+import { EmailNotVerifiedException } from '../exceptions/email-not-verified.exception.js';
 import { User } from './user.entity.js';
 import { BrazilianState } from './vo/brazilian-state.vo.js';
 import { City } from './vo/city.vo.js';
@@ -95,6 +96,23 @@ describe('User', () => {
       user.verifyEmail();
 
       expect(() => user.verifyEmail()).toThrow(EmailAlreadyVerifiedException);
+    });
+  });
+
+  describe('signIn', () => {
+    it('permite entrar com a conta ativa (login RN-05)', () => {
+      const user = createPendingUser();
+      user.verifyEmail();
+
+      expect(user.canSignIn()).toBe(true);
+      expect(() => user.signIn()).not.toThrow();
+    });
+
+    it('recusa a conta pendente com EMAIL_NOT_VERIFIED (login RN-05)', () => {
+      const user = createPendingUser();
+
+      expect(user.canSignIn()).toBe(false);
+      expect(() => user.signIn()).toThrow(EmailNotVerifiedException);
     });
   });
 

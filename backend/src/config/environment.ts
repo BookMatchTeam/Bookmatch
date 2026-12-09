@@ -180,6 +180,7 @@ function isEmail(value: string): boolean {
 
 export function validateEnvironment(environment: Environment): AppConfig {
   const read = new EnvironmentReader(environment);
+  const sessionSecret = read.string('SESSION_JWT_SECRET', { minLength: 32 });
   const smtpUser = read.email('SMTP_USER');
   const smtpPassword = read.appPassword('SMTP_PASSWORD');
   const fromName = read.senderName('EMAIL_FROM_NAME');
@@ -216,6 +217,10 @@ export function validateEnvironment(environment: Environment): AppConfig {
     verificationCode: Object.freeze({
       secret: read.string('VERIFICATION_CODE_SECRET', { minLength: 32 }),
     }),
+    session: Object.freeze({
+      secret: sessionSecret,
+      cookieSecure: read.boolean('SESSION_COOKIE_SECURE'),
+    }),
     mail: Object.freeze({
       host: read.string('SMTP_HOST'),
       port: read.port('SMTP_PORT'),
@@ -224,6 +229,22 @@ export function validateEnvironment(environment: Environment): AppConfig {
       from: `"${fromName}" <${fromAddress}>`,
     }),
   };
+
+  if (
+    sessionSecret !== '' &&
+    sessionSecret === config.verificationCode.secret
+  ) {
+    read.issues.push({
+      variable: 'SESSION_JWT_SECRET',
+      message: 'deve ser diferente de VERIFICATION_CODE_SECRET',
+    });
+  }
+  if (environment.NODE_ENV === 'production' && !config.session.cookieSecure) {
+    read.issues.push({
+      variable: 'SESSION_COOKIE_SECURE',
+      message: 'deve ser true em produção',
+    });
+  }
 
   if (read.issues.length > 0) {
     throw new ConfigurationValidationError(read.issues);

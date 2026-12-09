@@ -39,6 +39,11 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalFilters(new GlobalExceptionFilter(app.get(HttpAdapterHost)));
 
   const swaggerConfig = new DocumentBuilder()
+    .addCookieAuth('bookmatch_session', {
+      type: 'apiKey',
+      in: 'cookie',
+      name: 'bookmatch_session',
+    })
     .setTitle('BookMatch API')
     .setDescription(
       'API REST da plataforma BookMatch.\n\n' +

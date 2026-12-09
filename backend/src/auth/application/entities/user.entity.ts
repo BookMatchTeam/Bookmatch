@@ -1,5 +1,6 @@
 import { EmailAlreadyRegisteredException } from '../exceptions/email-already-registered.exception.js';
 import { EmailAlreadyVerifiedException } from '../exceptions/email-already-verified.exception.js';
+import { EmailNotVerifiedException } from '../exceptions/email-not-verified.exception.js';
 import type { BrazilianState } from './vo/brazilian-state.vo.js';
 import type { City } from './vo/city.vo.js';
 import type { Email } from './vo/email.vo.js';
@@ -114,6 +115,24 @@ export class User {
         ? this.props.acceptedTermsVersions
         : [...this.props.acceptedTermsVersions, data.termsVersion],
     };
+  }
+
+  /**
+   * Só uma conta que confirmou o e-mail pode ter sessão (login RN-05 e
+   * RN-14).
+   */
+  canSignIn(): boolean {
+    return this.props.status === 'ACTIVE';
+  }
+
+  /**
+   * Garante que a conta pode entrar. Chamado só depois que a senha confere,
+   * para não revelar o status a quem não sabe a senha (login RN-05).
+   */
+  signIn(): void {
+    if (!this.canSignIn()) {
+      throw new EmailNotVerifiedException();
+    }
   }
 
   /** Ativa a conta depois da confirmação do e-mail (RN-18). */

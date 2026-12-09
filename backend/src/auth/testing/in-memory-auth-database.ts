@@ -14,6 +14,8 @@ import { PersonName } from '../application/entities/vo/person-name.vo.js';
 import type { CreateAccountGateway } from '../application/usecases/create-account/create-account.gateway.js';
 import type { ResendVerificationCodeGateway } from '../application/usecases/resend-verification-code/resend-verification-code.gateway.js';
 import type { VerifyEmailGateway } from '../application/usecases/verify-email/verify-email.gateway.js';
+import type { SignInGateway } from '../application/usecases/sign-in/sign-in.gateway.js';
+import type { GetSessionGateway } from '../application/usecases/get-session/get-session.gateway.js';
 
 export interface UserRecord {
   id: string;
@@ -54,7 +56,9 @@ export class InMemoryAuthDatabase
   implements
     CreateAccountGateway,
     VerifyEmailGateway,
-    ResendVerificationCodeGateway
+    ResendVerificationCodeGateway,
+    SignInGateway,
+    GetSessionGateway
 {
   readonly users: UserRecord[] = [];
   readonly termsAcceptances: TermsAcceptanceRecord[] = [];
@@ -67,6 +71,11 @@ export class InMemoryAuthDatabase
     const value = typeof email === 'string' ? email : email.value;
     const record = this.users.find((user) => user.email === value);
 
+    return record === undefined ? null : this.toUser(record);
+  }
+
+  async findUserById(id: string): Promise<User | null> {
+    const record = this.users.find((user) => user.id === id);
     return record === undefined ? null : this.toUser(record);
   }
 

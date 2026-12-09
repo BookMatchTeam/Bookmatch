@@ -5,3 +5,4 @@ export type {
   ApiErrorKind,
   ApiFieldErrors,
 } from '@/services/api/api-error'
+export { onSessionExpired, queryClient } from '@/services/api/query-client'

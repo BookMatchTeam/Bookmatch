@@ -1,5 +1,7 @@
 /** Tokens de injeção dos contratos do domínio `auth`. */
 export const CREATE_ACCOUNT_GATEWAY = Symbol('CREATE_ACCOUNT_GATEWAY');
+export const SIGN_IN_GATEWAY = Symbol('SIGN_IN_GATEWAY');
+export const GET_SESSION_GATEWAY = Symbol('GET_SESSION_GATEWAY');
 export const VERIFY_EMAIL_GATEWAY = Symbol('VERIFY_EMAIL_GATEWAY');
 export const RESEND_VERIFICATION_CODE_GATEWAY = Symbol(
   'RESEND_VERIFICATION_CODE_GATEWAY',

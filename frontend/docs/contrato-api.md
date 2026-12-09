@@ -1,6 +1,6 @@
 # Contrato da API para o frontend
 
-Este documento define as premissas da comunicação entre o frontend e a API do BookMatch. A implementação dos endpoints de autenticação será feita junto ao primeiro fluxo do produto.
+Este documento define as premissas da comunicação entre o frontend e a API do BookMatch.
 
 ## Endereços
 
@@ -13,7 +13,7 @@ O frontend lê o endereço da API por `VITE_API_URL`. Variáveis com prefixo `VI
 
 ## Sessão e cookie
 
-A autenticação usará um cookie de sessão criado e invalidado pelo backend. O frontend não receberá o token de sessão e não armazenará credenciais em `localStorage` ou `sessionStorage`.
+A autenticação usa o cookie `bookmatch_session`, criado e apagado pelo backend. O frontend não recebe o token de sessão e não armazena credenciais em `localStorage` ou `sessionStorage`.
 
 Configuração definida para o cookie:
 
@@ -22,7 +22,7 @@ Configuração definida para o cookie:
 - `SameSite=Lax`.
 - `Path=/`.
 - cookie restrito ao host da API, sem `Domain=.galpao.tech`.
-- expiração e rotação controladas pelo backend.
+- validade de 7 dias; a consulta da sessão renova o cookie depois de 3 dias e 12 horas.
 
 O cliente HTTP envia `credentials: 'include'` em todas as requisições. Em desenvolvimento, o cookie pode omitir `Secure`, mas deve manter as demais proteções.
 
@@ -81,8 +81,7 @@ Todas as rotas ficam sob `https://<api>/api`. As que alteram estado exigem
 ### Cadastro (`auth`)
 
 O cadastro cria a conta pendente e envia por e-mail um código de 6 dígitos,
-válido por 15 minutos. A conta só fica ativa depois que o código é
-confirmado. Login e sessão terão endpoints próprios.
+válido por 15 minutos. A conta só fica ativa depois que o código é confirmado.
 
 #### `POST /api/auth/sign-up`
 
@@ -153,6 +152,21 @@ cadastro ou de conta já ativa, para não revelar quais contas existem.
 Os limites contam todos os envios da conta: o cadastro, o cadastro refeito e
 os reenvios.
 
+### Sessão (`auth`)
+
+`POST /api/auth/sign-in` recebe `{ "email": "ana@exemplo.com", "password": "Senha@1234" }`.
+Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.com", "city": "São Paulo", "state": "SP" }`, `Cache-Control: no-store` e o cookie `bookmatch_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`; `Secure` em produção). Não inclui o JWT no corpo.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | E-mail ou senha ausente ou de tipo errado |
+| 401 | `INVALID_CREDENTIALS` | E-mail desconhecido, inválido ou senha errada |
+| 403 | `EMAIL_NOT_VERIFIED` | Credenciais certas, mas conta pendente |
+
+`GET /api/auth/session` lê o cookie e responde `200` com o mesmo perfil e `Cache-Control: no-store`. Após metade da validade, também substitui o cookie. Sem sessão válida ou com usuário inexistente ou inativo, responde `401` `UNAUTHENTICATED`; se a requisição trouxe o cookie, a resposta o apaga.
+
+`POST /api/auth/sign-out` responde `204` e apaga o cookie (`Max-Age=0`), mesmo sem sessão. Os dois endpoints `POST` exigem `X-BookMatch-Client: web` e passam pela checagem de `Origin`; falhas respondem `403` `CSRF_CHECK_FAILED`.
+
 ## Tratamento no frontend
 
 - Timeout padrão de 15 segundos.
@@ -161,12 +175,8 @@ os reenvios.
 - Queries são consideradas atuais por 30 segundos.
 - Falhas de rede, timeout e erros `5xx` recebem no máximo uma nova tentativa.
 - Erros `4xx` e mutations não são repetidos automaticamente.
-- `401` representa sessão ausente ou expirada.
-- `403` representa uma sessão válida sem autorização para a ação.
-
-## Pendências para a autenticação
-
-Antes de proteger as rotas, o backend deverá fornecer o contrato real dos endpoints de criar sessão, consultar sessão e encerrar sessão. Só então o frontend implementará a consulta de sessão, o redirecionamento de `/` e as proteções do layout autenticado.
+- `401` `UNAUTHENTICATED` representa sessão ausente ou expirada; `INVALID_CREDENTIALS` representa falha no login.
+- `403` representa uma ação não permitida: uma sessão válida sem autorização para a ação (`FORBIDDEN`), o login de uma conta que não confirmou o e-mail (`EMAIL_NOT_VERIFIED`, que deve levar a pessoa para `/confirmar-email` com o e-mail) ou uma falha na proteção da requisição (`CSRF_CHECK_FAILED`).
 
 ## Pendências conhecidas
 
@@ -190,5 +200,11 @@ navegador) passa pela checagem de origem, mas ainda precisa do header.
 
 ### Aplicação
 
-- [ ] Tratar `401` de forma global, por exemplo no `onError` do `QueryCache`, limpando a sessão e redirecionando para `/entrar`. Depende do fluxo de autenticação da Etapa 5.
+- [x] Tratar `401` de forma global, por exemplo no `onError` do `QueryCache`, limpando a sessão e redirecionando para `/entrar`. Depende do fluxo de autenticação da Etapa 5.
+
+Concluída na integração do login. O `QueryCache` e o `MutationCache`
+(`services/api/query-client.ts`) avisam quando uma chamada recebe `401`
+`UNAUTHENTICATED`. O `AppProviders` então limpa a sessão, e o
+`AuthenticatedLayout` leva a pessoa para `/entrar`, guardando a página de
+origem para voltar a ela depois do login.
 - [ ] Remover `navigateFallbackDenylist: [/^\/api/]` da configuração do PWA, que não tem efeito porque a API está em outro subdomínio.
