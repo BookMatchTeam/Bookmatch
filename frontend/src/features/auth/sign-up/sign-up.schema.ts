@@ -1,10 +1,6 @@
 import { z } from 'zod'
 
-import { brazilianStates } from '@/shared/constants/brazilian-states'
-
-const validStateCodes = new Set<string>(
-  brazilianStates.map(({ uf }) => uf),
-)
+import { accountFieldsSchema } from '@/features/auth/schemas/account-fields.schema'
 
 const PASSWORD_MIN_LENGTH = 8
 const UPPERCASE = /\p{Lu}/u
@@ -29,12 +25,7 @@ export const passwordRequirements = [
   },
 ] as const
 
-export const signUpSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Informe seu nome com pelo menos 2 caracteres.')
-    .max(100, 'O nome pode ter no máximo 100 caracteres.'),
+export const signUpSchema = accountFieldsSchema.extend({
   email: z
     .string()
     .trim()
@@ -48,21 +39,10 @@ export const signUpSchema = z.object({
     .max(128, 'A senha pode ter no máximo 128 caracteres.')
     .regex(UPPERCASE, 'A senha precisa ter pelo menos uma letra maiúscula.')
     .regex(DIGIT, 'A senha precisa ter pelo menos um número.')
-    .regex(SPECIAL_CHARACTER, 'A senha precisa ter pelo menos um caractere especial.'),
-  city: z
-    .string()
-    .trim()
-    .min(2, 'Informe uma cidade com pelo menos 2 caracteres.')
-    .max(100, 'A cidade pode ter no máximo 100 caracteres.'),
-  state: z
-    .string()
-    .trim()
-    .transform((state) => state.toUpperCase())
-    .refine((state) => validStateCodes.has(state), 'Selecione um estado.'),
-  acceptedTerms: z
-    .boolean()
-    .refine((accepted) => accepted, 'Você precisa aceitar os termos.')
-    .transform(() => true as const),
+    .regex(
+      SPECIAL_CHARACTER,
+      'A senha precisa ter pelo menos um caractere especial.',
+    ),
 })
 
 export type SignUpFormInput = z.input<typeof signUpSchema>

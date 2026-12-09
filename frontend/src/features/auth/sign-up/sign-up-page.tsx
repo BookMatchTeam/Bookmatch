@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { useWatch } from 'react-hook-form'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { paths } from '@/app/router/paths'
 import { FormField, useZodForm } from '@/components/form'
@@ -10,6 +10,10 @@ import {
   authFieldClassName,
   authFieldErrorClassName,
   authFieldLabelClassName,
+  authStateContentClassName,
+  authStateFieldClassName,
+  authStateItemClassName,
+  authTermsLinkClassName,
 } from '@/features/auth/components/auth-form-styles'
 import { AuthPageFooter } from '@/features/auth/components/auth-page-footer'
 import { AuthPageShell } from '@/features/auth/components/auth-page-shell'
@@ -44,19 +48,9 @@ const apiErrorFields = {
   EMAIL_ALREADY_REGISTERED: 'email',
 } as const satisfies Record<string, keyof SignUpFormInput>
 
-const stateFieldClassName = cn(
-  authFieldClassName,
-  'w-full pr-3.5 pl-4 data-[size=default]:h-[52px] data-placeholder:text-auth-muted [&_svg]:text-auth-muted',
-)
-const stateContentClassName =
-  'max-h-56 touch-pan-y overscroll-contain border border-auth-divider bg-auth-card p-1.5 text-auth-ink shadow-[var(--auth-panel-shadow-strong)] ring-1 ring-auth-border/30 [-webkit-overflow-scrolling:touch] [scrollbar-color:var(--auth-border)_transparent] [scrollbar-width:thin]'
-const stateItemClassName =
-  'min-h-11 rounded-lg px-3 py-2 text-sm text-auth-ink focus:bg-auth-soft-hover focus:text-auth-ink data-selected:bg-auth-soft-surface data-selected:font-semibold data-selected:text-auth-accent [&_svg]:text-auth-accent'
-const termsLinkClassName =
-  'rounded-sm text-auth-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-focus'
-
 export function SignUpPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [showPassword, setShowPassword] = useState(false)
   const signUpMutation = useSignUpMutation()
   const form = useZodForm(signUpSchema, {
@@ -221,9 +215,9 @@ export function SignUpPage() {
                 autoComplete="address-level1"
                 disabled={submitting}
                 labelClassName={authFieldLabelClassName}
-                fieldClassName={stateFieldClassName}
-                contentClassName={stateContentClassName}
-                itemClassName={stateItemClassName}
+                fieldClassName={authStateFieldClassName}
+                contentClassName={authStateContentClassName}
+                itemClassName={authStateItemClassName}
                 errorClassName={authFieldErrorClassName}
               />
             </div>
@@ -252,12 +246,12 @@ export function SignUpPage() {
             label={
               <span>
                 Li e concordo com os{' '}
-                <a className={termsLinkClassName} href="#termos-de-uso">
+                <a className={authTermsLinkClassName} href="#termos-de-uso">
                   termos de uso
                 </a>{' '}
                 e a{' '}
                 <a
-                  className={termsLinkClassName}
+                  className={authTermsLinkClassName}
                   href="#politica-de-privacidade"
                 >
                   política de privacidade
@@ -282,8 +276,9 @@ export function SignUpPage() {
 
           <OrDivider />
 
-          {/* Cadastro pelo Google ainda sem integração: mesmo destino do login. */}
-          <GoogleSignInButton onClick={() => navigate(paths.discovery)} />
+          <GoogleSignInButton
+            from={(location.state as { from?: string } | null)?.from}
+          />
         </form>
       </AuthPageShell>
     </>
