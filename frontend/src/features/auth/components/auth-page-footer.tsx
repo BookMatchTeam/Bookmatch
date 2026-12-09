@@ -1,17 +1,27 @@
 import { Link } from 'react-router'
 
-import { paths } from '@/app/router/paths'
-
-export function SignInFooter() {
+/**
+ * Rodapé das telas com `AuthPageShell`: o convite para a outra tela de acesso
+ * e o card do gato amarelo.
+ */
+export function AuthPageFooter({
+  prompt,
+  linkLabel,
+  to,
+}: {
+  prompt: string
+  linkLabel: string
+  to: string
+}) {
   return (
     <footer className="mt-auto flex flex-col gap-3.5">
       <p className="m-0 text-center text-sm text-auth-muted">
-        Ainda não tem conta?{' '}
+        {prompt}{' '}
         <Link
           className="rounded-sm font-semibold text-auth-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-focus"
-          to={paths.signUp}
+          to={to}
         >
-          Faça seu cadastro
+          {linkLabel}
         </Link>
       </p>
 

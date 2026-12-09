@@ -6,6 +6,29 @@ const validStateCodes = new Set<string>(
   brazilianStates.map(({ uf }) => uf),
 )
 
+const PASSWORD_MIN_LENGTH = 8
+const UPPERCASE = /\p{Lu}/u
+const DIGIT = /\d/
+// Mesma regra do backend (RN-03): não é letra, número nem espaço.
+const SPECIAL_CHARACTER = /[^\p{L}\p{N}\s]/u
+
+/** Requisitos da senha, na ordem da lista exibida abaixo do campo. */
+export const passwordRequirements = [
+  {
+    label: '8 ou mais caracteres',
+    isMet: (password: string) => password.length >= PASSWORD_MIN_LENGTH,
+  },
+  {
+    label: 'Uma letra maiúscula',
+    isMet: (password: string) => UPPERCASE.test(password),
+  },
+  { label: 'Um número', isMet: (password: string) => DIGIT.test(password) },
+  {
+    label: 'Um caractere especial',
+    isMet: (password: string) => SPECIAL_CHARACTER.test(password),
+  },
+] as const
+
 export const signUpSchema = z.object({
   name: z
     .string()
@@ -21,15 +44,11 @@ export const signUpSchema = z.object({
     .transform((email) => email.toLowerCase()),
   password: z
     .string()
-    .min(8, 'A senha precisa ter pelo menos 8 caracteres.')
+    .min(PASSWORD_MIN_LENGTH, 'A senha precisa ter pelo menos 8 caracteres.')
     .max(128, 'A senha pode ter no máximo 128 caracteres.')
-    .regex(/\p{Lu}/u, 'A senha precisa ter pelo menos uma letra maiúscula.')
-    .regex(/\d/, 'A senha precisa ter pelo menos um número.')
-    // Mesma regra do backend (RN-03): não é letra, número nem espaço.
-    .regex(
-      /[^\p{L}\p{N}\s]/u,
-      'A senha precisa ter pelo menos um caractere especial.',
-    ),
+    .regex(UPPERCASE, 'A senha precisa ter pelo menos uma letra maiúscula.')
+    .regex(DIGIT, 'A senha precisa ter pelo menos um número.')
+    .regex(SPECIAL_CHARACTER, 'A senha precisa ter pelo menos um caractere especial.'),
   city: z
     .string()
     .trim()
