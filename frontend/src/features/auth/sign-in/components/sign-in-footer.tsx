@@ -15,8 +15,8 @@ export function SignInFooter() {
         </Link>
       </p>
 
-      <section className="mx-4 mb-4 flex items-center gap-4 overflow-hidden rounded-3xl bg-auth-highlight px-5 py-4">
-        <div aria-hidden="true" className="flex w-[116px] flex-none flex-col">
+      <section className="mx-4 mb-4 flex items-center gap-4 overflow-hidden rounded-3xl bg-auth-illustration px-5 py-4">
+        <div className="flex w-[116px] flex-none flex-col">
           <img
             className="relative z-10 mx-1.5 -mb-4 block h-16 w-[104px]"
             src="/brand/bookmatch-login-bottom.svg"

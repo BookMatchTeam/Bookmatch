@@ -3,8 +3,9 @@ import { AuthButton } from '@/features/auth/components/auth-button'
 export function GoogleSignInButton({ onClick }: { onClick: () => void }) {
   return (
     <AuthButton
-      className="h-[52px] gap-3 rounded-xl border border-auth-divider bg-auth-card text-[15px] font-medium hover:translate-y-0 hover:bg-auth-soft-surface"
-      variant="social"
+      className="gap-3 text-[15px]"
+      variant="outline"
+      size="comfortable"
       type="button"
       onClick={onClick}
     >
