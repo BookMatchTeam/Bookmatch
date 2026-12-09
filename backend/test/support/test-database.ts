@@ -19,6 +19,12 @@ export function integrationEnvironment(): Record<string, string> {
     TERMS_VERSION: '1',
     CORS_ORIGINS: 'http://localhost:5173,http://localhost:3000',
     VERIFICATION_CODE_SECRET: 'segredo-de-teste-com-32-caracteres!',
+    SESSION_JWT_SECRET: 'segredo-de-sessao-de-teste-com-32-caracteres!',
+    SESSION_COOKIE_SECURE: 'false',
+    GOOGLE_CLIENT_ID: 'test.apps.googleusercontent.com',
+    GOOGLE_CLIENT_SECRET: 'test-secret',
+    GOOGLE_REDIRECT_URI: 'http://localhost:3000/api/auth/google/callback',
+    FRONTEND_URL: 'http://localhost:5173',
     // Nenhum e-mail sai nos testes de integracao: o serviço e substituído.
     SMTP_HOST: 'smtp.gmail.com',
     SMTP_PORT: '465',

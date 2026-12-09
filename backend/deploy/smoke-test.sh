@@ -52,6 +52,10 @@ CORS_ORIGINS=https://bookmatch.galpao.tech
 VERIFICATION_CODE_SECRET=smoketest-$RANDOM$RANDOM-com-pelo-menos-32-caracteres
 SESSION_JWT_SECRET=smoketest-session-$RANDOM$RANDOM-com-pelo-menos-32-caracteres
 SESSION_COOKIE_SECURE=true
+GOOGLE_CLIENT_ID=smoke.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=smoke-secret
+GOOGLE_REDIRECT_URI=https://api-bookmatch.galpao.tech/api/auth/google/callback
+FRONTEND_URL=https://bookmatch.galpao.tech
 # A verificacao SMTP falha sem derrubar a API; o /health continua independente.
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465

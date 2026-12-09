@@ -75,6 +75,8 @@ describe('Cadastro e verificação com banco (integração)', () => {
       status: 'PENDING_VERIFICATION',
     });
     expect(user.passwordHash).toMatch(/^\$argon2id\$/);
+    if (user.passwordHash === null)
+      throw new Error('Cadastro por senha deve ter hash');
     await expect(verify(user.passwordHash, 'Senha@1234')).resolves.toBe(true);
     expect(user.termsAcceptances).toEqual([
       expect.objectContaining({ termsVersion: config.terms.version }),

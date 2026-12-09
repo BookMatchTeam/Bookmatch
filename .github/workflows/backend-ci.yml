@@ -32,6 +32,10 @@ jobs:
       DATABASE_URL: mysql://ci:ci@localhost:3306/ci
       SESSION_JWT_SECRET: ci-session-secret-with-more-than-32-characters
       SESSION_COOKIE_SECURE: 'true'
+      GOOGLE_CLIENT_ID: ci.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: ci-secret
+      GOOGLE_REDIRECT_URI: https://api-bookmatch.galpao.tech/api/auth/google/callback
+      FRONTEND_URL: https://bookmatch.galpao.tech
     # Banco dos testes de integracao, com os mesmos valores do servico
     # mariadb-test do compose.yaml (padroes de test/support/test-database.ts).
     # O Garage dos testes sobe num passo proprio, mais abaixo.

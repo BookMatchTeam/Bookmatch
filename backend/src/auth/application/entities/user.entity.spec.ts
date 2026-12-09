@@ -1,6 +1,7 @@
 import { EmailAlreadyRegisteredException } from '../exceptions/email-already-registered.exception.js';
 import { EmailAlreadyVerifiedException } from '../exceptions/email-already-verified.exception.js';
 import { EmailNotVerifiedException } from '../exceptions/email-not-verified.exception.js';
+import { GoogleAccountLinkedException } from '../exceptions/google-account-linked.exception.js';
 import { User } from './user.entity.js';
 import { BrazilianState } from './vo/brazilian-state.vo.js';
 import { City } from './vo/city.vo.js';
@@ -131,5 +132,65 @@ describe('User', () => {
 
     expect(user.status).toBe('ACTIVE');
     expect(user.hasAcceptedTerms('1')).toBe(true);
+  });
+
+  describe('createGoogleAccount', () => {
+    it('cria a conta ativa, sem senha e vinculada ao Google (RN-15)', () => {
+      const user = User.createGoogleAccount({
+        id: 'user-2',
+        name: PersonName.create('Ana Souza'),
+        email: Email.create('ana@exemplo.com'),
+        googleSubject: 'google-sub-1',
+        city: City.create('Recife'),
+        state: BrazilianState.create('PE'),
+        createdAt: now,
+        acceptedTermsVersions: ['1'],
+      });
+
+      expect(user.status).toBe('ACTIVE');
+      expect(user.passwordHash).toBeNull();
+      expect(user.googleSubject).toBe('google-sub-1');
+      expect(user.hasAcceptedTerms('1')).toBe(true);
+    });
+  });
+
+  describe('linkGoogle', () => {
+    it('vincula a conta ativa e mantém a senha (RN-12)', () => {
+      const user = createPendingUser();
+      user.verifyEmail();
+
+      user.linkGoogle('google-sub-1');
+
+      expect(user.googleSubject).toBe('google-sub-1');
+      expect(user.passwordHash).toBe('hash-1');
+      expect(user.status).toBe('ACTIVE');
+    });
+
+    it('ativa a conta pendente mantendo os dados (RN-13)', () => {
+      const user = createPendingUser();
+
+      user.linkGoogle('google-sub-1');
+
+      expect(user.status).toBe('ACTIVE');
+      expect(user.name.value).toBe('Ana Souza');
+      expect(user.passwordHash).toBe('hash-1');
+    });
+
+    it('aceita vincular de novo o mesmo subject', () => {
+      const user = createPendingUser();
+      user.linkGoogle('google-sub-1');
+
+      expect(() => user.linkGoogle('google-sub-1')).not.toThrow();
+    });
+
+    it('recusa conta já ligada a outro subject (RN-14)', () => {
+      const user = createPendingUser();
+      user.linkGoogle('google-sub-1');
+
+      expect(() => user.linkGoogle('google-sub-2')).toThrow(
+        GoogleAccountLinkedException,
+      );
+      expect(user.googleSubject).toBe('google-sub-1');
+    });
   });
 });

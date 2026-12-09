@@ -14,7 +14,8 @@ erDiagram
     string id PK
     string name
     string email UK
-    string password_hash
+    string password_hash "opcional"
+    string google_subject UK "opcional"
     string city
     string state
     enum status
@@ -46,6 +47,7 @@ erDiagram
   e o aceite na mesma transação.
 - Um usuário tem **zero ou mais** códigos de verificação: cada envio ou
   reenvio gera um código novo.
+- Uma conta tem senha, vínculo Google ou ambos. Pelo menos um é obrigatório.
 
 ## Convenções
 
@@ -73,7 +75,8 @@ model User {
   id           String     @id @db.Char(36)
   name         String     @db.VarChar(100)
   email        String     @unique @db.VarChar(254)
-  passwordHash String     @map("password_hash") @db.VarChar(255)
+  passwordHash String?    @map("password_hash") @db.VarChar(255)
+  googleSubject String?   @unique @map("google_subject") @db.VarChar(255)
   city         String     @db.VarChar(100)
   state        String     @db.Char(2)
   status       UserStatus
@@ -125,7 +128,8 @@ model VerificationCode {
 | `id` | `CHAR(36)` | UUID v7 |
 | `name` | `VARCHAR(100)` | |
 | `email` | `VARCHAR(254)` | Único. Salvo em minúsculas e sem espaços |
-| `password_hash` | `VARCHAR(255)` | Só o hash. A senha nunca é salva em texto puro |
+| `password_hash` | `VARCHAR(255) NULL` | Hash opcional; contas criadas pelo Google não têm senha |
+| `google_subject` | `VARCHAR(255) NULL` | Identificador único da conta Google; não muda com o e-mail |
 | `city` | `VARCHAR(100)` | |
 | `state` | `CHAR(2)` | Sigla da UF |
 | `status` | enum | Ver [estados do usuário](#estados-do-usuário) |

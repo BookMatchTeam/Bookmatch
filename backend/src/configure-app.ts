@@ -44,6 +44,11 @@ export function configureApp(app: INestApplication): void {
       in: 'cookie',
       name: 'bookmatch_session',
     })
+    .addCookieAuth('bookmatch_google_signup', {
+      type: 'apiKey',
+      in: 'cookie',
+      name: 'bookmatch_google_signup',
+    })
     .setTitle('BookMatch API')
     .setDescription(
       'API REST da plataforma BookMatch.\n\n' +
