@@ -38,6 +38,11 @@ describe('login Google (e2e)', () => {
       .find((value) => value.startsWith(`${name}=`))
       ?.split(';')[0];
 
+  const cookieLine = (
+    response: { headers: Record<string, unknown> },
+    name: string,
+  ) => setCookies(response).find((value) => value.startsWith(`${name}=`)) ?? '';
+
   async function start(from = '/perfil') {
     const response = await testApp.request({
       method: 'GET',
@@ -93,8 +98,12 @@ describe('login Google (e2e)', () => {
       expect(location.host).toBe('accounts.google.com');
       expect(location.searchParams.get('code_challenge_method')).toBe('S256');
       expect(location.searchParams.get('scope')).toBe('openid email profile');
-      expect(cookieValue(response, 'bookmatch_google_oauth')).toBeDefined();
-      expect(setCookies(response).join()).toContain('Max-Age=600');
+      const oauthCookie = cookieLine(response, 'bookmatch_google_oauth');
+      expect(oauthCookie).toContain('Max-Age=600');
+      expect(oauthCookie).toContain('Path=/api/auth/google');
+      expect(oauthCookie).toContain('HttpOnly');
+      expect(oauthCookie).toContain('SameSite=Lax');
+      expect(oauthCookie).not.toContain('Domain');
     });
 
     it('recusa state diferente, apaga o cookie e registra o motivo (CA-04)', async () => {
@@ -113,6 +122,36 @@ describe('login Google (e2e)', () => {
         event: 'google_sign_in_failed',
         reason: 'invalid_state',
       });
+    });
+
+    it('recusa o retorno sem o cookie temporário (CA-05)', async () => {
+      const logs = spyLogs();
+      const { state } = await start();
+
+      const response = await callback(`code=x&state=${state}`);
+
+      expect(response.headers.location).toBe(
+        `${FRONTEND}/entrar?google=falhou`,
+      );
+      expect(cookieValue(response, 'bookmatch_session')).toBeUndefined();
+      expect(logs.warn).toHaveBeenCalledWith({
+        event: 'google_sign_in_failed',
+        reason: 'invalid_state',
+      });
+    });
+
+    it('recusa o retorno com o cookie temporário vencido (CA-05)', async () => {
+      spyLogs();
+      googleReturns({});
+      const { state, cookie } = await start();
+      testApp.clock.advance({ minutes: 10, seconds: 1 });
+
+      const response = await callback(`code=x&state=${state}`, cookie);
+
+      expect(response.headers.location).toBe(
+        `${FRONTEND}/entrar?google=falhou`,
+      );
+      expect(cookieValue(response, 'bookmatch_session')).toBeUndefined();
     });
 
     it('volta como cancelado quando a pessoa nega no Google (CA-06)', async () => {
@@ -206,7 +245,11 @@ describe('login Google (e2e)', () => {
       const response = await completeFlow('/perfil');
 
       expect(response.headers.location).toBe(`${FRONTEND}/perfil`);
-      expect(cookieValue(response, 'bookmatch_session')).toBeDefined();
+      const session = cookieLine(response, 'bookmatch_session');
+      expect(session).toContain('HttpOnly');
+      expect(session).toContain('SameSite=Lax');
+      expect(session).toMatch(/Path=\/(;|$)/);
+      expect(session).not.toContain('Domain');
     });
 
     it('vincula pelo e-mail e a senha continua entrando (CA-12)', async () => {
@@ -262,6 +305,11 @@ describe('login Google (e2e)', () => {
       const response = await completeFlow(from);
       expect(response.headers.location).toBe(`${FRONTEND}/completar-cadastro`);
       expect(testApp.database.users).toHaveLength(0);
+      const signUp = cookieLine(response, 'bookmatch_google_signup');
+      expect(signUp).toContain('Max-Age=1800');
+      expect(signUp).toContain('Path=/api/auth/google/sign-up');
+      expect(signUp).toContain('HttpOnly');
+      expect(signUp).toContain('SameSite=Lax');
       return cookieValue(response, 'bookmatch_google_signup') ?? '';
     }
 
@@ -296,6 +344,7 @@ describe('login Google (e2e)', () => {
       const response = await postSignUp(cookie);
 
       expect(response.statusCode).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
       expect(response.json()).toMatchObject({
         name: 'Ana Silva',
         email: 'ana@example.com',
