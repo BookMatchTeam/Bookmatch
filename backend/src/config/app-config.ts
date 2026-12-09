@@ -32,4 +32,13 @@ export interface AppConfig {
     readonly auth: { readonly user: string; readonly password: string };
     readonly from: string;
   };
+  /** Armazenamento de arquivos compatível com S3 (Garage, ADR-006). */
+  readonly storage: {
+    /** URL do S3, sem barra final. */
+    readonly endpoint: string;
+    readonly region: string;
+    readonly bucket: string;
+    readonly accessKeyId: string;
+    readonly secretAccessKey: string;
+  };
 }

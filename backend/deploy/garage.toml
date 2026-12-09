@@ -1,0 +1,29 @@
+# Configuracao do Garage (armazenamento de arquivos compativel com S3, ADR-006).
+# Um arquivo so para o Docker Compose local (compose.yaml), os testes e a
+# producao (compose.prod.yaml). O CD o envia para ~/bookmatch na VPS: nao edite
+# direto la.
+#
+# Os segredos nao ficam aqui: o Garage le GARAGE_RPC_SECRET e
+# GARAGE_ADMIN_TOKEN do ambiente do container. A chave de acesso e o bucket vem
+# de GARAGE_DEFAULT_ACCESS_KEY, GARAGE_DEFAULT_SECRET_KEY e
+# GARAGE_DEFAULT_BUCKET, aplicados pelo "garage server --single-node
+# --default-bucket" na primeira subida. Nas seguintes, ele reaproveita o que ja
+# existe nos volumes.
+
+# Volumes do container: metadados e arquivos.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+# O sqlite aguenta melhor um desligamento abrupto do que o lmdb, o padrao.
+db_engine = "sqlite"
+
+# Um no so, sem replicacao.
+replication_factor = 1
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+
+[admin]
+api_bind_addr = "[::]:3903"

@@ -23,6 +23,11 @@ const validEnvironment = {
   SMTP_PASSWORD: 'abcd efgh ijkl mnop',
   EMAIL_FROM_NAME: 'BookMatch',
   EMAIL_FROM_ADDRESS: 'Conta@Gmail.com',
+  STORAGE_ENDPOINT: 'http://localhost:3900',
+  STORAGE_REGION: 'garage',
+  STORAGE_BUCKET: 'bookmatch',
+  STORAGE_ACCESS_KEY_ID: `GK${'0'.repeat(24)}`,
+  STORAGE_SECRET_ACCESS_KEY: 'f'.repeat(64),
 };
 
 const requiredVariables = Object.keys(validEnvironment);
@@ -69,6 +74,13 @@ describe('validateEnvironment', () => {
           password: 'abcdefghijklmnop',
         },
         from: '"BookMatch" <Conta@Gmail.com>',
+      },
+      storage: {
+        endpoint: 'http://localhost:3900',
+        region: 'garage',
+        bucket: 'bookmatch',
+        accessKeyId: `GK${'0'.repeat(24)}`,
+        secretAccessKey: 'f'.repeat(64),
       },
     });
   });
@@ -350,6 +362,56 @@ describe('validateEnvironment', () => {
               : value.length > 100
                 ? 'deve ter até 100 caracteres'
                 : 'não pode conter aspas nem quebra de linha',
+        });
+      },
+    );
+  });
+
+  describe('armazenamento de arquivos', () => {
+    it.each(['garage:3900', 'ftp://garage:3900', 'http://'])(
+      'rejeita STORAGE_ENDPOINT que não é URL http ou https: %s',
+      (value) => {
+        expect(
+          captureIssues({ ...validEnvironment, STORAGE_ENDPOINT: value }),
+        ).toContainEqual({
+          variable: 'STORAGE_ENDPOINT',
+          message: 'deve ser uma URL http ou https',
+        });
+      },
+    );
+
+    it('remove a barra final de STORAGE_ENDPOINT', () => {
+      const config = validateEnvironment({
+        ...validEnvironment,
+        STORAGE_ENDPOINT: 'http://garage:3900/',
+      });
+
+      expect(config.storage.endpoint).toBe('http://garage:3900');
+    });
+
+    it.each(['GK123', `XX${'0'.repeat(24)}`, `GK${'g'.repeat(24)}`])(
+      'rejeita STORAGE_ACCESS_KEY_ID fora do formato do Garage: %s',
+      (value) => {
+        expect(
+          captureIssues({ ...validEnvironment, STORAGE_ACCESS_KEY_ID: value }),
+        ).toContainEqual({
+          variable: 'STORAGE_ACCESS_KEY_ID',
+          message: 'deve ser GK seguido de 24 caracteres hexadecimais',
+        });
+      },
+    );
+
+    it.each(['f'.repeat(63), 'g'.repeat(64)])(
+      'rejeita STORAGE_SECRET_ACCESS_KEY fora do formato do Garage: %s',
+      (value) => {
+        expect(
+          captureIssues({
+            ...validEnvironment,
+            STORAGE_SECRET_ACCESS_KEY: value,
+          }),
+        ).toContainEqual({
+          variable: 'STORAGE_SECRET_ACCESS_KEY',
+          message: 'deve ter 64 caracteres hexadecimais',
         });
       },
     );
