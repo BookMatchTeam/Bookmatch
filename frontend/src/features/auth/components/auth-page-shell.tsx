@@ -77,7 +77,6 @@ function ShelfCard() {
           {/* -mb-[27px]: no SVG a cauda fica abaixo da barriga; assim o gato
               senta na prateleira e a cauda passa pela frente dela. */}
           <span className="relative z-10 -mb-[27px] ml-1 block shrink-0">
-            <ShelfLamp />
             <img
               className="block h-20 w-[118px]"
               src="/brand/bookmatch-login-top.svg"
@@ -92,6 +91,7 @@ function ShelfCard() {
         <div className="h-3.5" />
       </div>
 
+      <ShelfLamp />
       <div className="shelf-lamp-glow pointer-events-none absolute inset-x-0 bottom-0 h-[70px]" />
     </div>
   )
