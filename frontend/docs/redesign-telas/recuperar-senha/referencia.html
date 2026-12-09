@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referência visual — Esqueci minha senha, grafite (celular)</title>
+<!--
+  Referência do fluxo "Esqueci minha senha" (celular, 390px), em dois passos na mesma rota /recuperar-senha:
+  1. pedir o e-mail; 2. depois de enviar, a confirmação. Toque em "Enviar link" para ver o passo 2
+  (ou use ?passo=enviado). "Usar outro e-mail" volta ao passo 1.
+  Mesma casca, tokens e animações do login (ver frontend/docs/redesign-telas/login/README-dark.md).
+  NÃO é código para copiar: serve para comparar o resultado e ver as animações funcionando.
+  As imagens apontam para frontend/public/brand/. Use ?tema=escuro na URL para abrir já no escuro.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+@font-face{font-family:'Geist';font-weight:100 900;src:url('../../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2')}
+/* tokens: --card = bg-auth-card, --surface = bg-auth-surface, --soft = bg-auth-soft-surface, --illus = bg-auth-illustration,
+   --shelf = bg-auth-shelf, --shade = auth-lamp-shade, --ok/--oksurf = auth-success-ink/-surface; os demais têm o mesmo nome do token auth-* */
+.tela{--card:#ffffff;--surface:#fbfefd;--soft:#f6fbfe;--ink:#081c34;--muted:#607482;--label:#35536e;--accent:#087e93;--link:#05718f;--border:#9fcaca;--divider:#d5e2e7;--primary:#03223f;--illus:#e8f7f0;--shelf:#03223f;--shade:#03223f;--danger:#a33b34;--ok:#224d50;--oksurf:#e9f7f2}
+.tela.escuro{--card:#131518;--surface:#1f2327;--soft:#1d2125;--ink:#f2f4f5;--muted:#a3abb3;--label:#d0d5da;--accent:#69cfdf;--link:#7bd7e5;--border:#5c656e;--divider:#30353b;--primary:#17627e;--illus:#1d2125;--shelf:#0b0c0e;--shade:#17627e;--danger:#ffaaa3;--ok:#d5f1ea;--oksurf:#17302b}
+body{margin:0;background:#d5e2e7;display:flex;justify-content:center}
+.tela{box-shadow:0 0 0 1px #9fcaca}
+.tela input:focus-visible,.tela button:focus-visible,.tela a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+.tela a{color:var(--link)}
+.tela input::placeholder{color:var(--muted)}
+.tema{width:44px;height:44px;border-radius:999px;border:1px solid var(--divider);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
+.tema svg{width:22px;height:22px;overflow:visible}
+.tema .nucleo{transform-box:fill-box;transform-origin:center;transform:scale(.55);transition:transform 500ms cubic-bezier(.34,1.56,.64,1)}
+.tema .mordida{transform:translate(12px,-12px);transition:transform 500ms cubic-bezier(.4,0,.2,1)}
+.tema .raios{transform-origin:12px 12px;transition:transform 500ms cubic-bezier(.34,1.4,.64,1),opacity 300ms}
+.escuro .tema .nucleo{transform:scale(1)}
+.escuro .tema .mordida{transform:translate(0,0)}
+.escuro .tema .raios{transform:rotate(90deg) scale(0);opacity:0}
+.gato{position:relative;display:block;flex:none;margin-left:4px;margin-bottom:-27px;z-index:1}
+.gato img{width:118px;height:80px;display:block}
+.abajur{position:absolute;left:45%;bottom:calc(100% + 6px);width:44px;transform:translateX(-50%);pointer-events:none}
+.abajur .fio{position:absolute;left:50%;bottom:100%;width:2px;height:300px;margin-left:-1px;background:var(--shelf)}
+.abajur svg{display:block;width:44px;height:30px}
+.abajur .lampada{fill:#cfd8dc}
+.luz{position:absolute;left:50%;top:100%;width:184px;height:150px;margin-left:-92px;margin-top:-4px;clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);background:linear-gradient(rgba(255,214,120,.5),rgba(255,214,120,0));opacity:0}
+.brilho{position:absolute;left:0;right:0;bottom:0;height:70px;background:radial-gradient(60% 100% at 62% 100%,rgba(255,214,120,.22),transparent);opacity:0;pointer-events:none}
+.escuro .abajur .lampada{fill:#ffe39a;animation:piscaLampada 700ms}
+.escuro .luz{opacity:1;animation:piscaLuz 700ms}
+.escuro .brilho{opacity:1;transition:opacity 500ms 200ms}
+@keyframes piscaLuz{0%{opacity:0}12%{opacity:.9}20%{opacity:.1}34%{opacity:1}44%{opacity:.35}60%,100%{opacity:1}}
+@keyframes piscaLampada{0%{fill:#cfd8dc}12%{fill:#ffe39a}20%{fill:#cfd8dc}34%,100%{fill:#ffe39a}}
+.lbl{font-size:14px;font-weight:500;color:var(--label)}
+.campo{width:100%;height:52px;box-sizing:border-box;padding:0 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font:inherit;font-size:16px;color:var(--ink)}
+.btn{width:100%;height:52px;border:0;border-radius:12px;background:var(--primary);color:#ffffff;font:inherit;font-size:16px;font-weight:600}
+.btn.contorno{border:1px solid var(--divider);background:var(--card);color:var(--ink);font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:12px}
+.btn[disabled]{color:var(--muted)}
+.ou{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--muted)}
+.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--divider)}
+@media (prefers-reduced-motion:reduce){.tela *,.tela *::before,.tela *::after{animation:none!important;transition:none!important}}
+
+.estado[hidden]{display:none!important}
+.codigo{height:60px;text-align:center;font-size:24px;font-weight:600;letter-spacing:.35em;padding:0 0 0 .35em;font-variant-numeric:tabular-nums}
+.codigo.erro{border-color:var(--danger);border-width:2px}
+.msg-erro{margin:0;display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--danger)}
+.msg-ok{margin:0;font-size:13px;line-height:1.45;color:var(--ok);background:var(--oksurf);border-radius:10px;padding:10px 12px}
+
+</style>
+</head>
+<body>
+<div class="tela" id="tela" style="width:390px;min-height:844px;display:flex;flex-direction:column;font-family:'Geist',system-ui,sans-serif;color:var(--ink);background:var(--card)">
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:12px 24px">
+    <img src="../../../public/brand/bookmatch-full-logo.svg" alt="BookMatch" style="width:69px;height:56px;display:block">
+    <button class="tema" id="tema" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="tema-mascara"><rect width="24" height="24" fill="#fff"/><circle class="mordida" cx="17" cy="7" r="6.5" fill="#000"/></mask></defs><circle class="nucleo" cx="12" cy="12" r="8.5" fill="currentColor" mask="url(#tema-mascara)"/><g class="raios" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.6" transform="rotate(0 12 12)"/><path d="M12 1.5v2.6" transform="rotate(45 12 12)"/><path d="M12 1.5v2.6" transform="rotate(90 12 12)"/><path d="M12 1.5v2.6" transform="rotate(135 12 12)"/><path d="M12 1.5v2.6" transform="rotate(180 12 12)"/><path d="M12 1.5v2.6" transform="rotate(225 12 12)"/><path d="M12 1.5v2.6" transform="rotate(270 12 12)"/><path d="M12 1.5v2.6" transform="rotate(315 12 12)"/></g></svg></button>
+  </header>
+
+  <div aria-hidden="true" style="position:relative;margin:0 16px;border-radius:24px;background:var(--illus);padding:20px 20px 0;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+    <div style="display:flex;flex-direction:column;gap:4px;max-width:52%">
+      <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:1.4px;color:var(--accent)">VAMOS RECUPERAR SEU ACESSO</p>
+      <p style="margin:0;font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-0.4px">Acontece com todo leitor.</p>
+    </div>
+    <div style="display:flex;flex-direction:column">
+      <div style="display:flex;align-items:flex-end;justify-content:center;gap:3px">
+        <div style="width:20px;height:62px;border-radius:3px;background:#219653;box-shadow:inset 0 8px 0 rgba(255,255,255,0.2);"></div><div style="width:24px;height:78px;border-radius:3px;background:#F2994A;box-shadow:inset 0 10px 0 rgba(255,255,255,0.2);"></div><div style="width:17px;height:56px;border-radius:3px;background:#F2C94C;box-shadow:inset 0 7px 0 rgba(255,255,255,0.2);"></div><div style="width:22px;height:72px;border-radius:3px;background:#03223f;box-shadow:inset 0 9px 0 rgba(255,255,255,0.2);"></div>
+        <div style="width:18px;height:56px;border-radius:3px;background:#E6867A;transform:rotate(-10deg);transform-origin:bottom left;margin-left:10px"></div>
+        <span class="gato">
+          <span class="abajur"><span class="fio"></span><svg viewBox="0 0 40 28"><path d="M8 16 L13 0 H27 L32 16 Z" fill="var(--shade)" stroke="var(--shelf)" stroke-width="2" stroke-linejoin="round"/><circle class="lampada" cx="20" cy="19" r="5"/></svg><span class="luz"></span></span>
+          <img src="../../../public/brand/bookmatch-login-top.svg" alt="">
+        </span>
+        <div style="width:21px;height:70px;border-radius:3px;background:#17627e;box-shadow:inset 0 9px 0 rgba(255,255,255,0.2);"></div><div style="width:17px;height:52px;border-radius:3px;background:#219653;"></div>
+      </div>
+      <div style="height:8px;margin:0 -20px;background:var(--shelf);position:relative"></div>
+      <div style="height:14px"></div>
+    </div>
+    <div class="brilho"></div>
+  </div>
+
+  <form class="estado" id="pedir" style="padding:22px 24px 24px;display:flex;flex-direction:column;gap:20px" novalidate>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1 style="margin:0;font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-0.6px">Esqueceu sua senha?</h1>
+      <p style="margin:0;font-size:15px;line-height:1.45;color:var(--muted)">Informe o e-mail da sua conta. Enviamos um link para você criar uma senha nova.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label for="rec-email" class="lbl">E-mail</label>
+      <input id="rec-email" class="campo" type="email" autocomplete="email" placeholder="voce@exemplo.com" required>
+    </div>
+    <button type="submit" class="btn">Enviar link</button>
+    <p style="margin:0;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--muted)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px;color:var(--accent)"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>Por segurança, só quem acessa esse e-mail consegue trocar a senha.</p>
+  </form>
+  <div class="estado" id="enviado" role="status" hidden style="padding:26px 24px 24px;display:flex;flex-direction:column;gap:20px">
+    <span style="width:56px;height:56px;border-radius:999px;background:var(--illus);color:var(--accent);display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"></path><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path><path d="m16 19 2 2 4-4"></path></svg></span>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1 style="margin:0;font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-0.6px">Confira seu e-mail</h1>
+      <p style="margin:0;font-size:15px;line-height:1.45;color:var(--muted)">Se existir uma conta com <strong id="rec-destino" style="color:var(--ink);font-weight:600;overflow-wrap:anywhere">ana.souza@gmail.com</strong>, enviamos um link para criar uma senha nova. Ele pode levar alguns minutos e às vezes cai no spam.</p>
+    </div>
+    <a href="#" class="btn" style="display:grid;place-items:center;text-decoration:none;color:#ffffff">Voltar para o login</a>
+    <button type="button" class="btn contorno" id="rec-reenviar" disabled>Reenviar link em 1:00</button>
+    <p class="msg-ok estado" id="rec-reenviado" hidden>Se a conta existir, um novo link foi enviado.</p>
+    <p style="margin:0;text-align:center;font-size:14px;color:var(--muted)">Digitou errado? <a href="#" id="rec-outro" style="font-weight:600;text-decoration:none">Usar outro e-mail</a></p>
+  </div>
+
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:14px">
+    <p style="margin:0;text-align:center;font-size:14px;color:var(--muted)"><span class="estado" id="rec-lembrou">Lembrou a senha? <a href="#" style="font-weight:600">Voltar para o login</a></span></p>
+    <div style="margin:0 16px 16px;border-radius:24px;background:var(--illus);padding:16px 20px;overflow:hidden;display:flex;align-items:center;gap:16px">
+      <div style="display:flex;flex-direction:column;flex:none;width:116px">
+        <img src="../../../public/brand/bookmatch-login-bottom.svg" alt="" aria-hidden="true" style="width:104px;height:64px;display:block;margin:0 6px -16px;position:relative;z-index:1">
+        <div style="height:6px;border-radius:3px;background:var(--shelf)"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+        <p style="margin:0;font-size:14px;line-height:1.3;font-weight:600">Sua estante continua aqui.</p>
+        <p style="margin:0;font-size:13px;line-height:1.4;color:var(--label)">Livros, trocas e conversas ficam salvos enquanto você recupera o acesso.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+
+const tela = document.getElementById('tela');
+const botao = document.getElementById('tema');
+const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function aplicar(escuro) {
+  tela.classList.toggle('escuro', escuro);
+  const rotulo = escuro ? 'Ativar modo claro' : 'Ativar modo escuro';
+  botao.setAttribute('aria-label', rotulo);
+  botao.title = rotulo;
+}
+const params = new URLSearchParams(location.search);
+if (params.get('tema') === 'escuro') aplicar(true);
+botao.addEventListener('click', (ev) => {
+  const escuro = !tela.classList.contains('escuro');
+  if (!document.startViewTransition || reduzir) { aplicar(escuro); return; }
+  const r = botao.getBoundingClientRect();
+  const x = ev.clientX || r.left + r.width / 2;
+  const y = ev.clientY || r.top + r.height / 2;
+  const raio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(() => aplicar(escuro)).ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${raio}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' },
+    );
+  });
+});
+// Contagem para liberar o reenvio (60 s, como no app).
+function contagem(botaoReenvio, rotulo, segundos = 60) {
+  let s = segundos;
+  botaoReenvio.disabled = true;
+  const tick = () => {
+    if (s <= 0) { botaoReenvio.disabled = false; botaoReenvio.textContent = rotulo; return; }
+    botaoReenvio.textContent = `${rotulo} em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    s -= 1; setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+
+const pedir = document.getElementById('pedir'), enviado = document.getElementById('enviado');
+const email = document.getElementById('rec-email'), reenviar = document.getElementById('rec-reenviar');
+const lembrou = document.getElementById('rec-lembrou').parentElement;
+function mostrar(passo) {
+  pedir.hidden = passo !== 'pedir'; enviado.hidden = passo !== 'enviado'; lembrou.hidden = passo !== 'pedir';
+  document.getElementById('rec-reenviado').hidden = true;
+}
+pedir.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!email.value) email.value = 'ana.souza@gmail.com';
+  if (!email.reportValidity()) return;
+  document.getElementById('rec-destino').textContent = email.value;
+  mostrar('enviado');
+  contagem(reenviar, 'Reenviar link');
+});
+reenviar.addEventListener('click', () => { document.getElementById('rec-reenviado').hidden = false; contagem(reenviar, 'Reenviar link'); });
+document.getElementById('rec-outro').addEventListener('click', (e) => { e.preventDefault(); mostrar('pedir'); email.focus(); });
+if (params.get('passo') === 'enviado') { mostrar('enviado'); contagem(reenviar, 'Reenviar link'); }
+
+</script>
+</body>
+</html>
