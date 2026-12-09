@@ -157,13 +157,15 @@
   opacity: 0;
 }
 
-/* Abajur da estante: apagado no claro, acende piscando no escuro. */
+/* Abajur da estante: apagado no claro, acende piscando no escuro. O atraso
+   espera o círculo da troca de tema chegar ao abajur; sem ele a primeira
+   piscada acontece antes de ficar visível. */
 .shelf-lamp-bulb {
   fill: #cfd8dc;
 }
 
 .shelf-lamp-beam {
-  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
   background: linear-gradient(rgba(255, 214, 120, 0.5), rgba(255, 214, 120, 0));
   opacity: 0;
 }
@@ -179,17 +181,17 @@
 
 .auth-dark .shelf-lamp-bulb {
   fill: #ffe39a;
-  animation: shelf-lamp-bulb-flicker 700ms;
+  animation: shelf-lamp-bulb-flicker 900ms 250ms both;
 }
 
 .auth-dark .shelf-lamp-beam {
   opacity: 1;
-  animation: shelf-lamp-beam-flicker 700ms;
+  animation: shelf-lamp-beam-flicker 900ms 250ms both;
 }
 
 .auth-dark .shelf-lamp-glow {
   opacity: 1;
-  transition: opacity 500ms 200ms;
+  transition: opacity 500ms 450ms;
 }
 
 @keyframes shelf-lamp-beam-flicker {
