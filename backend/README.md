@@ -33,6 +33,16 @@ A senha de app pode ser colada com os espaços exibidos pelo Google. Trocar a
 senha da conta revoga as senhas de app, e uma conta Gmail pessoal tem cota
 diária de envios. Em produção, use uma conta exclusiva desse ambiente.
 
+### Configuração do login com Google
+
+Crie uma credencial OAuth para aplicativo web no Google Cloud e cadastre o
+endereço de callback como URI de redirecionamento autorizada. Preencha
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` e
+`FRONTEND_URL` no `.env` conforme `.env.example`. Enquanto a tela de
+consentimento estiver em modo de teste, cadastre os usuários de teste no
+Google Cloud. O callback de desenvolvimento é
+`http://localhost:3000/api/auth/google/callback`.
+
 Para alterar o schema, crie uma migration nova:
 
 ```bash

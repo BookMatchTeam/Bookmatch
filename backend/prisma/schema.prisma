@@ -26,7 +26,8 @@ model User {
   id           String     @id @db.Char(36)
   name         String     @db.VarChar(100)
   email        String     @unique @db.VarChar(254)
-  passwordHash String     @map("password_hash") @db.VarChar(255)
+  passwordHash String?    @map("password_hash") @db.VarChar(255)
+  googleSubject String?   @unique @map("google_subject") @db.VarChar(255)
   city         String     @db.VarChar(100)
   state        String     @db.Char(2)
   status       UserStatus

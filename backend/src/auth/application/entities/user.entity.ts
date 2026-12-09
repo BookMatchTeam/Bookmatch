@@ -1,6 +1,7 @@
 import { EmailAlreadyRegisteredException } from '../exceptions/email-already-registered.exception.js';
 import { EmailAlreadyVerifiedException } from '../exceptions/email-already-verified.exception.js';
 import { EmailNotVerifiedException } from '../exceptions/email-not-verified.exception.js';
+import { GoogleAccountLinkedException } from '../exceptions/google-account-linked.exception.js';
 import type { BrazilianState } from './vo/brazilian-state.vo.js';
 import type { City } from './vo/city.vo.js';
 import type { Email } from './vo/email.vo.js';
@@ -16,7 +17,8 @@ export interface UserProps {
   readonly id: string;
   readonly name: PersonName;
   readonly email: Email;
-  readonly passwordHash: string;
+  readonly passwordHash: string | null;
+  readonly googleSubject?: string | null;
   readonly city: City;
   readonly state: BrazilianState;
   readonly status: UserStatus;
@@ -36,6 +38,9 @@ export class User {
   private props: UserProps;
 
   private constructor(props: UserProps) {
+    if (props.passwordHash === null && !props.googleSubject) {
+      throw new Error('Uma conta precisa de senha ou vínculo Google.');
+    }
     this.props = props;
   }
 
@@ -60,6 +65,14 @@ export class User {
     return new User(props);
   }
 
+  static createGoogleAccount(
+    data: Omit<UserProps, 'status' | 'passwordHash' | 'googleSubject'> & {
+      googleSubject: string;
+    },
+  ): User {
+    return new User({ ...data, passwordHash: null, status: 'ACTIVE' });
+  }
+
   get id(): string {
     return this.props.id;
   }
@@ -72,8 +85,12 @@ export class User {
     return this.props.email;
   }
 
-  get passwordHash(): string {
+  get passwordHash(): string | null {
     return this.props.passwordHash;
+  }
+
+  get googleSubject(): string | null {
+    return this.props.googleSubject ?? null;
   }
 
   get city(): City {
@@ -142,5 +159,16 @@ export class User {
     }
 
     this.props = { ...this.props, status: 'ACTIVE' };
+  }
+
+  linkGoogle(subject: string): void {
+    if (
+      this.props.googleSubject !== null &&
+      this.props.googleSubject !== undefined &&
+      this.props.googleSubject !== subject
+    ) {
+      throw new GoogleAccountLinkedException();
+    }
+    this.props = { ...this.props, googleSubject: subject, status: 'ACTIVE' };
   }
 }

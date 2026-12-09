@@ -16,6 +16,10 @@ const validEnvironment = {
   VERIFICATION_CODE_SECRET: 'a'.repeat(32),
   SESSION_JWT_SECRET: 'b'.repeat(32),
   SESSION_COOKIE_SECURE: 'false',
+  GOOGLE_CLIENT_ID: 'test.apps.googleusercontent.com',
+  GOOGLE_CLIENT_SECRET: 'test-secret',
+  GOOGLE_REDIRECT_URI: 'http://localhost:3000/api/auth/google/callback',
+  FRONTEND_URL: 'http://localhost:5173',
   SMTP_HOST: 'smtp.gmail.com',
   SMTP_PORT: '465',
   SMTP_SECURE: 'true',
@@ -44,6 +48,23 @@ function captureIssues(
 }
 
 describe('validateEnvironment', () => {
+  it('valida credenciais e URLs do login Google', () => {
+    const issues = captureIssues({
+      ...validEnvironment,
+      GOOGLE_CLIENT_ID: 'outro-client-id',
+      GOOGLE_CLIENT_SECRET: '',
+      GOOGLE_REDIRECT_URI:
+        'https://api.example.com/api/auth/google/callback?extra=1',
+      FRONTEND_URL: 'https://outro.example.com',
+    });
+    expect(issues.map(({ variable }) => variable).sort()).toEqual([
+      'FRONTEND_URL',
+      'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET',
+      'GOOGLE_REDIRECT_URI',
+    ]);
+  });
+
   it('retorna a configuracao pronta e tipada quando o ambiente e valido', () => {
     expect(validateEnvironment(validEnvironment)).toEqual({
       server: { port: 3000 },
@@ -60,6 +81,12 @@ describe('validateEnvironment', () => {
       terms: { version: '1' },
       verificationCode: { secret: 'a'.repeat(32) },
       session: { secret: 'b'.repeat(32), cookieSecure: false },
+      google: {
+        clientId: 'test.apps.googleusercontent.com',
+        clientSecret: 'test-secret',
+        redirectUri: 'http://localhost:3000/api/auth/google/callback',
+        frontendUrl: 'http://localhost:5173',
+      },
       mail: {
         host: 'smtp.gmail.com',
         port: 465,

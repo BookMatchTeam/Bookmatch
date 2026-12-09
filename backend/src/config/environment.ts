@@ -185,6 +185,46 @@ export function validateEnvironment(environment: Environment): AppConfig {
   const smtpPassword = read.appPassword('SMTP_PASSWORD');
   const fromName = read.senderName('EMAIL_FROM_NAME');
   const fromAddress = read.email('EMAIL_FROM_ADDRESS');
+  const googleClientId = read.string('GOOGLE_CLIENT_ID');
+  const googleClientSecret = read.string('GOOGLE_CLIENT_SECRET');
+  const googleRedirectUri = read.string('GOOGLE_REDIRECT_URI');
+  const frontendUrl = read.string('FRONTEND_URL');
+
+  if (
+    googleClientId &&
+    !googleClientId.endsWith('.apps.googleusercontent.com')
+  ) {
+    read.issues.push({
+      variable: 'GOOGLE_CLIENT_ID',
+      message: 'deve terminar com .apps.googleusercontent.com',
+    });
+  }
+  const redirectUrl = URL.canParse(googleRedirectUri)
+    ? new URL(googleRedirectUri)
+    : null;
+  if (
+    googleRedirectUri &&
+    (!redirectUrl ||
+      !['http:', 'https:'].includes(redirectUrl.protocol) ||
+      !redirectUrl.hostname ||
+      !!redirectUrl.username ||
+      !!redirectUrl.password ||
+      !!redirectUrl.search ||
+      !!redirectUrl.hash ||
+      !redirectUrl.pathname.endsWith('/api/auth/google/callback'))
+  ) {
+    read.issues.push({
+      variable: 'GOOGLE_REDIRECT_URI',
+      message:
+        'deve ser uma URL HTTP(S) terminada em /api/auth/google/callback',
+    });
+  }
+  if (frontendUrl && toOrigin(frontendUrl) !== frontendUrl) {
+    read.issues.push({
+      variable: 'FRONTEND_URL',
+      message: 'deve ser um origin HTTP(S) sem barra final',
+    });
+  }
 
   if (
     smtpUser !== '' &&
@@ -221,6 +261,12 @@ export function validateEnvironment(environment: Environment): AppConfig {
       secret: sessionSecret,
       cookieSecure: read.boolean('SESSION_COOKIE_SECURE'),
     }),
+    google: Object.freeze({
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+      redirectUri: googleRedirectUri,
+      frontendUrl,
+    }),
     mail: Object.freeze({
       host: read.string('SMTP_HOST'),
       port: read.port('SMTP_PORT'),
@@ -243,6 +289,17 @@ export function validateEnvironment(environment: Environment): AppConfig {
     read.issues.push({
       variable: 'SESSION_COOKIE_SECURE',
       message: 'deve ser true em produção',
+    });
+  }
+  if (
+    frontendUrl &&
+    toOrigin(frontendUrl) === frontendUrl &&
+    config.cors.origins.length > 0 &&
+    !config.cors.origins.includes(frontendUrl)
+  ) {
+    read.issues.push({
+      variable: 'FRONTEND_URL',
+      message: 'deve constar em CORS_ORIGINS',
     });
   }
 

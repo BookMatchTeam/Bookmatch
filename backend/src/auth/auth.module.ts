@@ -1,5 +1,12 @@
 import { Module } from '@nestjs/common';
 import type { Clock } from '../shared/application/clock.js';
+import type { CompleteGoogleSignUpGateway } from './application/usecases/complete-google-sign-up/complete-google-sign-up.gateway.js';
+import type { GoogleSignInGateway } from './application/usecases/google-sign-in/google-sign-in.gateway.js';
+import { GoogleSignInUseCase } from './application/usecases/google-sign-in/google-sign-in.use-case.js';
+import { CompleteGoogleSignUpUseCase } from './application/usecases/complete-google-sign-up/complete-google-sign-up.use-case.js';
+import { GoogleAuthController } from './infra/http/google-auth.controller.js';
+import { GoogleOAuthService } from './infra/google/google-oauth.service.js';
+import { PrismaGoogleAccountGateway } from './infra/persistence/prisma/prisma-google-account.gateway.js';
 import type { IdGenerator } from '../shared/application/id-generator.js';
 import { CLOCK, ID_GENERATOR } from '../shared/infra/shared.module.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
@@ -23,6 +30,8 @@ import { VerifyEmailUseCase } from './application/usecases/verify-email/verify-e
 import {
   CREATE_ACCOUNT_GATEWAY,
   GET_SESSION_GATEWAY,
+  COMPLETE_GOOGLE_SIGN_UP_GATEWAY,
+  GOOGLE_SIGN_IN_GATEWAY,
   PASSWORD_HASHER,
   RESEND_VERIFICATION_CODE_GATEWAY,
   SIGN_IN_GATEWAY,
@@ -57,6 +66,7 @@ import { SessionGuard } from './infra/session/session.guard.js';
     VerifyEmailController,
     ResendVerificationCodeController,
     SessionController,
+    GoogleAuthController,
   ],
   providers: [
     { provide: CREATE_ACCOUNT_GATEWAY, useClass: PrismaCreateAccountGateway },
@@ -152,6 +162,39 @@ import { SessionGuard } from './infra/session/session.guard.js';
       ],
     },
     { provide: SIGN_IN_GATEWAY, useClass: PrismaSessionGateway },
+    { provide: GOOGLE_SIGN_IN_GATEWAY, useClass: PrismaGoogleAccountGateway },
+    {
+      provide: COMPLETE_GOOGLE_SIGN_UP_GATEWAY,
+      useClass: PrismaGoogleAccountGateway,
+    },
+    {
+      provide: GoogleSignInUseCase,
+      useFactory: (gateway: GoogleSignInGateway) =>
+        new GoogleSignInUseCase(gateway),
+      inject: [GOOGLE_SIGN_IN_GATEWAY],
+    },
+    {
+      provide: CompleteGoogleSignUpUseCase,
+      useFactory: (
+        gateway: CompleteGoogleSignUpGateway,
+        clock: Clock,
+        idGenerator: IdGenerator,
+        config: AppConfig,
+      ) =>
+        new CompleteGoogleSignUpUseCase({
+          gateway,
+          clock,
+          idGenerator,
+          termsVersion: config.terms.version,
+        }),
+      inject: [COMPLETE_GOOGLE_SIGN_UP_GATEWAY, CLOCK, ID_GENERATOR, APP_CONFIG],
+    },
+    {
+      provide: GoogleOAuthService,
+      useFactory: (config: AppConfig, clock: Clock) =>
+        new GoogleOAuthService(config, clock),
+      inject: [APP_CONFIG, CLOCK],
+    },
     { provide: GET_SESSION_GATEWAY, useClass: PrismaSessionGateway },
     {
       provide: SessionTokenService,

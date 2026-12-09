@@ -24,6 +24,12 @@ export interface AppConfig {
     readonly secret: string;
   };
   readonly session: { readonly secret: string; readonly cookieSecure: boolean };
+  readonly google: {
+    readonly clientId: string;
+    readonly clientSecret: string;
+    readonly redirectUri: string;
+    readonly frontendUrl: string;
+  };
   readonly mail: {
     readonly host: string;
     readonly port: number;

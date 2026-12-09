@@ -29,6 +29,12 @@ export const testConfig: AppConfig = {
     secret: 'segredo-de-sessao-com-32-caracteres!!',
     cookieSecure: false,
   },
+  google: {
+    clientId: 'test.apps.googleusercontent.com',
+    clientSecret: 'test-secret',
+    redirectUri: 'http://localhost:3000/api/auth/google/callback',
+    frontendUrl: 'http://localhost:5173',
+  },
   mail: {
     host: 'smtp.gmail.com',
     port: 465,

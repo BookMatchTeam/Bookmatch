@@ -16,12 +16,15 @@ import type { ResendVerificationCodeGateway } from '../application/usecases/rese
 import type { VerifyEmailGateway } from '../application/usecases/verify-email/verify-email.gateway.js';
 import type { SignInGateway } from '../application/usecases/sign-in/sign-in.gateway.js';
 import type { GetSessionGateway } from '../application/usecases/get-session/get-session.gateway.js';
+import type { GoogleSignInGateway } from '../application/usecases/google-sign-in/google-sign-in.gateway.js';
+import type { CompleteGoogleSignUpGateway } from '../application/usecases/complete-google-sign-up/complete-google-sign-up.gateway.js';
 
 export interface UserRecord {
   id: string;
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
+  googleSubject?: string | null;
   city: string;
   state: string;
   status: UserStatus;
@@ -58,7 +61,9 @@ export class InMemoryAuthDatabase
     VerifyEmailGateway,
     ResendVerificationCodeGateway,
     SignInGateway,
-    GetSessionGateway
+    GetSessionGateway,
+    GoogleSignInGateway,
+    CompleteGoogleSignUpGateway
 {
   readonly users: UserRecord[] = [];
   readonly termsAcceptances: TermsAcceptanceRecord[] = [];
@@ -77,6 +82,45 @@ export class InMemoryAuthDatabase
   async findUserById(id: string): Promise<User | null> {
     const record = this.users.find((user) => user.id === id);
     return record === undefined ? null : this.toUser(record);
+  }
+
+  async findUserByGoogleSubject(subject: string): Promise<User | null> {
+    const record = this.users.find((user) => user.googleSubject === subject);
+    return record === undefined ? null : this.toUser(record);
+  }
+
+  async linkGoogle(user: User): Promise<void> {
+    this.ensureWriteSucceeds();
+    if (
+      this.users.some(
+        (record) =>
+          record.googleSubject === user.googleSubject && record.id !== user.id,
+      )
+    ) {
+      throw new EmailAlreadyRegisteredException();
+    }
+    const record = this.users.find((candidate) => candidate.id === user.id);
+    if (!record) throw new EmailAlreadyRegisteredException();
+    record.googleSubject = user.googleSubject;
+    record.status = user.status;
+  }
+
+  async createGoogleAccount(
+    user: User,
+    termsAcceptance: TermsAcceptance,
+  ): Promise<void> {
+    this.ensureWriteSucceeds();
+    if (
+      this.users.some(
+        (record) =>
+          record.email === user.email.value ||
+          record.googleSubject === user.googleSubject,
+      )
+    ) {
+      throw new EmailAlreadyRegisteredException();
+    }
+    this.users.push(toUserRecord(user));
+    this.termsAcceptances.push({ ...termsAcceptance });
   }
 
   async listVerificationCodeIssueDates(
@@ -272,6 +316,7 @@ export class InMemoryAuthDatabase
       name: PersonName.create(record.name),
       email: Email.create(record.email),
       passwordHash: record.passwordHash,
+      googleSubject: record.googleSubject ?? null,
       city: City.create(record.city),
       state: BrazilianState.create(record.state),
       status: record.status,
@@ -289,6 +334,7 @@ function toUserRecord(user: User): UserRecord {
     name: user.name.value,
     email: user.email.value,
     passwordHash: user.passwordHash,
+    ...(user.googleSubject ? { googleSubject: user.googleSubject } : {}),
     city: user.city.value,
     state: user.state.value,
     status: user.status,
