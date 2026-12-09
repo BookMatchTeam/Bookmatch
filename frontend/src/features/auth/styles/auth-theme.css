@@ -9,6 +9,8 @@
   --color-auth-social-hover: var(--auth-social-hover);
   --color-auth-success-surface: var(--auth-success-surface);
   --color-auth-header: var(--auth-header);
+  --color-auth-highlight: var(--auth-highlight);
+  --color-auth-shelf: var(--auth-shelf);
   --color-auth-ink: var(--auth-ink);
   --color-auth-muted: var(--auth-muted);
   --color-auth-subtle: var(--auth-subtle);
@@ -40,6 +42,8 @@
   --auth-social-hover: #dfeefa;
   --auth-success-surface: #e9f7f2;
   --auth-header: #f9fcfe;
+  --auth-highlight: #e8f7f0;
+  --auth-shelf: #03223f;
   --auth-ink: #081c34;
   --auth-muted: #607482;
   --auth-subtle: #71818c;
@@ -78,6 +82,8 @@
   --auth-social-hover: #20506d;
   --auth-success-surface: #173f38;
   --auth-header: #0f3049;
+  --auth-highlight: #173e55;
+  --auth-shelf: #041a2c;
   --auth-ink: #f4f8fb;
   --auth-muted: #c5d6e1;
   --auth-subtle: #a6bdcc;
