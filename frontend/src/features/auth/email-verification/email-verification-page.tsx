@@ -24,6 +24,8 @@ import {
 
 type VerificationLocationState = {
   codeWasJustSent?: boolean
+  /** Aviso de quem chega aqui pelo login de uma conta pendente. */
+  notice?: string
 }
 
 const codeErrorCodes = new Set([
@@ -39,6 +41,7 @@ export function EmailVerificationPage() {
   const [searchParams] = useSearchParams()
   const email = searchParams.get('email')?.trim() ?? ''
   const locationState = location.state as VerificationLocationState | null
+  const notice = locationState?.notice
   const [secondsRemaining, setSecondsRemaining] = useState(
     locationState?.codeWasJustSent ? 60 : 0,
   )
@@ -183,6 +186,15 @@ export function EmailVerificationPage() {
           </strong>
           . Ele vale por 15 minutos.
         </p>
+
+        {notice ? (
+          <p
+            className="mt-5 mb-0 rounded-lg bg-auth-soft-surface p-3 text-xs leading-5 text-auth-ink"
+            role="status"
+          >
+            {notice}
+          </p>
+        ) : null}
 
         <form className="mt-7" onSubmit={handleSubmit} noValidate>
           <FormField

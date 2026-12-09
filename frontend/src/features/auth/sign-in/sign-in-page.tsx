@@ -1,26 +1,87 @@
-import type { FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import { paths } from '@/app/router/paths'
+import { FormField, useZodForm } from '@/components/form'
+import { useSession } from '@/features/auth/api/session.queries'
 import { AuthButton } from '@/features/auth/components/auth-button'
 import { AuthCardShell } from '@/features/auth/components/auth-card-shell'
-import { AuthField } from '@/features/auth/components/auth-field'
+import { authInputVariants } from '@/features/auth/components/auth-input-variants'
 import { AuthTextLink } from '@/features/auth/components/auth-text-link'
 import { GoogleSignInButton } from '@/features/auth/components/google-sign-in-button'
-import { PasswordField } from '@/features/auth/components/password-field'
+import { isApiError } from '@/services/api'
+
+import { useSignInMutation } from './sign-in.queries'
+import { signInSchema, type SignInFormData } from './sign-in.schema'
+
+type SignInLocationState = {
+  notice?: string
+  /** Página protegida que a pessoa tentou abrir sem sessão. */
+  from?: string
+} | null
+
+const fieldLabelClassName =
+  'mb-[5px] block text-xs leading-[18px] font-medium text-auth-label'
+const fieldErrorClassName = 'text-[11px] leading-5 text-auth-danger'
+const fieldClassName = authInputVariants({ size: 'lg' })
+
+function getRedirectPath(from: unknown) {
+  // Só caminhos internos, para não virar um redirecionamento aberto.
+  if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')) {
+    return from
+  }
+
+  return paths.discovery
+}
 
 export function SignInPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const notice = (location.state as { notice?: string } | null)?.notice
+  const locationState = location.state as SignInLocationState
+  const notice = locationState?.notice
+  const redirectPath = getRedirectPath(locationState?.from)
+  const [showPassword, setShowPassword] = useState(false)
+  const session = useSession()
+  const signInMutation = useSignInMutation()
+  const form = useZodForm(signInSchema, {
+    defaultValues: { email: '', password: '' },
+  })
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const handleSubmit = form.handleSubmit(async (data: SignInFormData) => {
+    form.clearErrors()
 
-    if (!event.currentTarget.reportValidity()) return
+    try {
+      // Com sucesso, a sessão é gravada e o redirecionamento abaixo leva a
+      // pessoa para a página de destino.
+      await signInMutation.mutateAsync(data)
+    } catch (error) {
+      if (isApiError(error) && error.code === 'EMAIL_NOT_VERIFIED') {
+        const search = new URLSearchParams({ email: data.email })
 
-    navigate(paths.discovery)
+        navigate(`${paths.emailVerification}?${search.toString()}`, {
+          state: {
+            notice:
+              'Seu e-mail ainda não foi confirmado. Digite o código que enviamos ou peça um novo.',
+          },
+        })
+        return
+      }
+
+      form.setError('root', {
+        message: isApiError(error)
+          ? error.message
+          : 'Não foi possível entrar. Tente novamente.',
+      })
+    }
+  })
+
+  if (session.data) {
+    return <Navigate to={redirectPath} replace />
   }
+
+  const submitting = form.formState.isSubmitting || signInMutation.isPending
+  const rootError = form.formState.errors.root?.message
 
   return (
     <>
@@ -48,25 +109,55 @@ export function SignInPage() {
           </p>
         ) : null}
 
-        <form className={notice ? 'mt-5' : 'mt-[27px]'} onSubmit={handleSubmit}>
-          <AuthField
-            id="signin-identity"
-            label="Entre com seu nome de Usuário ou seu E-mail"
-            name="identity"
-            type="text"
-            placeholder="Usuário ou E-mail"
+        <form
+          className={notice ? 'mt-5' : 'mt-[27px]'}
+          onSubmit={handleSubmit}
+          noValidate
+        >
+          <FormField
+            control={form.control}
+            name="email"
+            id="signin-email"
+            label="Entre com seu E-mail"
+            type="email"
+            placeholder="seuemail@exemplo.com"
             autoComplete="username"
-            required
+            maxLength={254}
+            disabled={submitting}
+            labelClassName={fieldLabelClassName}
+            fieldClassName={fieldClassName}
+            errorClassName={fieldErrorClassName}
           />
 
-          <PasswordField
+          <FormField
+            control={form.control}
+            name="password"
             className="mt-[23px]"
             id="signin-password"
             label="Insira sua senha"
-            name="password"
+            type={showPassword ? 'text' : 'password'}
             placeholder="Senha"
             autoComplete="current-password"
-            required
+            disabled={submitting}
+            labelClassName={fieldLabelClassName}
+            fieldClassName={`${fieldClassName} pr-12`}
+            errorClassName={fieldErrorClassName}
+            endAdornment={
+              <button
+                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-auth-muted transition hover:text-auth-accent focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-auth-focus"
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                aria-pressed={showPassword}
+                disabled={submitting}
+              >
+                {showPassword ? (
+                  <EyeOff aria-hidden="true" className="size-[18px]" />
+                ) : (
+                  <Eye aria-hidden="true" className="size-[18px]" />
+                )}
+              </button>
+            }
           />
 
           <div className="mt-[7px] flex justify-end">
@@ -75,8 +166,21 @@ export function SignInPage() {
             </AuthTextLink>
           </div>
 
-          <AuthButton className="mt-[21px]" type="submit">
-            Entrar
+          {rootError ? (
+            <p
+              className="mt-4 mb-0 rounded-lg bg-auth-soft-surface p-3 text-xs leading-5 text-auth-danger"
+              role="alert"
+            >
+              {rootError}
+            </p>
+          ) : null}
+
+          <AuthButton
+            className="mt-[21px]"
+            type="submit"
+            disabled={submitting}
+          >
+            {submitting ? 'Entrando…' : 'Entrar'}
           </AuthButton>
 
           <p className="mt-[15px] mb-0 whitespace-nowrap text-center text-[12.5px] text-auth-muted max-[350px]:text-[11px]">
