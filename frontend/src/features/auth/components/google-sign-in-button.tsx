@@ -3,20 +3,21 @@ import { AuthButton } from '@/features/auth/components/auth-button'
 export function GoogleSignInButton({ onClick }: { onClick: () => void }) {
   return (
     <AuthButton
-      className="mt-[15px] gap-[11px] px-[17px] text-[13px] font-medium"
-      variant="social"
+      className="gap-3 text-[15px]"
+      variant="outline"
+      size="comfortable"
       type="button"
       onClick={onClick}
     >
       <GoogleIcon />
-      <span>Faça login com Google</span>
+      <span>Continuar com Google</span>
     </AuthButton>
   )
 }
 
 function GoogleIcon() {
   return (
-    <svg aria-hidden="true" className="size-5 shrink-0" viewBox="0 0 24 24">
+    <svg aria-hidden="true" className="size-[18px] shrink-0" viewBox="0 0 24 24">
       <path
         fill="#4285F4"
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.09-1.92 3.27-4.76 3.27-8.1Z"

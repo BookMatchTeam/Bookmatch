@@ -119,38 +119,40 @@ body {
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Tema escuro grafite, os mesmos valores do tema escuro de auth
+   (src/features/auth/styles/auth-theme.css). */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #131518;
+  --foreground: #f2f4f5;
+  --card: #1d2125;
+  --card-foreground: #f2f4f5;
+  --popover: #1d2125;
+  --popover-foreground: #f2f4f5;
+  --primary: #17627e;
+  --primary-foreground: #ffffff;
+  --secondary: #1f2327;
+  --secondary-foreground: #f2f4f5;
+  --muted: #1f2327;
+  --muted-foreground: #a3abb3;
+  --accent: #262b30;
+  --accent-foreground: #f2f4f5;
+  --destructive: #ffaaa3;
+  --border: #30353b;
+  --input: #5c656e;
+  --ring: #69cfdf;
+  --chart-1: #69cfdf;
+  --chart-2: #17627e;
+  --chart-3: #a3abb3;
+  --chart-4: #5c656e;
+  --chart-5: #30353b;
+  --sidebar: #16191c;
+  --sidebar-foreground: #f2f4f5;
+  --sidebar-primary: #17627e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #262b30;
+  --sidebar-accent-foreground: #f2f4f5;
+  --sidebar-border: #30353b;
+  --sidebar-ring: #69cfdf;
 }
 
 @layer base {

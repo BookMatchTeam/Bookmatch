@@ -38,6 +38,8 @@ type BaseFormFieldProps<
   fieldClassName?: string
   descriptionClassName?: string
   errorClassName?: string
+  /** Ícone exibido antes da mensagem de erro. */
+  errorIcon?: ReactNode
 }
 
 type InputFieldProps = {
@@ -91,6 +93,7 @@ export function FormField<
     fieldClassName,
     descriptionClassName,
     errorClassName,
+    errorIcon,
     ...fieldProps
   } = props
 
@@ -158,6 +161,7 @@ export function FormField<
                 role="alert"
                 className={cn('text-xs text-destructive', errorClassName)}
               >
+                {errorIcon}
                 {errorMessage}
               </p>
             ) : null}

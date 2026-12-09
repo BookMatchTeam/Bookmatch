@@ -1,15 +1,22 @@
 import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import { paths } from '@/app/router/paths'
 import { FormField, useZodForm } from '@/components/form'
 import { useSession } from '@/features/auth/api/session.queries'
 import { AuthButton } from '@/features/auth/components/auth-button'
-import { AuthCardShell } from '@/features/auth/components/auth-card-shell'
-import { authInputVariants } from '@/features/auth/components/auth-input-variants'
+import {
+  authFieldClassName,
+  authFieldErrorClassName,
+  authFieldLabelClassName,
+} from '@/features/auth/components/auth-form-styles'
+import { AuthPageFooter } from '@/features/auth/components/auth-page-footer'
+import { AuthPageShell } from '@/features/auth/components/auth-page-shell'
 import { AuthTextLink } from '@/features/auth/components/auth-text-link'
 import { GoogleSignInButton } from '@/features/auth/components/google-sign-in-button'
+import { OrDivider } from '@/features/auth/components/or-divider'
+import { PasswordVisibilityToggle } from '@/features/auth/components/password-visibility-toggle'
+import { cn } from '@/lib/utils'
 import { isApiError } from '@/services/api'
 
 import { useSignInMutation } from './sign-in.queries'
@@ -20,11 +27,6 @@ type SignInLocationState = {
   /** Página protegida que a pessoa tentou abrir sem sessão. */
   from?: string
 } | null
-
-const fieldLabelClassName =
-  'mb-[5px] block text-xs leading-[18px] font-medium text-auth-label'
-const fieldErrorClassName = 'text-[11px] leading-5 text-auth-danger'
-const fieldClassName = authInputVariants({ size: 'lg' })
 
 function getRedirectPath(from: unknown) {
   // Só caminhos internos, para não virar um redirecionamento aberto.
@@ -86,120 +88,107 @@ export function SignInPage() {
   return (
     <>
       <title>Entrar · BookMatch</title>
-      <AuthCardShell>
-        <p className="m-0 whitespace-nowrap text-[14.5px] text-auth-ink tracking-[-0.25px] max-[350px]:text-[13px]">
-          Olá, seja bem vindo ao{' '}
-          <strong className="font-extrabold text-auth-brand-gold italic">
-            Book<span className="text-auth-brand-match">Match</span>
-          </strong>
-        </p>
-
-        <h1 className="mt-[22px] mb-0 text-[36px] leading-[1.23] font-semibold tracking-[-1.05px]">
-          Vamos
-          <br />
-          Começar?
-        </h1>
-
-        {notice ? (
-          <p
-            className="mt-5 mb-0 rounded-lg bg-auth-success-surface p-3 text-xs leading-5 text-auth-success-ink"
-            role="status"
-          >
-            {notice}
-          </p>
-        ) : null}
-
+      <AuthPageShell
+        eyebrow="EMPRÉSTIMOS, DOAÇÕES E TROCAS"
+        title="Cada livro, uma nova história."
+        footer={
+          <AuthPageFooter
+            invite={{
+              prompt: 'Ainda não tem conta?',
+              linkLabel: 'Faça seu cadastro',
+              to: paths.signUp,
+            }}
+          />
+        }
+      >
         <form
-          className={notice ? 'mt-5' : 'mt-[27px]'}
+          className="flex flex-1 flex-col gap-5 px-6 pt-[22px] pb-6"
           onSubmit={handleSubmit}
           noValidate
         >
+          <div className="flex flex-col gap-1.5">
+            <h1 className="m-0 text-[28px] leading-[1.15] font-semibold tracking-[-0.6px]">
+              Bem-vindo de volta
+            </h1>
+            <p className="m-0 text-[15px] text-auth-muted">
+              Entre para ver as trocas perto de você.
+            </p>
+          </div>
+
+          {notice ? (
+            <p
+              className="m-0 rounded-xl bg-auth-success-surface p-3 text-sm leading-5 text-auth-success-ink"
+              role="status"
+            >
+              {notice}
+            </p>
+          ) : null}
+
           <FormField
             control={form.control}
             name="email"
             id="signin-email"
-            label="Entre com seu E-mail"
+            label="E-mail"
             type="email"
-            placeholder="seuemail@exemplo.com"
+            placeholder="voce@exemplo.com"
             autoComplete="username"
             maxLength={254}
             disabled={submitting}
-            labelClassName={fieldLabelClassName}
-            fieldClassName={fieldClassName}
-            errorClassName={fieldErrorClassName}
+            labelClassName={authFieldLabelClassName}
+            fieldClassName={authFieldClassName}
+            errorClassName={authFieldErrorClassName}
           />
 
-          <FormField
-            control={form.control}
-            name="password"
-            className="mt-[23px]"
-            id="signin-password"
-            label="Insira sua senha"
-            type={showPassword ? 'text' : 'password'}
-            placeholder="Senha"
-            autoComplete="current-password"
-            disabled={submitting}
-            labelClassName={fieldLabelClassName}
-            fieldClassName={`${fieldClassName} pr-12`}
-            errorClassName={fieldErrorClassName}
-            endAdornment={
-              <button
-                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-auth-muted transition hover:text-auth-accent focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-auth-focus"
-                type="button"
-                onClick={() => setShowPassword((visible) => !visible)}
-                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                aria-pressed={showPassword}
-                disabled={submitting}
+          <div className="grid gap-2">
+            <div className="flex items-baseline justify-between gap-4">
+              <label
+                className={authFieldLabelClassName}
+                htmlFor="signin-password"
               >
-                {showPassword ? (
-                  <EyeOff aria-hidden="true" className="size-[18px]" />
-                ) : (
-                  <Eye aria-hidden="true" className="size-[18px]" />
-                )}
-              </button>
-            }
-          />
-
-          <div className="mt-[7px] flex justify-end">
-            <AuthTextLink to={paths.recoverPassword}>
-              Esqueci minha senha
-            </AuthTextLink>
+                Senha
+              </label>
+              <AuthTextLink className="text-sm" to={paths.recoverPassword}>
+                Esqueci minha senha
+              </AuthTextLink>
+            </div>
+            <FormField
+              control={form.control}
+              name="password"
+              id="signin-password"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Sua senha"
+              autoComplete="current-password"
+              disabled={submitting}
+              fieldClassName={cn(authFieldClassName, 'pr-[52px]')}
+              errorClassName={authFieldErrorClassName}
+              endAdornment={
+                <PasswordVisibilityToggle
+                  visible={showPassword}
+                  onToggle={() => setShowPassword((visible) => !visible)}
+                  disabled={submitting}
+                />
+              }
+            />
           </div>
 
           {rootError ? (
             <p
-              className="mt-4 mb-0 rounded-lg bg-auth-soft-surface p-3 text-xs leading-5 text-auth-danger"
+              className="m-0 rounded-[10px] bg-auth-soft-surface px-3 py-2.5 text-[13px] leading-[1.45] text-auth-danger"
               role="alert"
             >
               {rootError}
             </p>
           ) : null}
 
-          <AuthButton
-            className="mt-[21px]"
-            type="submit"
-            disabled={submitting}
-          >
+          <AuthButton size="comfortable" type="submit" disabled={submitting}>
             {submitting ? 'Entrando…' : 'Entrar'}
           </AuthButton>
 
-          <p className="mt-[15px] mb-0 whitespace-nowrap text-center text-[12.5px] text-auth-muted max-[350px]:text-[11px]">
-            Não possui uma conta?{' '}
-            <Link
-              className="font-bold text-auth-link underline underline-offset-2"
-              to={paths.signUp}
-            >
-              Faça seu cadastro
-            </Link>
-          </p>
-
-          <p className="mt-[26px] mb-0 text-[13.5px] font-semibold text-auth-label">
-            Ou continue com:
-          </p>
+          <OrDivider />
 
           <GoogleSignInButton onClick={() => navigate(paths.discovery)} />
         </form>
-      </AuthCardShell>
+      </AuthPageShell>
     </>
   )
 }

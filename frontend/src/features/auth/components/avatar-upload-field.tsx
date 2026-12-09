@@ -31,19 +31,19 @@ export function AvatarUploadField() {
   }
 
   return (
-    <>
-      <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-auth-soft-surface p-3 text-xs text-auth-label transition hover:bg-auth-soft-hover focus-within:ring-2 focus-within:ring-auth-focus/30">
-        <Camera aria-hidden="true" className="size-7 shrink-0" />
-        <span className="min-w-0">
-          Adicionar foto · opcional
-          <small className="mt-1 block text-[10px] text-auth-subtle">
-            JPG ou PNG, até {MAX_AVATAR_SIZE_MB} MB. Pode ser depois.
-          </small>
-          {photoName ? (
-            <small className="mt-1 block truncate text-[10px] font-semibold text-auth-accent">
-              {photoName}
-            </small>
-          ) : null}
+    <div className="grid gap-2">
+      <label className="group relative flex cursor-pointer items-center gap-3.5">
+        <span className="flex size-16 flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-auth-border bg-auth-soft-surface text-auth-accent transition group-hover:bg-auth-soft-hover group-focus-within:outline-2 group-focus-within:outline-offset-2 group-focus-within:outline-auth-focus">
+          <Camera aria-hidden="true" className="size-6" strokeWidth={1.8} />
+        </span>
+        <span className="flex min-w-0 flex-col gap-[3px]">
+          <span className="text-[15px] font-semibold text-auth-link">
+            {photoName ? 'Trocar foto' : 'Adicionar foto'}
+          </span>
+          <span className="truncate text-[13px] text-auth-muted">
+            {photoName ||
+              `Opcional · JPG ou PNG, até ${MAX_AVATAR_SIZE_MB} MB`}
+          </span>
         </span>
         <input
           className="sr-only"
@@ -56,14 +56,10 @@ export function AvatarUploadField() {
         />
       </label>
       {photoError ? (
-        <p
-          className="mt-2 mb-0 text-[11px] text-auth-danger"
-          id="photo-error"
-          role="alert"
-        >
+        <p className="m-0 text-xs text-auth-danger" id="photo-error" role="alert">
           {photoError}
         </p>
       ) : null}
-    </>
+    </div>
   )
 }
