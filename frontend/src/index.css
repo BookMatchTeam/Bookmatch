@@ -75,6 +75,13 @@ body {
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --color-avatar-foreground: var(--avatar-foreground);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-5: var(--avatar-5);
+  --color-avatar-6: var(--avatar-6);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -117,6 +124,15 @@ body {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* Fundos do avatar de iniciais: todos com contraste de pelo menos 5:1 com
+     o texto branco, nos dois temas. */
+  --avatar-foreground: #ffffff;
+  --avatar-1: #17627e;
+  --avatar-2: #0f766e;
+  --avatar-3: #4f46e5;
+  --avatar-4: #9333ea;
+  --avatar-5: #be123c;
+  --avatar-6: #b45309;
 }
 
 /* Tema escuro grafite, os mesmos valores do tema escuro de auth
