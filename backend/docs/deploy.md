@@ -45,22 +45,24 @@ Na VPS ficam so estes arquivos:
 /home/deploy/
 |-- bookmatch/              backend (este guia)
 |   |-- compose.prod.yaml   enviado pelo CD a cada deploy
+|   |-- garage.toml         configuracao do Garage, enviada pelo CD
 |   |-- deploy.sh           enviado pelo CD
 |   `-- .env                criado por voce (fase 3); fica so na VPS
 |-- bookmatch-edge/         Caddy de borda (infra/edge), enviado pelo Edge CD
 `-- bookmatch-frontend/     frontend, enviado pelo Frontend CD
 ```
 
-O backend roda dois containers, descritos em `backend/deploy/compose.prod.yaml`:
+O backend roda tres containers, descritos em `backend/deploy/compose.prod.yaml`:
 
 | Servico   | Funcao                                                    | Exposto na internet |
 | --------- | --------------------------------------------------------- | ------------------- |
 | `api`     | A aplicacao NestJS                                         | Nao                 |
 | `mariadb` | O banco de dados, com os dados num volume persistente      | Nao                 |
+| `garage`  | Os arquivos enviados pelas pessoas (S3, ADR-006)           | Nao                 |
 
 A internet chega pelo Caddy de borda (portas 80 e 443), que alcanca a API pela
-rede Docker `bookmatch-edge`, com o nome `bookmatch-backend`. O banco fica fora
-dessa rede.
+rede Docker `bookmatch-edge`, com o nome `bookmatch-backend`. O banco e o
+Garage ficam fora dessa rede: so a API os alcanca.
 
 O servico `migrate` nao fica rodando: o `deploy.sh` o executa uma vez por
 deploy para aplicar as migrations.
@@ -279,6 +281,8 @@ sed -E 's/(PASSWORD=).*/\1********/' .env
 - O `.env` fica so na VPS e nunca vai para o Git. Guarde uma copia das senhas
   (`cat .env`) num gerenciador de senhas: se o arquivo se perder, o banco
   continua exigindo a senha antiga.
+- O `.env` tambem precisa das variaveis do armazenamento de arquivos. Veja
+  "Armazenamento de arquivos (uma vez)" abaixo.
 
 ---
 
@@ -395,8 +399,11 @@ Os logs de cada container ficam limitados a 3 arquivos de 10 MB (configuracao
 `x-logging` no `compose.prod.yaml`); os mais antigos sao apagados sozinhos.
 
 Os dados do banco ficam no volume `bookmatch-prod_mariadb_data` e sobrevivem a
-deploys e reinicios. Eles so sao apagados com `docker compose down -v`, que
-nao deve ser usado em producao.
+deploys e reinicios. Os arquivos enviados pelas pessoas ficam no volume
+`bookmatch-prod_garage_data` (e os metadados do Garage em
+`bookmatch-prod_garage_meta`). Eles so sao apagados com
+`docker compose down -v`, que nao deve ser usado em producao. Os arquivos nao
+podem ser recriados: inclua os dois volumes do Garage no backup da VPS.
 
 ### Smoke test
 
@@ -410,10 +417,46 @@ bash backend/deploy/smoke-test.sh
 ```
 
 Ele usa um projeto Compose separado (`bookmatch-smoke`), uma rede `edge`
-propria (`bookmatch-smoke-edge`) e um `.env` temporario, sobe banco, migrations e API, chama o `/health` e apaga tudo no
-fim. Nao toca nos containers nem no `.env` de producao.
+propria (`bookmatch-smoke-edge`) e um `.env` temporario, sobe banco, Garage,
+migrations e API, chama o `/health`, confere que a API acessou o bucket do
+Garage e apaga tudo no fim. Nao toca nos containers nem no `.env` de producao.
 
 ---
+
+## Armazenamento de arquivos (uma vez)
+
+O Garage entrou depois do primeiro deploy. **Antes do merge** do PR que o
+adiciona, acrescente as variaveis dele ao `.env` da VPS. Sem elas, o proximo
+deploy falha ao validar o `compose.prod.yaml`.
+
+Como `deploy`, em `~/bookmatch`:
+
+```bash
+cat >> .env <<EOF
+
+# Armazenamento de arquivos (Garage, ADR-006)
+STORAGE_BUCKET=bookmatch
+STORAGE_ACCESS_KEY_ID=GK$(openssl rand -hex 12)
+STORAGE_SECRET_ACCESS_KEY=$(openssl rand -hex 32)
+GARAGE_RPC_SECRET=$(openssl rand -hex 32)
+GARAGE_ADMIN_TOKEN=$(openssl rand -hex 32)
+EOF
+grep -c -E '^(STORAGE|GARAGE)_' .env   # deve mostrar 5
+```
+
+Guarde os valores novos no gerenciador de senhas. No primeiro deploy com o
+Garage, ele cria a chave de acesso e o bucket com esses valores. Depois disso,
+nao troque a chave, o segredo nem o bucket: o Garage nao os recria, e a API
+perderia o acesso aos arquivos.
+
+Para conferir depois do deploy:
+
+```bash
+docker compose -f compose.prod.yaml ps garage
+docker compose -f compose.prod.yaml logs api | grep storage_startup_check
+```
+
+O log da API deve mostrar `storage_startup_check_succeeded`.
 
 ## Migracao para o monorepo (uma vez)
 

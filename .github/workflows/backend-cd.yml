@@ -160,9 +160,9 @@ jobs:
             StrictHostKeyChecking yes
           EOF
 
-      - name: Enviar compose e deploy.sh
+      - name: Enviar compose, garage.toml e deploy.sh
         run: |
-          tar -C backend/deploy -czf - compose.prod.yaml deploy.sh \
+          tar -C backend/deploy -czf - compose.prod.yaml garage.toml deploy.sh \
             | ssh vps 'mkdir -p ~/bookmatch && tar -xzf - -C ~/bookmatch'
 
       - name: Rodar o deploy na VPS
