@@ -13,12 +13,15 @@ import {
 } from '@/features/auth/components/auth-form-styles'
 import { AuthPageFooter } from '@/features/auth/components/auth-page-footer'
 import { AuthPageShell } from '@/features/auth/components/auth-page-shell'
+import {
+  formatCountdown,
+  useResendCountdown,
+} from '@/features/auth/hooks/use-resend-countdown'
 
 import {
   recoverPasswordSchema,
   type RecoverPasswordFormData,
 } from './recover-password.schema'
-import { formatCountdown, useResendCountdown } from './use-resend-countdown'
 
 type Step = 'request' | 'sent'
 

@@ -50,7 +50,7 @@ export function AuthPageShell({
           height="56"
           alt="BookMatch"
         />
-        <AuthThemeToggle variant="inline" />
+        <AuthThemeToggle />
       </header>
 
       <ShelfCard eyebrow={eyebrow} title={title} />

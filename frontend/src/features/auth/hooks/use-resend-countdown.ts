@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react'
 
 export const RESEND_COOLDOWN_SECONDS = 60
 
-/** Contagem regressiva que libera o reenvio do link. */
-export function useResendCountdown() {
-  const [secondsRemaining, setSecondsRemaining] = useState(0)
+/**
+ * Contagem regressiva que libera um reenvio (link ou código).
+ * `startRunning` começa a contagem já no carregamento.
+ */
+export function useResendCountdown(startRunning = false) {
+  const [secondsRemaining, setSecondsRemaining] = useState(
+    startRunning ? RESEND_COOLDOWN_SECONDS : 0,
+  )
 
   useEffect(() => {
     if (secondsRemaining <= 0) return
