@@ -35,7 +35,7 @@ export function AuthCardShell({
           aria-hidden="true"
         />
 
-        <AuthThemeToggle />
+        <AuthThemeToggle className="absolute top-[13px] right-[13px] z-30 size-[34px] shadow-[var(--auth-toggle-shadow)] [&_svg]:size-[17px]" />
         {children}
 
         <img
