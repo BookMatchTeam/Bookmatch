@@ -112,9 +112,11 @@ export function SignUpPage() {
         title="Sua estante encontra novas companhias."
         footer={
           <AuthPageFooter
-            prompt="Já tem uma conta?"
-            linkLabel="Entrar"
-            to={paths.signIn}
+            invite={{
+              prompt: 'Já tem uma conta?',
+              linkLabel: 'Entrar',
+              to: paths.signIn,
+            }}
           />
         }
       >

@@ -39,9 +39,11 @@ export function SignInPage() {
         title="Cada livro, uma nova história."
         footer={
           <AuthPageFooter
-            prompt="Ainda não tem conta?"
-            linkLabel="Faça seu cadastro"
-            to={paths.signUp}
+            invite={{
+              prompt: 'Ainda não tem conta?',
+              linkLabel: 'Faça seu cadastro',
+              to: paths.signUp,
+            }}
           />
         }
       >
