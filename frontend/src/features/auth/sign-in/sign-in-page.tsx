@@ -1,22 +1,23 @@
 import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { paths } from '@/app/router/paths'
 import { FormField, useZodForm } from '@/components/form'
 import { AuthButton } from '@/features/auth/components/auth-button'
+import {
+  authFieldClassName,
+  authFieldErrorClassName,
+  authFieldLabelClassName,
+} from '@/features/auth/components/auth-form-styles'
+import { AuthPageFooter } from '@/features/auth/components/auth-page-footer'
 import { AuthPageShell } from '@/features/auth/components/auth-page-shell'
-import { authInputVariants } from '@/features/auth/components/auth-input-variants'
 import { AuthTextLink } from '@/features/auth/components/auth-text-link'
+import { GoogleSignInButton } from '@/features/auth/components/google-sign-in-button'
+import { OrDivider } from '@/features/auth/components/or-divider'
+import { PasswordVisibilityToggle } from '@/features/auth/components/password-visibility-toggle'
 import { cn } from '@/lib/utils'
 
-import { GoogleSignInButton } from './components/google-sign-in-button'
-import { SignInFooter } from './components/sign-in-footer'
 import { signInSchema } from './sign-in.schema'
-
-const fieldLabelClassName = 'text-sm leading-normal font-medium text-auth-label'
-const fieldErrorClassName = 'text-xs text-auth-danger'
-const fieldClassName = authInputVariants({ size: 'comfortable' })
 
 export function SignInPage() {
   const navigate = useNavigate()
@@ -33,7 +34,19 @@ export function SignInPage() {
   return (
     <>
       <title>Entrar · BookMatch</title>
-      <AuthPageShell footer={<SignInFooter />}>
+      <AuthPageShell
+        eyebrow="EMPRÉSTIMOS, DOAÇÕES E TROCAS"
+        title="Cada livro, uma nova história."
+        footer={
+          <AuthPageFooter
+            invite={{
+              prompt: 'Ainda não tem conta?',
+              linkLabel: 'Faça seu cadastro',
+              to: paths.signUp,
+            }}
+          />
+        }
+      >
         <form
           className="flex flex-1 flex-col gap-5 px-6 pt-[22px] pb-6"
           onSubmit={handleSubmit}
@@ -64,15 +77,15 @@ export function SignInPage() {
             label="E-mail ou usuário"
             placeholder="voce@exemplo.com"
             autoComplete="username"
-            labelClassName={fieldLabelClassName}
-            fieldClassName={fieldClassName}
-            errorClassName={fieldErrorClassName}
+            labelClassName={authFieldLabelClassName}
+            fieldClassName={authFieldClassName}
+            errorClassName={authFieldErrorClassName}
           />
 
           <div className="grid gap-2">
             <div className="flex items-baseline justify-between gap-4">
               <label
-                className={fieldLabelClassName}
+                className={authFieldLabelClassName}
                 htmlFor="signin-password"
               >
                 Senha
@@ -88,22 +101,13 @@ export function SignInPage() {
               type={showPassword ? 'text' : 'password'}
               placeholder="Sua senha"
               autoComplete="current-password"
-              fieldClassName={cn(fieldClassName, 'pr-[52px]')}
-              errorClassName={fieldErrorClassName}
+              fieldClassName={cn(authFieldClassName, 'pr-[52px]')}
+              errorClassName={authFieldErrorClassName}
               endAdornment={
-                <button
-                  className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-[10px] text-auth-muted transition hover:text-auth-accent focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-auth-focus"
-                  type="button"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? (
-                    <EyeOff aria-hidden="true" className="size-5" />
-                  ) : (
-                    <Eye aria-hidden="true" className="size-5" />
-                  )}
-                </button>
+                <PasswordVisibilityToggle
+                  visible={showPassword}
+                  onToggle={() => setShowPassword((visible) => !visible)}
+                />
               }
             />
           </div>
@@ -112,11 +116,7 @@ export function SignInPage() {
             Entrar
           </AuthButton>
 
-          <div className="flex items-center gap-4">
-            <span className="h-px flex-1 bg-auth-divider" />
-            <span className="text-[13px] text-auth-muted">ou</span>
-            <span className="h-px flex-1 bg-auth-divider" />
-          </div>
+          <OrDivider />
 
           <GoogleSignInButton onClick={() => navigate(paths.discovery)} />
         </form>

@@ -26,12 +26,17 @@ const booksAfterCat: Book[] = [
 
 /**
  * Casca das telas de autenticação sem card: cabeçalho com logo e tema,
- * estante ilustrada, conteúdo e rodapé. Usa a fonte do projeto (Geist).
+ * estante ilustrada com a frase da tela, conteúdo e rodapé. Usa a fonte do
+ * projeto (Geist).
  */
 export function AuthPageShell({
+  eyebrow,
+  title,
   children,
   footer,
 }: {
+  eyebrow: string
+  title: string
   children: ReactNode
   footer?: ReactNode
 }) {
@@ -45,10 +50,10 @@ export function AuthPageShell({
           height="56"
           alt="BookMatch"
         />
-        <AuthThemeToggle variant="inline" />
+        <AuthThemeToggle />
       </header>
 
-      <ShelfCard />
+      <ShelfCard eyebrow={eyebrow} title={title} />
 
       {children}
       {footer}
@@ -56,7 +61,7 @@ export function AuthPageShell({
   )
 }
 
-function ShelfCard() {
+function ShelfCard({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
     <div
       aria-hidden="true"
@@ -64,10 +69,10 @@ function ShelfCard() {
     >
       <div className="flex max-w-[52%] flex-col gap-1">
         <p className="m-0 text-[11px] font-semibold tracking-[1.4px] text-auth-accent">
-          EMPRÉSTIMOS, DOAÇÕES E TROCAS
+          {eyebrow}
         </p>
         <p className="m-0 text-xl leading-tight font-semibold tracking-[-0.4px] text-auth-ink">
-          Cada livro, uma nova história.
+          {title}
         </p>
       </div>
 
