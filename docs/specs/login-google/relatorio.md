@@ -41,16 +41,16 @@ o banco auxiliar; `prisma migrate deploy` aplicou ambas as migrations com êxito
 
 | CA | Situação | Teste |
 |---|---|---|
-| CA-01 | coberto | `google-auth.e2e-spec.ts` › inicia com PKCE |
+| CA-01 | coberto | `google-auth.e2e-spec.ts` › inicia com PKCE e cookie temporário (atributos do cookie) |
 | CA-02 | coberto | `google-auth.e2e-spec.ts` › entra em conta vinculada |
 | CA-03 | coberto | `google-oauth.service.spec.ts` › aceita apenas caminhos internos |
 | CA-04 | coberto | `google-auth.e2e-spec.ts` › recusa state diferente e registra o motivo |
-| CA-05 | coberto | `google-auth.e2e-spec.ts` › recusa state diferente; serviço rejeita cookie ausente |
+| CA-05 | coberto | `google-auth.e2e-spec.ts` › recusa o retorno sem o cookie temporário e com ele vencido |
 | CA-06 | coberto | `google-auth.e2e-spec.ts` › volta como cancelado |
 | CA-07 | coberto | `google-auth.e2e-spec.ts` › registra o erro do Google; `google-oauth.service.spec.ts` › troca recusada e Google fora do ar |
 | CA-08 | coberto | `google-oauth.service.spec.ts` › recusa ID token (um caso por regra) |
 | CA-09 | coberto | `google-auth.e2e-spec.ts` e `google-sign-in.use-case.spec.ts` › e-mail não verificado |
-| CA-10 | coberto | `google-auth.e2e-spec.ts` › entra em conta vinculada |
+| CA-10 | coberto | `google-auth.e2e-spec.ts` › entra em conta vinculada (atributos do cookie de sessão) |
 | CA-11 | coberto | `google-sign-in.use-case.spec.ts` › entra pelo subject |
 | CA-12 | coberto | `google-auth.e2e-spec.ts` › vincula pelo e-mail e a senha continua entrando |
 | CA-13 | coberto | `google-sign-in.use-case.spec.ts` › ativa conta pendente |
