@@ -12,10 +12,13 @@ const authButtonVariants = cva(
           'bg-auth-primary text-white hover:bg-auth-primary-hover',
         social:
           'bg-auth-social-surface text-auth-ink hover:-translate-y-px hover:bg-auth-social-hover',
+        outline:
+          'border border-solid border-auth-divider bg-auth-card font-medium text-auth-ink hover:-translate-y-px hover:bg-auth-social-hover',
       },
       size: {
         lg: 'h-[55px] rounded-xl text-base',
         md: 'h-[45px] rounded-[7px] text-xs',
+        comfortable: 'h-[52px] rounded-xl text-base',
       },
     },
     compoundVariants: [

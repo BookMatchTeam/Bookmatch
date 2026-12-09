@@ -5,22 +5,18 @@ import { useLocation, useNavigate } from 'react-router'
 import { paths } from '@/app/router/paths'
 import { FormField, useZodForm } from '@/components/form'
 import { AuthButton } from '@/features/auth/components/auth-button'
+import { AuthPageShell } from '@/features/auth/components/auth-page-shell'
 import { authInputVariants } from '@/features/auth/components/auth-input-variants'
 import { AuthTextLink } from '@/features/auth/components/auth-text-link'
 import { cn } from '@/lib/utils'
 
 import { GoogleSignInButton } from './components/google-sign-in-button'
 import { SignInFooter } from './components/sign-in-footer'
-import { SignInHeader } from './components/sign-in-header'
-import { SignInHero } from './components/sign-in-hero'
 import { signInSchema } from './sign-in.schema'
 
 const fieldLabelClassName = 'text-sm leading-normal font-medium text-auth-label'
 const fieldErrorClassName = 'text-xs text-auth-danger'
-const fieldClassName = cn(
-  authInputVariants({ size: 'lg' }),
-  'h-[52px] px-4 placeholder:text-auth-muted',
-)
+const fieldClassName = authInputVariants({ size: 'comfortable' })
 
 export function SignInPage() {
   const navigate = useNavigate()
@@ -37,10 +33,7 @@ export function SignInPage() {
   return (
     <>
       <title>Entrar · BookMatch</title>
-      <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-auth-card font-sans text-auth-ink">
-        <SignInHeader />
-        <SignInHero />
-
+      <AuthPageShell footer={<SignInFooter />}>
         <form
           className="flex flex-1 flex-col gap-5 px-6 pt-[22px] pb-6"
           onSubmit={handleSubmit}
@@ -115,7 +108,7 @@ export function SignInPage() {
             />
           </div>
 
-          <AuthButton className="h-[52px] shadow-none" type="submit">
+          <AuthButton size="comfortable" type="submit">
             Entrar
           </AuthButton>
 
@@ -127,9 +120,7 @@ export function SignInPage() {
 
           <GoogleSignInButton onClick={() => navigate(paths.discovery)} />
         </form>
-
-        <SignInFooter />
-      </div>
+      </AuthPageShell>
     </>
   )
 }
