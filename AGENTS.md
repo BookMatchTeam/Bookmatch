@@ -79,6 +79,10 @@ npm run lint && npm run build
 
 - Nunca commite direto na `main`. Branches: `feat/<assunto>`, `fix/<assunto>`,
   `docs/<assunto>`, `chore/<assunto>`.
+- Commite e dê push só na branch do trabalho em andamento, nunca na `main`.
+  Correções ligadas a esse trabalho vão nessa mesma branch, sem criar outra.
+- Quando o trabalho estiver pronto, abra um PR da branch para a `main`. As
+  GitHub Actions rodam no PR, e o merge só acontece com elas passando.
 - Commits no padrão Conventional Commits, em português, com escopo quando a
   mudança é de uma parte só: `feat(backend): ...`, `fix(frontend): ...`,
   `docs: ...`.
