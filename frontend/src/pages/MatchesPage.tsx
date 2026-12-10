@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
+import ReadingMorphCard, { type ReadingScene } from '@/components/ui/reading-morph-card'
 import { BooksStorage } from '@/services/booksStorage'
 import { MatchPreferencesModal } from '@/components/MatchPreferencesModal'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
@@ -37,6 +38,7 @@ interface SwipeBook {
   coverGradient: string
   pages: number
   year: number
+  scenes: ReadingScene[]
 }
 
 interface MatchRecord {
@@ -89,79 +91,151 @@ export default function MatchesPage() {
     setShowPreferencesModal(false)
   }
 
-  // Fila de livros para o modo Tinder / Match Literário
+  // Fila de livros para o modo Tinder / Match Literário (com capas oficiais do Figma)
   const [deck, setDeck] = useState<SwipeBook[]>([
     {
       id: 'sw-1',
-      title: 'Torto Arado',
-      author: 'Itamar Vieira Junior',
+      title: 'O Avesso da Pele',
+      author: 'Jeferson Tenório',
       genre: 'Literatura Brasileira',
       condition: 'Como novo',
-      ownerName: 'Mariana Silva',
-      ownerUsername: '@marianas',
-      ownerAvatar: 'MS',
+      ownerName: 'Ana Souza',
+      ownerUsername: '@anasouza',
+      ownerAvatar: 'AS',
       distance: 'A 1,4 km',
-      neighborhood: 'Umarizal, Belém',
+      neighborhood: 'Pinheiros, São Paulo',
       description:
-        'Exemplar em perfeito estado, lido apenas uma vez com muito cuidado. Quero trocar por algum clássico ou ficção contemporânea!',
-      wantsInReturn: 'Interesse em ficção latino-americana ou clássicos',
-      coverGradient: 'from-amber-600 via-amber-700 to-amber-950',
-      pages: 264,
-      year: 2019,
+        'Exemplar em perfeito estado, lido apenas uma vez com muito cuidado. Quero trocar por algum clássico brasileiro ou ficção contemporânea!',
+      wantsInReturn: 'Interesse em Clarice Lispector ou clássicos brasileiros',
+      coverGradient: 'from-sky-700 via-teal-800 to-slate-950',
+      pages: 192,
+      year: 2020,
+      scenes: [
+        {
+          src: '/covers/o-avesso-da-pele.png',
+          alt: 'Capa do livro O Avesso da Pele de Jeferson Tenório',
+        },
+      ],
     },
     {
       id: 'sw-2',
-      title: 'Duna',
-      author: 'Frank Herbert',
-      genre: 'Ficção Científica',
+      title: 'Vidas Secas',
+      author: 'Graciliano Ramos',
+      genre: 'Romance Regionalista',
       condition: 'Bom estado',
       ownerName: 'Rafael Lima',
       ownerUsername: '@rafaellima',
       ownerAvatar: 'RL',
       distance: 'A 2,1 km',
-      neighborhood: 'Nazaré, Belém',
+      neighborhood: 'Pinheiros, São Paulo',
       description:
-        'Capa com leve marca de manuseio na lombada, miolo impecável. Estou procurando romances de distopia ou Stephen King.',
-      wantsInReturn: 'Procura Stephen King, 1984 ou Fundação',
+        'Edição ilustrada com capa conservada e miolo impecável. Estou procurando romances clássicos ou literatura brasileira contemporânea.',
+      wantsInReturn: 'Procura Machado de Assis, Jorge Amado ou ficção',
       coverGradient: 'from-orange-600 via-stone-800 to-stone-950',
-      pages: 680,
-      year: 1965,
+      pages: 176,
+      year: 1938,
+      scenes: [
+        {
+          src: '/covers/vidas-secas.png',
+          alt: 'Capa do livro Vidas Secas de Graciliano Ramos',
+        },
+      ],
     },
     {
       id: 'sw-3',
-      title: 'A Redoma de Vidro',
-      author: 'Sylvia Plath',
-      genre: 'Drama / Biografia',
+      title: 'A Hora da Estrela',
+      author: 'Clarice Lispector',
+      genre: 'Literatura Brasileira',
       condition: 'Excelente',
-      ownerName: 'Camila Rocha',
-      ownerUsername: '@camilarocha',
-      ownerAvatar: 'CR',
-      distance: 'A 3,2 km',
-      neighborhood: 'Batista Campos, Belém',
+      ownerName: 'Bia Martins',
+      ownerUsername: '@biamartins',
+      ownerAvatar: 'BM',
+      distance: 'A 1,8 km',
+      neighborhood: 'Pinheiros, São Paulo',
       description:
-        'Edição especial com prefácio. Livro que mexeu muito comigo, adoraria trocar com quem tenha livros de Clarice Lispector.',
-      wantsInReturn: 'Livros de Clarice Lispector ou Virginia Woolf',
-      coverGradient: 'from-rose-700 via-purple-900 to-slate-950',
-      pages: 288,
-      year: 1963,
+        'Edição da Rocco super conservada, sem grifos. Livro que mexeu muito comigo, adoraria trocar por obras de Carolina Maria de Jesus.',
+      wantsInReturn: 'Quarto de Despejo ou poesia brasileira',
+      coverGradient: 'from-amber-600 via-yellow-800 to-stone-950',
+      pages: 88,
+      year: 1977,
+      scenes: [
+        {
+          src: '/covers/a-hora-da-estrela.png',
+          alt: 'Capa do livro A Hora da Estrela de Clarice Lispector',
+        },
+      ],
     },
     {
       id: 'sw-4',
-      title: 'Cem Anos de Solidão',
-      author: 'Gabriel García Márquez',
-      genre: 'Realismo Mágico',
+      title: 'O Alienista',
+      author: 'Machado de Assis',
+      genre: 'Clássico / Sátira',
       condition: 'Ótimo estado',
       ownerName: 'Lucas Ferreira',
       ownerUsername: '@lucasferreira',
       ownerAvatar: 'LF',
-      distance: 'A 4,0 km',
-      neighborhood: 'Marco, Belém',
+      distance: 'A 3,0 km',
+      neighborhood: 'Perdizes, São Paulo',
       description:
-        'Uma obra-prima incontestável! Li e me apaixonei. Troco por não-ficção, ensaios ou filosofia.',
-      wantsInReturn: 'Ensaios, Filosofia ou História',
+        'Edição especial da Vitrola, capa linda e sem marcas de uso. Troco por outros clássicos, ensaios ou realismo mágico.',
+      wantsInReturn: 'Clássicos universais, Ensaios ou Filosofia',
       coverGradient: 'from-emerald-700 via-teal-900 to-cyan-950',
-      pages: 448,
-      year: 1967,
+      pages: 112,
+      year: 1882,
+      scenes: [
+        {
+          src: '/covers/o-alienista.png',
+          alt: 'Capa do livro O Alienista de Machado de Assis',
+        },
+      ],
+    },
+    {
+      id: 'sw-5',
+      title: 'Quarto de Despejo',
+      author: 'Carolina Maria de Jesus',
+      genre: 'Memórias / Diário',
+      condition: 'Como novo',
+      ownerName: 'Ana Beatriz Costa',
+      ownerUsername: '@anabeatriz',
+      ownerAvatar: 'AB',
+      distance: 'A 2,6 km',
+      neighborhood: 'Vila Madalena, São Paulo',
+      description:
+        'Edição da Ática em estado impecável. Leitura indispensável que quero fazer circular na nossa comunidade!',
+      wantsInReturn: 'Romances contemporâneos ou biografias',
+      coverGradient: 'from-slate-600 via-slate-800 to-slate-950',
+      pages: 200,
+      year: 1960,
+      scenes: [
+        {
+          src: '/covers/quarto-de-despejo.png',
+          alt: 'Capa do livro Quarto de Despejo de Carolina Maria de Jesus',
+        },
+      ],
+    },
+    {
+      id: 'sw-6',
+      title: 'Capitães da Areia',
+      author: 'Jorge Amado',
+      genre: 'Clássico Brasileiro',
+      condition: 'Bom estado',
+      ownerName: 'Ana Paula Ribeiro',
+      ownerUsername: '@anapaula',
+      ownerAvatar: 'AP',
+      distance: 'A 3,4 km',
+      neighborhood: 'Perdizes, São Paulo',
+      description:
+        'Edição clássica da Record, páginas limpas e firmes. Adoraria trocar por Dom Casmurro ou O Pequeno Príncipe.',
+      wantsInReturn: 'Dom Casmurro ou literatura latino-americana',
+      coverGradient: 'from-blue-700 via-indigo-900 to-slate-950',
+      pages: 280,
+      year: 1937,
+      scenes: [
+        {
+          src: '/covers/capitaes-da-areia.png',
+          alt: 'Capa do livro Capitães da Areia de Jorge Amado',
+        },
+      ],
     },
   ])
 
@@ -367,88 +441,61 @@ export default function MatchesPage() {
             {/* Lado Esquerdo: O Card de Descoberta / Match (Estilo Swipe Premium) */}
             <div className="lg:col-span-7 flex flex-col items-center">
               {currentBook ? (
-                <div className="w-full max-w-md">
-                  {/* Card Central */}
-                  <div className="group relative overflow-hidden rounded-3xl border border-line/30 bg-surface shadow-xl transition-all duration-300 dark:bg-navy/90 hover:border-turquoise/40">
-                    {/* Capa com Efeito Gradiente e Arte */}
-                    <div
-                      className={`relative flex h-80 w-full flex-col justify-between bg-gradient-to-br ${currentBook.coverGradient} p-6 text-white`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="rounded-full bg-black/40 px-3 py-1 text-xs font-semibold backdrop-blur-md">
-                          {currentBook.genre}
-                        </span>
-                        <span className="rounded-full bg-yellow/90 px-3 py-1 text-xs font-bold text-navy shadow-sm">
-                          {currentBook.condition}
-                        </span>
-                      </div>
+                <div className="w-full max-w-[460px] flex flex-col items-center gap-4">
+                  {/* Card Interativo com Morph (Passe o mouse ou toque para expandir) */}
+                  <ReadingMorphCard
+                    key={currentBook.id}
+                    title={currentBook.title}
+                    author={`por ${currentBook.author} · ${currentBook.ownerName}`}
+                    synopsis={`"${currentBook.description}" — Busca em troca: ${currentBook.wantsInReturn}`}
+                    showActionButton={false}
+                    scenes={currentBook.scenes}
+                    stats={[
+                      {
+                        value: currentBook.distance.replace('A ', ''),
+                        label: currentBook.neighborhood.split(',')[0],
+                      },
+                      { value: currentBook.condition, label: 'Estado' },
+                      { value: `${currentBook.pages} p.`, label: String(currentBook.year) },
+                      {
+                        value: currentBook.genre.split(' ')[0],
+                        label: 'Gênero',
+                        restOnly: true,
+                      },
+                    ]}
+                    width="100%"
+                    height="520px"
+                  />
 
-                      <div className="space-y-2">
-                        <span className="text-[11px] font-medium uppercase tracking-wider text-white/70">
-                          {currentBook.year} · {currentBook.pages} páginas
-                        </span>
-                        <h2 className="font-serif text-3xl font-bold leading-tight drop-shadow-md">
-                          {currentBook.title}
-                        </h2>
-                        <p className="text-base font-medium text-white/90 drop-shadow">
-                          {currentBook.author}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Detalhes do Dono e Intenção de Troca */}
-                    <div className="p-6 space-y-4">
-                      {/* Dono */}
-                      <div className="flex items-center justify-between pb-3 border-b border-line/20">
-                        <div className="flex items-center gap-3">
-                          <div className="flex size-11 items-center justify-center rounded-2xl bg-turquoise font-bold text-white shadow-sm ring-2 ring-turquoise/20">
-                            {currentBook.ownerAvatar}
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-bold text-fg">{currentBook.ownerName}</h4>
-                            <p className="text-xs text-turquoise">{currentBook.ownerUsername}</p>
-                          </div>
+                  {/* Barra compacta do dono + Ações de Swipe (Passar / Curtir para Match) */}
+                  <div className="w-full rounded-3xl border border-line/30 bg-surface p-4 shadow-md dark:bg-navy/90 space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-turquoise font-bold text-xs text-white shadow-sm ring-2 ring-turquoise/20">
+                          {currentBook.ownerAvatar}
                         </div>
-
-                        <div className="text-right">
-                          <p className="flex items-center justify-end gap-1 text-xs font-medium text-fg">
-                            <MapPin className="size-3.5 text-turquoise" />
-                            {currentBook.neighborhood}
+                        <div className="min-w-0">
+                          <h4 className="truncate text-sm font-bold text-fg">
+                            {currentBook.ownerName}
+                          </h4>
+                          <p className="truncate text-xs text-turquoise">
+                            {currentBook.ownerUsername} · {currentBook.neighborhood}
                           </p>
-                          <span className="text-[11px] text-muted-fg font-semibold">
-                            {currentBook.distance}
-                          </span>
                         </div>
                       </div>
 
-                      {/* Descrição do exemplar */}
-                      <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-fg">
-                          Sobre este exemplar
-                        </span>
-                        <p className="mt-1 text-xs text-fg-2 leading-relaxed">
-                          "{currentBook.description}"
-                        </p>
-                      </div>
-
-                      {/* O que o dono procura em troca */}
-                      <div className="rounded-2xl border border-turquoise/30 bg-turquoise/10 p-3.5 dark:bg-turquoise/5">
-                        <div className="flex items-center gap-2 text-xs font-bold text-turquoise">
-                          <Sparkles className="size-3.5" />
-                          <span>O que {currentBook.ownerName.split(' ')[0]} busca em troca:</span>
-                        </div>
-                        <p className="mt-1 text-xs text-fg-2 font-medium">
-                          {currentBook.wantsInReturn}
-                        </p>
+                      <div className="hidden sm:flex items-center gap-1.5 rounded-xl bg-turquoise/10 px-2.5 py-1.5 text-[11px] font-semibold text-turquoise shrink-0">
+                        <Sparkles className="size-3.5 shrink-0" />
+                        <span>Passe o mouse no card</span>
                       </div>
                     </div>
 
-                    {/* Barra de Ações (Passar / Curtir para Match) */}
-                    <div className="flex items-center justify-center gap-6 border-t border-line/20 bg-canvas/40 px-6 py-5">
+                    <div className="flex items-center justify-center gap-6 border-t border-line/20 pt-4">
                       <button
+                        type="button"
                         onClick={handlePass}
                         title="Passar livro"
-                        className="group/btn flex size-14 items-center justify-center rounded-full border-2 border-line/40 bg-surface shadow-md transition-all hover:scale-110 hover:border-error hover:bg-error/10 hover:text-error"
+                        className="group/btn flex size-14 items-center justify-center rounded-full border-2 border-line/40 bg-canvas shadow-md transition-all hover:scale-110 hover:border-error hover:bg-error/10 hover:text-error cursor-pointer"
                       >
                         <X className="size-6 text-muted-fg transition group-hover/btn:text-error" />
                       </button>
@@ -460,18 +507,21 @@ export default function MatchesPage() {
                       </div>
 
                       <button
+                        type="button"
                         onClick={handleLike}
                         title="Curtir e buscar Match!"
-                        className="group/btn flex size-14 items-center justify-center rounded-full bg-gradient-to-tr from-turquoise to-emerald-500 text-white shadow-lg shadow-turquoise/30 transition-all hover:scale-110 hover:shadow-xl hover:shadow-turquoise/50"
+                        className="group/btn flex size-14 items-center justify-center rounded-full bg-gradient-to-tr from-turquoise to-emerald-500 text-white shadow-lg shadow-turquoise/30 transition-all hover:scale-110 hover:shadow-xl hover:shadow-turquoise/50 cursor-pointer"
                       >
                         <Heart className="size-6 fill-white transition group-hover/btn:scale-110" />
                       </button>
                     </div>
                   </div>
 
-                  <p className="mt-4 text-center text-xs text-muted-fg flex items-center justify-center gap-1.5">
-                    <Info className="size-3.5 text-turquoise" />
-                    Use <strong>X</strong> para pular ou <strong>Coração</strong> para demonstrar interesse.
+                  <p className="text-center text-xs text-muted-fg flex items-center justify-center gap-1.5">
+                    <Info className="size-3.5 text-turquoise shrink-0" />
+                    <span>
+                      Passe o mouse ou toque no card para ver a sinopse; use <strong>X</strong> ou <strong>Coração</strong> para decidir. Mais fotos podem ser pedidas no chat após o Match.
+                    </span>
                   </p>
                 </div>
               ) : (

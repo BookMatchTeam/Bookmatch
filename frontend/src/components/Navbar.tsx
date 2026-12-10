@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { BookOpen, Users, UserCheck, Shuffle, MessageSquare, Sun, Moon, LogOut } from 'lucide-react'
+import { BookOpen, Users, UserCheck, Shuffle, MessageSquare, Sun, Moon, LogOut, Search } from 'lucide-react'
 import logo from '@/assets/logo.svg'
 import { useTheme } from '@/hooks/useTheme'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
@@ -17,9 +17,10 @@ export const Navbar: React.FC<NavbarProps> = () => {
 
   const navLinks = [
     { label: 'Matches', href: '/matches', icon: Shuffle },
+    { label: 'Buscar', href: '/busca', icon: Search },
     { label: 'Explorar', href: '/home', icon: BookOpen },
     { label: 'Minha biblioteca', href: '/biblioteca', icon: BookOpen },
-    { label: 'Leitores', href: '/leitores', icon: UserCheck },
+    { label: 'Pessoas', href: '/leitores', icon: UserCheck },
     { label: 'Grupos', href: '/grupos', icon: Users },
     { label: 'Mensagens', href: '/mensagens', icon: MessageSquare },
   ]
@@ -47,7 +48,10 @@ export const Navbar: React.FC<NavbarProps> = () => {
         {/* Destinos */}
         <nav className="hidden items-center gap-1 md:flex">
           {navLinks.map((link) => {
-            const isActive = location.pathname === link.href
+            const isActive =
+              location.pathname === link.href ||
+              (link.href !== '/' && location.pathname.startsWith(`${link.href}/`)) ||
+              (link.href === '/leitores' && location.pathname === '/pessoas')
             return (
               <Link
                 key={link.href}

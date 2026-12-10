@@ -13,6 +13,14 @@ import MessagesPage from '@/pages/MessagesPage'
 import BookDetailsPage from '@/pages/BookDetailsPage'
 import OnboardingPage from '@/pages/OnboardingPage'
 import AccountSetupPage from '@/pages/AccountSetupPage'
+import SearchBooksPage from '@/pages/SearchBooksPage'
+import SearchFiltersPage from '@/pages/SearchFiltersPage'
+import CreateGroupPage from '@/pages/CreateGroupPage'
+import GroupDetailPage from '@/pages/GroupDetailPage'
+import GroupInvitePage from '@/pages/GroupInvitePage'
+import GroupInviteReceivedPage from '@/pages/GroupInviteReceivedPage'
+import WorkDetailPage from '@/pages/WorkDetailPage'
+import WorkReviewPage from '@/pages/WorkReviewPage'
 import { BooksStorage } from '@/services/booksStorage'
 
 // Guarda de rota para telas que exigem usuário autenticado
@@ -100,6 +108,30 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/pessoas',
+    element: (
+      <ProtectedRoute>
+        <ReadersPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/busca',
+    element: (
+      <ProtectedRoute>
+        <SearchBooksPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/busca/filtros',
+    element: (
+      <ProtectedRoute>
+        <SearchFiltersPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/biblioteca',
     element: (
       <ProtectedRoute>
@@ -128,6 +160,70 @@ export const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <GroupsPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/grupos/criar',
+    element: (
+      <ProtectedRoute>
+        <CreateGroupPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/grupos/:id',
+    element: (
+      <ProtectedRoute>
+        <GroupDetailPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/grupos/:id/membros',
+    element: (
+      <ProtectedRoute>
+        <GroupDetailPage initialTab="membros" />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/grupos/:id/convidar',
+    element: (
+      <ProtectedRoute>
+        <GroupInvitePage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/convites/estados',
+    element: (
+      <ProtectedRoute>
+        <GroupInviteReceivedPage showAllStates />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/convites/:id',
+    element: (
+      <ProtectedRoute>
+        <GroupInviteReceivedPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/obra/:id',
+    element: (
+      <ProtectedRoute>
+        <WorkDetailPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/obra/:id/avaliar',
+    element: (
+      <ProtectedRoute>
+        <WorkReviewPage />
       </ProtectedRoute>
     ),
   },

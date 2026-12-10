@@ -1,255 +1,266 @@
 import { useState } from 'react'
-import { Navbar } from '@/components/Navbar'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Users,
-  Search,
   Plus,
+  Mail,
+  Lock,
   BookOpen,
-  MapPin,
-  Calendar,
-  MessageCircle,
+  ShieldCheck,
+  ArrowRight,
   Check,
+  X,
 } from 'lucide-react'
+import { Navbar } from '@/components/Navbar'
 import { Button } from '@/components/ui/Button'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
-
-interface GroupItem {
-  id: string
-  name: string
-  description: string
-  category: string
-  membersCount: number
-  location: string
-  currentBook: {
-    title: string
-    author: string
-  }
-  nextMeeting: string
-  isMember: boolean
-  bannerGradient: string
-}
+import {
+  Sprint2Storage,
+  type GroupInvite,
+  type ReadingGroup,
+} from '@/services/sprint2Storage'
 
 export default function GroupsPage() {
+  const navigate = useNavigate()
   const { isNew } = useCurrentUser()
-  const [searchTerm, setSearchTerm] = useState('')
-  const [categoryFilter] = useState('Todos')
 
-  const [groups, setGroups] = useState<GroupItem[]>(() => {
-    const allGroups: GroupItem[] = [
-      {
-        id: 'g-1',
-        name: 'Clube dos Clássicos Paraenses',
-        description:
-          'Leituras e debates dedicados à literatura da Amazônia e grandes romancistas paraenses e brasileiros contemporâneos.',
-        category: 'Literatura Regional',
-        membersCount: 42,
-        location: 'Nazaré, Belém',
-        currentBook: {
-          title: 'Cinzas do Norte',
-          author: 'Milton Hatoum',
-        },
-        nextMeeting: '18 de Novembro, 16:00 · Café Santa Clara',
-        isMember: !isNew,
-        bannerGradient: 'from-emerald-700 to-teal-900',
-      },
-      {
-        id: 'g-2',
-        name: 'Sci-Fi & Realismo Mágico Belém',
-        description:
-          'Exploramos distopias, ficção científica dos anos 60 aos contemporâneos, além do realismo fantástico de García Márquez e Borges.',
-        category: 'Ficção Científica',
-        membersCount: 68,
-        location: 'Umarizal, Belém',
-        currentBook: {
-          title: 'Fahrenheit 451',
-          author: 'Ray Bradbury',
-        },
-        nextMeeting: '24 de Novembro, 19:30 · Online via Discord',
-        isMember: false,
-        bannerGradient: 'from-blue-700 to-indigo-950',
-      },
-      {
-        id: 'g-3',
-        name: 'Mulheres que Leem Mulheres',
-        description:
-          'Clube de leitura dedicado a obras escritas por autoras mulheres do Brasil e do mundo. Discussões enriquecedoras e trocas de livros físicos.',
-        category: 'Feminismo & Literatura',
-        membersCount: 95,
-        location: 'Batista Campos, Belém',
-        currentBook: {
-          title: 'Tudo É Rio',
-          author: 'Carla Madeira',
-        },
-        nextMeeting: '12 de Novembro, 15:00 · Praça Batista Campos',
-        isMember: !isNew,
-        bannerGradient: 'from-rose-600 to-pink-900',
-      },
-      {
-        id: 'g-4',
-        name: 'Filosofia & Não-Ficção de Quinta',
-        description:
-          'Encontros quinzenais para discutir ideias, psicologia aplicada, antropologia e história. Leituras profundas e compartilhamento de acervos.',
-        category: 'Filosofia',
-        membersCount: 31,
-        location: 'Marco, Belém',
-        currentBook: {
-          title: 'Em Busca de Sentido',
-          author: 'Viktor Frankl',
-        },
-        nextMeeting: '30 de Novembro, 20:00 · Espaço Cultural',
-        isMember: false,
-        bannerGradient: 'from-amber-600 to-stone-900',
-      },
-    ]
+  const [groups, setGroups] = useState<ReadingGroup[]>(() => Sprint2Storage.getGroups())
+  const [invites, setInvites] = useState<GroupInvite[]>(() => Sprint2Storage.getInvites())
 
-    return allGroups
-  })
+  const myGroups = isNew
+    ? groups.filter((g) => g.isMember && g.id !== 'leitores-de-pinheiros' && g.id !== 'entre-paginas')
+    : groups.filter((g) => g.isMember)
 
-  const toggleMembership = (id: string) => {
-    setGroups((prev) =>
-      prev.map((g) => {
-        if (g.id === id) {
-          const nextState = !g.isMember
-          return {
-            ...g,
-            isMember: nextState,
-            membersCount: nextState ? g.membersCount + 1 : g.membersCount - 1,
-          }
-        }
-        return g
-      })
-    )
+  const restrictedGroups = groups.filter((g) => !g.isMember)
+  const pendingInvites = invites.filter((inv) => inv.status === 'pending')
+
+  const handleRespondInvite = (inviteId: string, decision: 'accepted' | 'declined') => {
+    Sprint2Storage.respondInvite(inviteId, decision)
+    setInvites(Sprint2Storage.getInvites())
+    setGroups(Sprint2Storage.getGroups())
   }
 
-  const filteredGroups = groups.filter((g) => {
-    const matchesSearch =
-      g.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.currentBook.title.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesCat = categoryFilter === 'Todos' || g.category === categoryFilter
-    return matchesSearch && matchesCat
-  })
-
   return (
-    <div className="min-h-screen bg-canvas text-fg transition-colors">
+    <div className="min-h-screen bg-canvas text-fg transition-colors pb-16">
       <Navbar />
 
-      {/* Header */}
-      <section className="border-b border-line/20 bg-hero/25 dark:bg-navy/40 py-8 px-4 sm:px-6 lg:px-8">
+      {/* Apresentação (Figma: M5 · Meus grupos) */}
+      <section className="border-b border-line/20 bg-surface/60 py-8 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="flex items-center gap-1.5 rounded-full bg-turquoise/20 px-3 py-1 text-xs font-bold text-turquoise">
-                  <Users className="size-3.5" /> Comunidades Literárias
-                </span>
-              </div>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
-                Grupos & Clubes do Livro
-              </h1>
-              <p className="mt-1 text-xs text-muted-fg max-w-xl leading-relaxed">
-                Participe de círculos de leitura no seu bairro, discuta obras conjuntas e troque exemplares com outros participantes do mesmo grupo.
-              </p>
-            </div>
-
-            <Button variant="primary" className="flex items-center gap-2 self-start sm:self-center shadow-md">
-              <Plus className="size-4" /> Criar Novo Grupo
-            </Button>
-          </div>
-
-          {/* Barra de Busca */}
-          <div className="mt-6 relative max-w-2xl">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-fg pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Buscar por nome do grupo, livro em leitura ou tema..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-12 w-full rounded-2xl border border-line/40 bg-surface/90 py-2 pl-12 pr-4 text-sm text-fg placeholder:text-muted-fg focus:border-turquoise focus:outline-none dark:bg-navy/80 dark:border-line/30 shadow-sm"
-            />
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-turquoise">
+            Grupos de leitura
+          </p>
+          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+            Leia em boa companhia
+          </h1>
+          <p className="mt-2 text-sm text-fg-2 sm:text-base">
+            Seus grupos, convites e histórias compartilhadas em um só lugar.
+          </p>
         </div>
       </section>
 
-      {/* Grid de Grupos */}
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredGroups.map((group) => (
-            <div
-              key={group.id}
-              className="overflow-hidden rounded-3xl border border-line/30 bg-surface/80 shadow-sm transition hover:border-turquoise/40 hover:shadow-md dark:bg-navy/80 flex flex-col justify-between"
-            >
-              <div>
-                {/* Banner com Gradiente e categoria */}
-                <div
-                  className={`relative flex h-32 w-full items-end justify-between bg-gradient-to-r ${group.bannerGradient} p-5 text-white`}
-                >
-                  <span className="rounded-full bg-black/40 px-3 py-1 text-xs font-semibold backdrop-blur">
-                    {group.category}
-                  </span>
-                  <div className="flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-xs font-medium backdrop-blur">
-                    <Users className="size-3.5" />
-                    <span>{group.membersCount} membros</span>
-                  </div>
-                </div>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+        {/* Cabeçalho Meus grupos + Criar grupo */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-xl font-bold text-fg">Meus grupos · {myGroups.length}</h2>
+          <Button
+            fullWidth={false}
+            onClick={() => navigate('/grupos/criar')}
+            className="px-5 py-2.5 text-xs"
+          >
+            <Plus className="size-4 shrink-0" />
+            <span>Criar grupo</span>
+          </Button>
+        </div>
 
-                <div className="p-6">
-                  <h3 className="text-lg font-bold text-fg">{group.name}</h3>
-                  <p className="mt-1 text-xs text-muted-fg flex items-center gap-1">
-                    <MapPin className="size-3 text-turquoise" />
-                    {group.location}
-                  </p>
-
-                  <p className="mt-3 text-xs text-fg-2 leading-relaxed">
-                    {group.description}
-                  </p>
-
-                  {/* Leitura do Mês */}
-                  <div className="mt-5 rounded-2xl bg-canvas p-3.5 border border-line/20">
-                    <div className="flex items-center gap-2 text-xs font-bold text-turquoise">
-                      <BookOpen className="size-3.5" />
-                      <span>Leitura atual do grupo:</span>
-                    </div>
-                    <p className="mt-1 text-xs font-bold text-fg">
-                      {group.currentBook.title}
-                    </p>
-                    <p className="text-[11px] text-muted-fg">{group.currentBook.author}</p>
-
-                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-muted-fg border-t border-line/15 pt-2">
-                      <Calendar className="size-3 text-yellow" />
-                      <span>{group.nextMeeting}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Ações */}
-              <div className="p-6 pt-0 flex items-center gap-3">
-                <Button
-                  variant={group.isMember ? 'secondary' : 'primary'}
-                  fullWidth
-                  onClick={() => toggleMembership(group.id)}
-                  className="text-xs flex items-center justify-center gap-2"
-                >
-                  {group.isMember ? (
-                    <>
-                      <Check className="size-4 text-turquoise" /> Membro do grupo
-                    </>
-                  ) : (
-                    <>
-                      <Users className="size-4" /> Participar do grupo
-                    </>
-                  )}
-                </Button>
-
-                {group.isMember && (
-                  <Button variant="secondary" className="px-3" title="Chat do grupo">
-                    <MessageCircle className="size-4 text-turquoise" />
-                  </Button>
-                )}
-              </div>
+        {/* Grid de grupos que participa */}
+        {myGroups.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-line/40 bg-surface p-10 text-center">
+            <Users className="mx-auto mb-3 size-10 text-muted/60" />
+            <h3 className="text-base font-bold text-fg">
+              Você ainda não participa de nenhum grupo
+            </h3>
+            <p className="mt-1 text-xs text-fg-2">
+              Crie uma nova roda de leitura ou aceite um convite abaixo para acessar o acervo compartilhado.
+            </p>
+            <div className="mt-5 flex justify-center">
+              <Button fullWidth={false} onClick={() => navigate('/grupos/criar')} className="px-5">
+                <Plus className="size-4 shrink-0" />
+                <span>Criar meu primeiro grupo</span>
+              </Button>
             </div>
-          ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {myGroups.map((group) => {
+              const availableCopies = Sprint2Storage.getCopiesForGroup(group.id).length
+              return (
+                <article
+                  key={group.id}
+                  className="flex flex-col justify-between rounded-2xl border border-line/30 bg-surface p-6 shadow-sm transition hover:border-turquoise/40 hover:shadow-md"
+                >
+                  <div className="space-y-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-turquoise/15 px-3 py-1 text-[11px] font-semibold text-turquoise">
+                      {group.isAdmin ? 'Você administra' : 'Você é membro'}
+                    </span>
+
+                    <h3 className="text-xl font-bold text-fg">{group.name}</h3>
+                    <p className="text-sm text-fg-2 leading-relaxed">{group.description}</p>
+
+                    <p className="flex items-center gap-2 text-xs text-muted pt-1">
+                      <Users className="size-3.5 shrink-0" />
+                      <span>{group.members.length} membros</span>
+                      <span>·</span>
+                      <BookOpen className="size-3.5 shrink-0" />
+                      <span>
+                        {availableCopies}{' '}
+                        {availableCopies === 1 ? 'exemplar disponível' : 'exemplares disponíveis'}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="mt-5 pt-4 border-t border-line/15 flex items-center justify-between gap-3">
+                    <Link
+                      to={`/grupos/${group.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-turquoise/40 bg-turquoise/10 px-4 py-2 text-xs font-semibold text-turquoise transition hover:bg-turquoise hover:text-white"
+                    >
+                      <span>Abrir grupo</span>
+                      <ArrowRight className="size-3.5" />
+                    </Link>
+
+                    {group.isAdmin && (
+                      <Link
+                        to={`/grupos/${group.id}/membros`}
+                        className="text-xs font-semibold text-fg-2 hover:text-turquoise transition"
+                      >
+                        Gerenciar membros
+                      </Link>
+                    )}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+
+        {/* Convites recebidos */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-bold text-fg">
+              Convites recebidos · {pendingInvites.length}
+            </h2>
+            <Link
+              to="/convites/estados"
+              className="text-xs font-semibold text-turquoise hover:underline"
+            >
+              Ver histórico e estados de convites
+            </Link>
+          </div>
+
+          {pendingInvites.length === 0 ? (
+            <div className="rounded-2xl border border-line/20 bg-surface/70 p-6 text-center text-xs text-muted">
+              Nenhum convite pendente no momento.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {pendingInvites.map((invite) => (
+                <div
+                  key={invite.id}
+                  className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-yellow">
+                    <Mail className="size-4 shrink-0" />
+                    <span>{invite.inviterName} convidou você</span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-bold text-fg">{invite.groupName}</h3>
+                    <p className="mt-1 text-sm text-fg-2">
+                      {invite.groupDescription} · {invite.groupMembersCount} membros
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                    <Button
+                      fullWidth={false}
+                      onClick={() => navigate(`/convites/${invite.id}`)}
+                      className="px-4 py-2 text-xs"
+                    >
+                      Ver convite
+                    </Button>
+                    <Button
+                      variant="outline"
+                      fullWidth={false}
+                      onClick={() => handleRespondInvite(invite.id, 'accepted')}
+                      className="px-4 py-2 text-xs"
+                    >
+                      <Check className="size-3.5 shrink-0" />
+                      <span>Aceitar</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      fullWidth={false}
+                      onClick={() => handleRespondInvite(invite.id, 'declined')}
+                      className="px-4 py-2 text-xs text-fg-2 hover:text-error"
+                    >
+                      <X className="size-3.5 shrink-0" />
+                      <span>Recusar</span>
+                    </Button>
+                    <Link
+                      to={`/grupos/${invite.groupId}`}
+                      className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-turquoise"
+                    >
+                      <Lock className="size-3.5" />
+                      <span>Ver página do grupo</span>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Outros grupos (acesso restrito) */}
+        {restrictedGroups.length > 0 && pendingInvites.length === 0 && (
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold text-fg">Outros grupos na comunidade</h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {restrictedGroups.map((group) => (
+                <div
+                  key={group.id}
+                  className="flex items-center justify-between gap-4 rounded-2xl border border-line/30 bg-surface p-5"
+                >
+                  <div>
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+                      <Lock className="size-3.5" />
+                      <span>Acervo exclusivo para membros</span>
+                    </p>
+                    <h3 className="mt-1 text-base font-bold text-fg">{group.name}</h3>
+                    <p className="text-xs text-fg-2">{group.description}</p>
+                  </div>
+                  <Link
+                    to={`/grupos/${group.id}`}
+                    className="shrink-0 rounded-xl border border-line/30 bg-canvas px-3.5 py-2 text-xs font-semibold text-turquoise hover:bg-turquoise/10"
+                  >
+                    Ver grupo
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Card Privacidade do acervo (Figma: "Uma estante feita por todos") */}
+        <div className="rounded-2xl border border-turquoise/25 bg-turquoise/5 p-6 flex items-start gap-4">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-turquoise/15 text-turquoise">
+            <ShieldCheck className="size-5" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-fg">Uma estante feita por todos</h3>
+            <p className="mt-1 text-sm text-fg-2">
+              Só membros acessam o acervo combinado. Cada exemplar continua com seu dono e sua modalidade.
+            </p>
+          </div>
         </div>
       </main>
     </div>
