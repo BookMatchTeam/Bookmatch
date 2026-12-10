@@ -116,6 +116,28 @@
   --auth-toggle-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
 }
 
+/* Autopreenchimento: ao escolher uma sugestão, o Chrome e o Edge pintam o
+   fundo do campo com a cor deles (branco ou azul-claro), por cima do tema.
+   Esse fundo não aceita background-color, então uma sombra interna cobre o
+   campo com a cor do tema. A sombra reaproveita as variáveis do Tailwind para
+   manter o anel de foco. */
+.auth-screen input:-webkit-autofill {
+  -webkit-text-fill-color: var(--auth-ink);
+  caret-color: var(--auth-ink);
+  --tw-inset-shadow: inset 0 0 0 1000px var(--auth-surface);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow, 0 0 #0000);
+}
+
+/* O Edge desenha o próprio olho de mostrar a senha enquanto ela é digitada,
+   ao lado do PasswordVisibilityToggle. Escondemos o dele. */
+.auth-screen input::-ms-reveal,
+.auth-screen input::-ms-clear {
+  display: none;
+}
+
 /* Troca de tema em círculo (View Transitions): sem o cross-fade padrão,
    só o recorte em círculo da tela nova. */
 ::view-transition-old(root),

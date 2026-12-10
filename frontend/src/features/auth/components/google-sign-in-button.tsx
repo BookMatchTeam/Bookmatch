@@ -1,17 +1,54 @@
+import { useEffect, useState } from 'react'
+import { LoaderCircle } from 'lucide-react'
+
 import { startGoogleSignIn } from '@/features/auth/api/google-sign-in'
 import { AuthButton } from '@/features/auth/components/auth-button'
+import { cn } from '@/lib/utils'
 
 export function GoogleSignInButton({ from }: { from?: string }) {
+  // Entre o clique e a saída para o Google a página fica parada por um
+  // instante; o estado de carregamento mostra que o clique foi recebido.
+  const [redirecting, setRedirecting] = useState(false)
+
+  useEffect(() => {
+    // Ao voltar do Google pelo botão do navegador, a página pode ser
+    // restaurada do cache (bfcache) ainda carregando.
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setRedirecting(false)
+    }
+
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
+
   return (
     <AuthButton
-      className="gap-3 text-[15px]"
+      className={cn(
+        'gap-3 text-[15px] duration-150 active:scale-[0.97] active:border-auth-focus active:bg-auth-soft-surface active:ring-[3px] active:ring-auth-focus-ring/25',
+        redirecting &&
+          'cursor-progress border-auth-focus bg-auth-soft-surface ring-[3px] ring-auth-focus-ring/25 hover:translate-y-0',
+      )}
       variant="outline"
       size="comfortable"
       type="button"
-      onClick={() => startGoogleSignIn(from)}
+      aria-busy={redirecting}
+      onClick={() => {
+        if (redirecting) return
+        setRedirecting(true)
+        startGoogleSignIn(from)
+      }}
     >
-      <GoogleIcon />
-      <span>Continuar com Google</span>
+      {redirecting ? (
+        <LoaderCircle
+          aria-hidden="true"
+          className="size-[18px] shrink-0 animate-spin text-auth-accent motion-reduce:animate-none"
+        />
+      ) : (
+        <GoogleIcon />
+      )}
+      <span aria-live="polite">
+        {redirecting ? 'Abrindo o Google…' : 'Continuar com Google'}
+      </span>
     </AuthButton>
   )
 }
