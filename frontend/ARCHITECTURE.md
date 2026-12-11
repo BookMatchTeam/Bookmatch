@@ -192,7 +192,11 @@ pelo backend em cookie HttpOnly.
 - as URLs sao em portugues (`/entrar`, `/descobrir`);
 - cada pagina e carregada sob demanda com `lazy`;
 - rotas de autenticacao usam o `AuthLayout` de `features/auth/layouts`;
-  rotas que exigem sessao usam o `AuthenticatedLayout`.
+  rotas que exigem sessao usam o `AuthenticatedLayout`;
+- uma rota autenticada passa dados ao layout pelo `handle`
+  (`AuthenticatedRouteHandle`, em `app/router/route-handle.ts`): botoes da
+  pagina no cabecalho (`headerActions`) e pagina de altura total
+  (`fullHeight`).
 
 ## Estilo
 
@@ -201,7 +205,11 @@ pelo backend em cookie HttpOnly.
 - cores, raios, fontes e espacamentos de marca sao tokens definidos em
   `index.css`; valores fixos como `#0794b1` ou `h-[49px]` nao sao usados nos
   componentes;
-- a interface e responsiva desde o primeiro componente, partindo do mobile.
+- a interface e responsiva desde o primeiro componente, partindo do mobile;
+- o tema claro/escuro e o mesmo das telas de auth: o `AuthenticatedLayout`
+  usa o `AuthThemeProvider` e o `AuthThemeToggle` exportados por
+  `features/auth`, com a mesma preferencia salva, e aplica a classe `dark` no
+  `<html>` para valer tambem em modais e menus.
 
 ## PWA
 
