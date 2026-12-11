@@ -40,7 +40,7 @@ export function FeedCard({
     <Card className="h-full gap-0 rounded-3xl py-0 shadow-xl ring-border shadow-primary/10">
       <div
         className={cn(
-          'relative h-2/3 shrink-0 overflow-hidden',
+          'relative min-h-0 flex-1 overflow-hidden',
           surfaceClassNames[item.surface],
         )}
       >
@@ -75,7 +75,7 @@ export function FeedCard({
         </span>
       </div>
 
-      <CardContent className="flex flex-1 flex-col px-5 pt-4 pb-4.5">
+      <CardContent className="flex flex-none flex-col px-5 pt-4 pb-4.5">
         <p className="flex items-center gap-1.5 text-sm font-medium text-brand-teal">
           <Sparkles className="size-3.5 flex-none" aria-hidden="true" />
           {item.reason}
@@ -85,7 +85,7 @@ export function FeedCard({
         </h2>
         <p className="mt-1 text-base text-muted-foreground">{item.subtitle}</p>
 
-        <div className="mt-auto flex items-center gap-2.5 pt-3">
+        <div className="flex items-center gap-2.5 pt-4">
           <UserAvatar
             name={item.kind === 'book' ? item.owner.name : item.title}
             colorSeed={item.kind === 'book' ? item.owner.id : item.id}

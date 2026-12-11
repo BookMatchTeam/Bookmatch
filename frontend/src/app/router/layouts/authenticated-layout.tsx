@@ -137,7 +137,7 @@ function SessionGate() {
 function ShellSkeleton() {
   return (
     <div
-      className="flex h-svh flex-col"
+      className="flex h-dvh flex-col"
       role="status"
       aria-label="Carregando sua sessão"
     >
@@ -167,7 +167,7 @@ function AuthenticatedShell({ user }: { user: SessionUser }) {
   )
 
   return (
-    <div className="flex h-svh flex-col">
+    <div className="flex h-dvh flex-col">
       <header className="flex-none md:border-b">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 pr-4 pl-5">
           <Link

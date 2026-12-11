@@ -18,7 +18,7 @@ export function FeedEmptyState({
 }: FeedEmptyStateProps) {
   return (
     <Card className="absolute inset-x-4 top-0 bottom-3.5 gap-0 rounded-3xl py-0 ring-border">
-      <ShelfScene className="h-1/2 shrink-0 bg-brand-mint">
+      <ShelfScene className="min-h-28 flex-1 bg-brand-mint">
         <img
           className="relative z-1 -mb-6 h-24 w-39"
           src="/illustrations/cat-lying-down.svg"
@@ -26,7 +26,7 @@ export function FeedEmptyState({
         />
       </ShelfScene>
 
-      <div className="flex flex-1 flex-col items-center gap-2 px-6 py-5.5 text-center">
+      <div className="flex flex-none flex-col items-center gap-2 px-6 py-5.5 text-center">
         <h2 className="text-2xl font-semibold tracking-tight">
           Você viu tudo por perto
         </h2>
@@ -35,7 +35,7 @@ export function FeedEmptyState({
           novos.
         </p>
 
-        <div className="mt-auto flex w-full flex-col items-center gap-1 pt-3">
+        <div className="flex w-full flex-col items-center gap-1 pt-4">
           {widerDistanceKm ? (
             <Button
               className="h-13 w-full rounded-xl text-base font-semibold"

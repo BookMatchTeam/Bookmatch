@@ -47,7 +47,7 @@ function MatchContent({
 
   return (
     <DialogContent
-      className="top-0 left-0 flex h-svh max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-primary px-6 pt-14 pb-8 text-primary-foreground ring-0 sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl"
+      className="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-primary px-6 pt-14 pb-8 text-primary-foreground ring-0 sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl"
       showCloseButton={false}
     >
       <p className="text-center text-xs font-semibold tracking-widest text-brand-sky uppercase">

@@ -10,12 +10,12 @@ export function FeedCardSkeleton() {
       aria-label="Carregando sugestões"
     >
       <Card className="h-full gap-0 rounded-3xl py-0 ring-border">
-        <Skeleton className="h-2/3 shrink-0 rounded-none" />
-        <CardContent className="flex flex-1 flex-col gap-2 px-5 pt-4 pb-4.5">
+        <Skeleton className="min-h-0 flex-1 rounded-none" />
+        <CardContent className="flex flex-none flex-col gap-2 px-5 pt-4 pb-4.5">
           <Skeleton className="h-4 w-3/4" />
           <Skeleton className="mt-1 h-7 w-2/3" />
           <Skeleton className="h-4 w-1/3" />
-          <div className="mt-auto flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 pt-2">
             <Skeleton className="size-9 rounded-full" />
             <div className="flex flex-1 flex-col gap-1.5">
               <Skeleton className="h-3.5 w-1/3" />
