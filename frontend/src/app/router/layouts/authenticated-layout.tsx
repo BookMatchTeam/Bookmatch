@@ -258,7 +258,13 @@ function AccountMenu({
       >
         <UserAvatar className="size-11" name={user.name} colorSeed={user.id} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-60" align="end">
+      {/* Sempre abre para baixo: virar para cima jogava o menu para fora da
+          tela. Se faltar altura, o próprio menu rola (max-h do conteúdo). */}
+      <DropdownMenuContent
+        className="w-60"
+        align="end"
+        collisionAvoidance={{ side: 'none' }}
+      >
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5 py-1.5">
             <span className="truncate text-sm font-semibold text-foreground">
