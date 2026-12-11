@@ -82,6 +82,22 @@ body {
   --color-avatar-4: var(--avatar-4);
   --color-avatar-5: var(--avatar-5);
   --color-avatar-6: var(--avatar-6);
+  --color-brand-mint: var(--brand-mint);
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-teal: var(--brand-teal);
+  --color-brand-link: var(--brand-link);
+  --color-brand-sky: var(--brand-sky);
+  --color-brand-gold: var(--brand-gold);
+  --color-like: var(--like);
+  --color-like-foreground: var(--like-foreground);
+  --color-notification: var(--notification);
+  --color-listing-loan: var(--listing-loan);
+  --color-listing-donation: var(--listing-donation);
+  --color-listing-trade: var(--listing-trade);
+  --color-listing-group: var(--listing-group);
+  --color-shelf-yellow: var(--shelf-yellow);
+  --color-shelf-blue: var(--shelf-blue);
+  --color-shelf-board: var(--shelf-board);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -92,38 +108,60 @@ body {
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Paleta da marca, a mesma das telas de auth
+     (src/features/auth/styles/auth-theme.css). */
+  --background: #ffffff;
+  --foreground: #081c34;
+  --card: #ffffff;
+  --card-foreground: #081c34;
+  --popover: #ffffff;
+  --popover-foreground: #081c34;
+  --primary: #03223f;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f7f0;
+  --secondary-foreground: #03223f;
+  --muted: #eef7f8;
+  --muted-foreground: #607482;
+  --accent: #e8f7f0;
+  --accent-foreground: #03223f;
+  --destructive: #a33b34;
+  --border: #d5e2e7;
+  --input: #d5e2e7;
+  --ring: #38acb8;
+  --chart-1: #69cfdf;
+  --chart-2: #17627e;
+  --chart-3: #087e93;
+  --chart-4: #35536e;
+  --chart-5: #03223f;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #f9fcfe;
+  --sidebar-foreground: #081c34;
+  --sidebar-primary: #03223f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8f7f0;
+  --sidebar-accent-foreground: #03223f;
+  --sidebar-border: #d5e2e7;
+  --sidebar-ring: #38acb8;
+  /* Superfícies e destaques da marca usados nas telas autenticadas. Os
+     valores seguem os tokens --auth-* equivalentes, nos dois temas. */
+  --brand-mint: #e8f7f0;
+  --brand-cream: #fdf3e1;
+  --brand-teal: #087e93;
+  --brand-link: #05718f;
+  --brand-sky: #5cc8e0;
+  --brand-gold: #fccb6f;
+  --like: #1a7d44;
+  --like-foreground: #ffffff;
+  --notification: #e6867a;
+  /* Tipo de anúncio: o ponto colorido do selo no card. */
+  --listing-loan: #087e93;
+  --listing-donation: #f2994a;
+  --listing-trade: #e6867a;
+  --listing-group: #219653;
+  /* Lombadas e prateleira das ilustrações de estante. */
+  --shelf-yellow: #f2c94c;
+  --shelf-blue: #17627e;
+  --shelf-board: #03223f;
   /* Fundos do avatar de iniciais: todos com contraste de pelo menos 5:1 com
      o texto branco, nos dois temas. */
   --avatar-foreground: #ffffff;
@@ -169,6 +207,22 @@ body {
   --sidebar-accent-foreground: #f2f4f5;
   --sidebar-border: #30353b;
   --sidebar-ring: #69cfdf;
+  --brand-mint: #1f2327;
+  --brand-cream: #262b30;
+  --brand-teal: #69cfdf;
+  --brand-link: #7bd7e5;
+  --brand-sky: #5cc8e0;
+  --brand-gold: #e0a94a;
+  --like: #2f9e5b;
+  --like-foreground: #ffffff;
+  --notification: #e6867a;
+  --listing-loan: #69cfdf;
+  --listing-donation: #f2994a;
+  --listing-trade: #e6867a;
+  --listing-group: #4fbf7f;
+  --shelf-yellow: #f2c94c;
+  --shelf-blue: #17627e;
+  --shelf-board: #0b0c0e;
 }
 
 @layer base {
