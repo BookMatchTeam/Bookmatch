@@ -3,6 +3,7 @@ import { Navigate, createBrowserRouter } from 'react-router'
 import { AuthenticatedLayout } from '@/app/router/layouts/authenticated-layout'
 import { NotFoundPage } from '@/app/router/not-found-page'
 import { paths } from '@/app/router/paths'
+import type { AuthenticatedRouteHandle } from '@/app/router/route-handle'
 import { AuthLayout } from '@/features/auth/layouts/auth-layout'
 
 export const appRouter = createBrowserRouter([
@@ -69,11 +70,16 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.discovery,
         lazy: async () => {
-          const { DiscoveryPage } = await import(
-            '@/features/discovery/discovery/discovery-page'
-          )
+          const [{ DiscoveryPage }, { DiscoveryFilters }] = await Promise.all([
+            import('@/features/discovery/discovery/discovery-page'),
+            import('@/features/discovery/discovery/components/discovery-filters'),
+          ])
+          const handle: AuthenticatedRouteHandle = {
+            headerActions: DiscoveryFilters,
+            fullHeight: true,
+          }
 
-          return { Component: DiscoveryPage }
+          return { Component: DiscoveryPage, handle }
         },
       },
       {

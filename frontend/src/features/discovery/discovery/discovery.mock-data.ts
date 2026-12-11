@@ -1,0 +1,102 @@
+import type { FeedItem } from './discovery.types'
+
+/**
+ * Dados de exemplo enquanto a API de descoberta não existe. As fotos ficam em
+ * `public/mock/books`, fora do cache do service worker.
+ */
+export const mockFeedItems: FeedItem[] = [
+  {
+    id: 'book-avesso-da-pele',
+    kind: 'book',
+    type: 'loan',
+    title: 'O avesso da pele',
+    subtitle: 'Jeferson Tenório',
+    reason: 'Literatura brasileira, como no seu perfil',
+    owner: { id: 'user-ana-souza', name: 'Ana Souza' },
+    neighborhood: 'Pinheiros',
+    distanceKm: 1.2,
+    condition: 'bem conservado',
+    photos: ['/mock/books/avesso-1.jpg', '/mock/books/avesso-2.jpg'],
+    surface: 'mint',
+  },
+  {
+    id: 'book-hora-da-estrela',
+    kind: 'book',
+    type: 'donation',
+    title: 'A hora da estrela',
+    subtitle: 'Clarice Lispector',
+    reason: 'Rafael também está no grupo Entre páginas',
+    owner: { id: 'user-rafael-lima', name: 'Rafael Lima' },
+    neighborhood: 'Vila Mariana',
+    distanceKm: 3.4,
+    condition: 'como novo',
+    photos: ['/mock/books/estrela-1.jpg', '/mock/books/estrela-2.jpg'],
+    surface: 'cream',
+  },
+  {
+    id: 'book-torto-arado',
+    kind: 'book',
+    type: 'trade',
+    title: 'Torto arado',
+    subtitle: 'Itamar Vieira Junior',
+    reason: 'Bia curtiu Dom Casmurro, da sua estante',
+    owner: { id: 'user-bia-martins', name: 'Bia Martins' },
+    neighborhood: 'Perdizes',
+    distanceKm: 2.1,
+    condition: 'com marcas de uso',
+    photos: ['/mock/books/torto-1.jpg', '/mock/books/torto-2.jpg'],
+    surface: 'mint',
+    mutualLike: {
+      bookTitle: 'Dom Casmurro',
+      bookPhoto: '/mock/books/dom-1.jpg',
+    },
+  },
+  {
+    id: 'group-entre-paginas',
+    kind: 'group',
+    type: 'group',
+    title: 'Entre páginas',
+    subtitle: 'Grupo de leitura · 128 leitores',
+    reason: '3 pessoas que você curtiu estão aqui',
+    meetingLabel: 'Encontro sábado, 15h',
+    place: 'Biblioteca Mário de Andrade',
+    neighborhood: 'Biblioteca Mário de Andrade',
+    distanceKm: 5,
+    surface: 'mint',
+  },
+  {
+    id: 'book-quarto-de-despejo',
+    kind: 'book',
+    type: 'donation',
+    title: 'Quarto de despejo',
+    subtitle: 'Carolina Maria de Jesus',
+    reason: 'Parecido com livros que você curtiu',
+    owner: { id: 'user-lucas-prado', name: 'Lucas Prado' },
+    neighborhood: 'Butantã',
+    distanceKm: 4.8,
+    condition: 'bem conservado',
+    photos: ['/mock/books/quarto-1.jpg', '/mock/books/quarto-2.jpg'],
+    surface: 'cream',
+  },
+  {
+    id: 'book-vidas-secas',
+    kind: 'book',
+    type: 'loan',
+    title: 'Vidas secas',
+    subtitle: 'Graciliano Ramos',
+    reason: 'Clássico procurado por leitores perto de você',
+    owner: { id: 'user-marina-costa', name: 'Marina Costa' },
+    neighborhood: 'Lapa',
+    distanceKm: 2.9,
+    condition: 'com anotações a lápis',
+    photos: ['/mock/books/vidas-1.jpg', '/mock/books/vidas-2.jpg'],
+    surface: 'mint',
+  },
+]
+
+/** Donos que o usuário segue, usados na aba "Seguindo". */
+export const mockFollowedOwnerIds = new Set([
+  'user-rafael-lima',
+  'user-bia-martins',
+  'user-marina-costa',
+])
