@@ -5,7 +5,8 @@ import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/utils'
 
 import { getFirstName } from '../../lib/person'
-import { shareTypeDotClassNames, shareTypeLabels } from '../../lib/share-type'
+import { ShareTypesBadge } from '../../components/share-types-badge'
+import { shareTypeLabels } from '../../lib/share-type'
 import { bookConditionLabels, type AddBookFormValues } from '../add-book.schema'
 import { photoSlots, type BookPhotos } from '../add-book.types'
 import { StepHeader } from './step-header'
@@ -31,7 +32,6 @@ export function ReviewStep({
   onEdit,
   onPublish,
 }: ReviewStepProps) {
-  const [mainType] = values.shareTypes
   const taken = photoSlots.filter((slot) => photos[slot])
   const shareSummary = values.shareTypes
     .map((type) =>
@@ -70,17 +70,10 @@ export function ReviewStep({
                 />
               ))}
             </div>
-            {mainType ? (
-              <span className="absolute top-5.5 left-3.5 flex h-6.5 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold text-card-foreground">
-                <span
-                  className={cn(
-                    'size-2 rounded-full',
-                    shareTypeDotClassNames[mainType],
-                  )}
-                />
-                {values.shareTypes.map((type) => shareTypeLabels[type]).join(' · ')}
-              </span>
-            ) : null}
+            <ShareTypesBadge
+              className="absolute top-5.5 left-3.5 h-6.5 px-3 text-sm"
+              types={values.shareTypes}
+            />
             <span className="absolute bottom-2.5 left-2.5 flex h-6.5 items-center gap-1.5 rounded-full bg-shelf-board/80 px-2.5 text-xs font-medium text-white">
               <Camera className="size-3.5" aria-hidden="true" />
               Foto de {getFirstName(user.name)} · 1/{taken.length}
