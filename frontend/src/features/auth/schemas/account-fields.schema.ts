@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { brazilianStates } from '@/shared/constants/brazilian-states'
 
-const validStateCodes = new Set<string>(brazilianStates.map(({ uf }) => uf))
+const chooseCityMessage = 'Escolha uma cidade da lista.'
 
 export const accountFieldsSchema = z.object({
   name: z
@@ -9,16 +8,14 @@ export const accountFieldsSchema = z.object({
     .trim()
     .min(2, 'Informe seu nome com pelo menos 2 caracteres.')
     .max(100, 'O nome pode ter no máximo 100 caracteres.'),
+  // A UF só filtra a busca de cidades; não é enviada (RN-25).
+  state: z.string().min(1, 'Selecione um estado.'),
+  // Só uma cidade escolhida na lista é aceita; o texto digitado não conta.
   city: z
-    .string()
-    .trim()
-    .min(2, 'Informe uma cidade com pelo menos 2 caracteres.')
-    .max(100, 'A cidade pode ter no máximo 100 caracteres.'),
-  state: z
-    .string()
-    .trim()
-    .transform((state) => state.toUpperCase())
-    .refine((state) => validStateCodes.has(state), 'Selecione um estado.'),
+    .object({ value: z.string(), label: z.string() }, chooseCityMessage)
+    .nullable()
+    .refine((city) => city !== null, chooseCityMessage)
+    .transform((city) => Number(city?.value)),
   acceptedTerms: z
     .boolean()
     .refine((accepted) => accepted, 'Você precisa aceitar os termos.')

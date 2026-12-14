@@ -101,7 +101,9 @@ export class GoogleAuthController {
     if (!oauth) return this.failed('invalid_state');
     if (query.error === 'access_denied') return '/entrar?google=cancelado';
     if (query.error !== undefined)
-      return this.failed('google_error', { googleError: safeCode(query.error) });
+      return this.failed('google_error', {
+        googleError: safeCode(query.error),
+      });
     if (typeof query.code !== 'string' || !query.code)
       return this.failed('missing_code');
 
@@ -155,10 +157,7 @@ export class GoogleAuthController {
     return '/entrar?google=falhou';
   }
 
-  private failed(
-    reason: string,
-    details: Record<string, string> = {},
-  ): string {
+  private failed(reason: string, details: Record<string, string> = {}): string {
     this.logger.warn({ event: 'google_sign_in_failed', reason, ...details });
     return '/entrar?google=falhou';
   }
@@ -189,7 +188,6 @@ export class GoogleAuthController {
       'VALIDATION_ERROR',
       'INVALID_NAME',
       'INVALID_CITY',
-      'INVALID_STATE',
       'TERMS_NOT_ACCEPTED',
     ],
     [HttpStatus.UNAUTHORIZED]: ['GOOGLE_SIGN_UP_EXPIRED'],
@@ -205,8 +203,7 @@ export class GoogleAuthController {
       subject: state.subject,
       email: state.email,
       name: body.name,
-      city: body.city,
-      state: body.state,
+      cityId: body.cityId,
       acceptedTerms: body.acceptedTerms,
     });
     response.setHeader('Set-Cookie', [

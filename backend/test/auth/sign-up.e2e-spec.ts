@@ -10,8 +10,7 @@ const validBody = {
   name: 'Ana Souza',
   email: 'ana@exemplo.com',
   password: 'Senha@1234',
-  city: 'São Paulo',
-  state: 'SP',
+  cityId: 3550308,
   acceptedTerms: true,
 };
 
@@ -54,11 +53,18 @@ describe('POST /api/auth/sign-up (e2e)', () => {
     const response = await signUp({
       ...validBody,
       email: '  Ana@Exemplo.COM ',
-      state: 'sp',
     });
 
     expect(response.json()).toEqual({ email: 'ana@exemplo.com' });
-    expect(testApp.database.userByEmail('ana@exemplo.com')?.state).toBe('SP');
+  });
+
+  it('grava a cidade escolhida pelo código do IBGE (localidades CA-24)', async () => {
+    const response = await signUp(validBody);
+
+    expect(response.statusCode).toBe(201);
+    expect(testApp.database.userByEmail('ana@exemplo.com')?.cityId).toBe(
+      3550308,
+    );
   });
 
   it('grava a senha como hash Argon2id, sem devolvê-la (CA-14)', async () => {
@@ -117,8 +123,11 @@ describe('POST /api/auth/sign-up (e2e)', () => {
       { password: 'Senha 1234' },
       'INVALID_PASSWORD',
     ],
-    ['cidade curta (CA-06)', { city: 'X' }, 'INVALID_CITY'],
-    ['UF inexistente (CA-08)', { state: 'XX' }, 'INVALID_STATE'],
+    [
+      'cidade que não existe (localidades CA-25)',
+      { cityId: 9999999 },
+      'INVALID_CITY',
+    ],
     [
       'termos recusados (CA-09)',
       { acceptedTerms: false },
@@ -141,6 +150,10 @@ describe('POST /api/auth/sign-up (e2e)', () => {
     ['campo ausente', { name: undefined }],
     ['tipo errado', { acceptedTerms: 'true' }],
     ['campo não permitido', { photo: 'foto.png' }],
+    ['cidade ausente (localidades CA-26)', { cityId: undefined }],
+    ['cidade como texto (localidades CA-26)', { cityId: '3550308' }],
+    ['cidade decimal (localidades CA-26)', { cityId: 3550308.5 }],
+    ['cidade e UF em texto (localidades RN-19)', { city: 'São Paulo' }],
   ])('responde 422 VALIDATION_ERROR para %s', async (_, overrides) => {
     const response = await signUp({ ...validBody, ...overrides });
 
@@ -167,15 +180,13 @@ describe('POST /api/auth/sign-up (e2e)', () => {
 
     const response = await signUp({
       ...validBody,
-      city: 'Recife',
-      state: 'PE',
+      cityId: 2611606,
     });
 
     expect(response.statusCode).toBe(201);
     expect(testApp.database.users).toHaveLength(1);
     expect(testApp.database.users[0]).toMatchObject({
-      city: 'Recife',
-      state: 'PE',
+      cityId: 2611606,
     });
     expect(
       testApp.database.verificationCodes.map(({ invalidatedAt }) =>
@@ -189,13 +200,13 @@ describe('POST /api/auth/sign-up (e2e)', () => {
     await signUp(validBody);
     testApp.clock.advance({ seconds: 59 });
 
-    const response = await signUp({ ...validBody, city: 'Recife' });
+    const response = await signUp({ ...validBody, cityId: 2611606 });
 
     expect(response.statusCode).toBe(429);
     expect(response.json()).toMatchObject({
       code: 'VERIFICATION_CODE_RESEND_TOO_SOON',
     });
-    expect(testApp.database.users[0].city).toBe('São Paulo');
+    expect(testApp.database.users[0].cityId).toBe(3550308);
   });
 
   it('responde 201 mesmo com o SMTP falhando (CA-28)', async () => {

@@ -295,8 +295,7 @@ describe('login Google (e2e)', () => {
   describe('cadastro pelo Google', () => {
     const payload = {
       name: 'Ana Silva',
-      city: 'São Paulo',
-      state: 'SP',
+      cityId: 3550308,
       acceptedTerms: true,
     };
 
@@ -345,9 +344,11 @@ describe('login Google (e2e)', () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.headers['cache-control']).toBe('no-store');
-      expect(response.json()).toMatchObject({
+      expect(response.json()).toEqual({
+        id: expect.any(String),
         name: 'Ana Silva',
         email: 'ana@example.com',
+        city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
       });
       expect(cookieValue(response, 'bookmatch_session')).toBeDefined();
       expect(setCookies(response).join()).toMatch(
@@ -362,8 +363,9 @@ describe('login Google (e2e)', () => {
 
     it.each([
       [{ name: 'A' }, 'INVALID_NAME'],
-      [{ city: 'X' }, 'INVALID_CITY'],
-      [{ state: 'XX' }, 'INVALID_STATE'],
+      [{ cityId: 9999999 }, 'INVALID_CITY'],
+      [{ cityId: '3550308' }, 'VALIDATION_ERROR'],
+      [{ cityId: undefined }, 'VALIDATION_ERROR'],
       [{ acceptedTerms: false }, 'TERMS_NOT_ACCEPTED'],
     ])('recusa %o com 422 sem criar conta (CA-18)', async (change, code) => {
       const cookie = await signUpCookie();

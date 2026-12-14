@@ -58,7 +58,7 @@ export async function multipart(
     } else {
       form.append(
         name,
-        new Blob([value], { type: type ?? 'image/jpeg' }),
+        new Blob([Uint8Array.from(value)], { type: type ?? 'image/jpeg' }),
         filename,
       );
     }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service.js';
 import type { User } from '../../../application/entities/user.entity.js';
+import type { City } from '../../../application/entities/vo/city.vo.js';
 import type { TermsAcceptance } from '../../../application/entities/terms-acceptance.entity.js';
 import type { CompleteGoogleSignUpGateway } from '../../../application/usecases/complete-google-sign-up/complete-google-sign-up.gateway.js';
 import type { GoogleSignInGateway } from '../../../application/usecases/google-sign-in/google-sign-in.gateway.js';
@@ -9,8 +10,9 @@ import {
   isUniqueConstraintViolation,
   toTermsAcceptanceRow,
   toUser,
-  withAcceptedTermsVersions,
+  userRelations,
 } from './prisma-auth.mapper.js';
+import { findCityById } from './prisma-auth.queries.js';
 
 @Injectable()
 export class PrismaGoogleAccountGateway
@@ -18,10 +20,14 @@ export class PrismaGoogleAccountGateway
 {
   constructor(private readonly prisma: PrismaService) {}
 
+  findCityById(id: number): Promise<City | null> {
+    return findCityById(this.prisma, id);
+  }
+
   async findUserByGoogleSubject(subject: string): Promise<User | null> {
     const row = await this.prisma.user.findUnique({
       where: { googleSubject: subject },
-      include: withAcceptedTermsVersions,
+      include: userRelations,
     });
     return row ? toUser(row) : null;
   }
@@ -29,7 +35,7 @@ export class PrismaGoogleAccountGateway
   async findUserByEmail(email: string): Promise<User | null> {
     const row = await this.prisma.user.findUnique({
       where: { email },
-      include: withAcceptedTermsVersions,
+      include: userRelations,
     });
     return row ? toUser(row) : null;
   }
@@ -64,8 +70,7 @@ export class PrismaGoogleAccountGateway
             email: user.email.value,
             passwordHash: null,
             googleSubject: user.googleSubject,
-            city: user.city.value,
-            state: user.state.value,
+            cityId: user.city.id,
             status: 'ACTIVE',
             createdAt: user.createdAt,
           },

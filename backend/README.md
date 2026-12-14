@@ -49,6 +49,26 @@ Para alterar o schema, crie uma migration nova:
 npm run prisma:migrate -- --name <nome>
 ```
 
+### Estados e cidades do IBGE
+
+As tabelas `states` e `cities` têm os 27 estados e todos os municípios do
+IBGE, com os códigos do IBGE como chave (ADR-008). Elas são populadas por uma
+migration comum, aplicada pelo `prisma migrate deploy` em todos os ambientes:
+a API nunca consulta o IBGE.
+
+Quando o IBGE criar ou renomear municípios, gere uma migration nova com os
+dados atuais e aplique-a:
+
+```bash
+npm run locations:generate-migration
+npm run prisma:migrate
+```
+
+O script (`scripts/ibge/generate-locations-migration.ts`) só grava a
+migration se os dados passarem nas validações. Ele atualiza os nomes e insere
+os municípios novos, mas nunca apaga nenhum. As regras estão em
+`docs/specs/localidades-ibge/spec.md`.
+
 ### Armazenamento de arquivos
 
 As imagens enviadas pelas pessoas ficam no Garage, um servidor de arquivos

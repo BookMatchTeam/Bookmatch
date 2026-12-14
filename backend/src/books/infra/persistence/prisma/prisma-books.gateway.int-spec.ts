@@ -62,8 +62,8 @@ describe('gateways Prisma de books (integração)', () => {
           name: 'Ana Souza',
           email: `${id}@exemplo.com`,
           passwordHash: '$argon2id$hash',
-          city: 'São Paulo',
-          state: 'SP',
+          // São Paulo (IBGE), das tabelas de referência populadas pela migration.
+          cityId: 3550308,
           status: 'ACTIVE',
           createdAt: now,
         },

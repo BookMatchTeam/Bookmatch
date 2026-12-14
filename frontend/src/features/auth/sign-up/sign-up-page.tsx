@@ -10,19 +10,16 @@ import {
   authFieldClassName,
   authFieldErrorClassName,
   authFieldLabelClassName,
-  authStateContentClassName,
-  authStateFieldClassName,
-  authStateItemClassName,
   authTermsLinkClassName,
 } from '@/features/auth/components/auth-form-styles'
 import { AuthPageFooter } from '@/features/auth/components/auth-page-footer'
 import { AuthPageShell } from '@/features/auth/components/auth-page-shell'
 import { GoogleSignInButton } from '@/features/auth/components/google-sign-in-button'
+import { LocationFields } from '@/features/auth/components/location-fields'
 import { OrDivider } from '@/features/auth/components/or-divider'
 import { PasswordVisibilityToggle } from '@/features/auth/components/password-visibility-toggle'
 import { cn } from '@/lib/utils'
 import { isApiError } from '@/services/api'
-import { brazilianStates } from '@/shared/constants/brazilian-states'
 
 import { PasswordRequirements } from './components/password-requirements'
 import { useSignUpMutation } from './sign-up.queries'
@@ -32,17 +29,11 @@ import {
   type SignUpFormInput,
 } from './sign-up.schema'
 
-const stateOptions = brazilianStates.map(({ uf }) => ({
-  value: uf,
-  label: uf,
-}))
-
 const apiErrorFields = {
   INVALID_NAME: 'name',
   INVALID_EMAIL: 'email',
   INVALID_PASSWORD: 'password',
   INVALID_CITY: 'city',
-  INVALID_STATE: 'state',
   TERMS_NOT_ACCEPTED: 'acceptedTerms',
   EMAIL_ALREADY_REGISTERED: 'email',
 } as const satisfies Record<string, keyof SignUpFormInput>
@@ -57,8 +48,8 @@ export function SignUpPage() {
       name: '',
       email: '',
       password: '',
-      city: '',
       state: '',
+      city: null,
       acceptedTerms: false,
     },
   })
@@ -185,39 +176,12 @@ export function SignUpPage() {
           </div>
 
           <div className="grid gap-2">
-            <div className="flex items-start gap-3">
-              <FormField
-                control={form.control}
-                name="city"
-                id="signup-city"
-                className="min-w-0 flex-1"
-                label="Cidade"
-                placeholder="São Paulo"
-                autoComplete="address-level2"
-                maxLength={100}
-                disabled={submitting}
-                labelClassName={authFieldLabelClassName}
-                fieldClassName={authFieldClassName}
-                errorClassName={authFieldErrorClassName}
-              />
-              <FormField
-                control={form.control}
-                name="state"
-                as="select"
-                id="signup-state"
-                className="w-[104px] flex-none"
-                label="Estado"
-                placeholder="UF"
-                options={stateOptions}
-                autoComplete="address-level1"
-                disabled={submitting}
-                labelClassName={authFieldLabelClassName}
-                fieldClassName={authStateFieldClassName}
-                contentClassName={authStateContentClassName}
-                itemClassName={authStateItemClassName}
-                errorClassName={authFieldErrorClassName}
-              />
-            </div>
+            <LocationFields
+              control={form.control}
+              setValue={form.setValue}
+              idPrefix="signup"
+              disabled={submitting}
+            />
             <p
               className="m-0 flex items-start gap-2 text-[13px] leading-[1.45] text-auth-muted"
               id="signup-location-hint"

@@ -12,6 +12,15 @@ export function getGoogleSignUp(signal?: AbortSignal) {
   return apiClient.get<GoogleSignUpState>('api/auth/google/sign-up', { signal })
 }
 
-export function completeGoogleSignUp(data: CompleteSignUpData) {
-  return apiClient.post<SessionUser>('api/auth/google/sign-up', data)
+/** Envia só o código da cidade; a UF serviu apenas para filtrar a busca. */
+export function completeGoogleSignUp({
+  name,
+  city,
+  acceptedTerms,
+}: CompleteSignUpData) {
+  return apiClient.post<SessionUser>('api/auth/google/sign-up', {
+    name,
+    cityId: city,
+    acceptedTerms,
+  })
 }

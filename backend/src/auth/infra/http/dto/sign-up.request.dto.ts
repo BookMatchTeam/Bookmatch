@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsString } from 'class-validator';
 
 /**
  * O DTO confere só presença e tipo. As regras de cada campo ficam nos value
@@ -28,18 +28,13 @@ export class SignUpRequestDto {
   readonly password: string;
 
   @ApiProperty({
-    example: 'São Paulo',
-    description: 'De 2 a 100 caracteres, sem contar os espaços das pontas',
+    example: 3550308,
+    description:
+      'Código do IBGE da cidade, escolhida em GET /api/cities. Um código que ' +
+      'não existe responde INVALID_CITY',
   })
-  @IsString()
-  readonly city: string;
-
-  @ApiProperty({
-    example: 'SP',
-    description: 'Sigla da UF, em maiúsculas ou minúsculas',
-  })
-  @IsString()
-  readonly state: string;
+  @IsInt()
+  readonly cityId: number;
 
   @ApiProperty({
     example: true,

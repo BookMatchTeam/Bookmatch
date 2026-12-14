@@ -7,8 +7,7 @@ import {
   VerificationCode,
   type VerificationPurpose,
 } from '../application/entities/verification-code.entity.js';
-import { BrazilianState } from '../application/entities/vo/brazilian-state.vo.js';
-import { City } from '../application/entities/vo/city.vo.js';
+import type { City } from '../application/entities/vo/city.vo.js';
 import { Email } from '../application/entities/vo/email.vo.js';
 import { PersonName } from '../application/entities/vo/person-name.vo.js';
 import type { CreateAccountGateway } from '../application/usecases/create-account/create-account.gateway.js';
@@ -18,6 +17,7 @@ import type { SignInGateway } from '../application/usecases/sign-in/sign-in.gate
 import type { GetSessionGateway } from '../application/usecases/get-session/get-session.gateway.js';
 import type { GoogleSignInGateway } from '../application/usecases/google-sign-in/google-sign-in.gateway.js';
 import type { CompleteGoogleSignUpGateway } from '../application/usecases/complete-google-sign-up/complete-google-sign-up.gateway.js';
+import { RECIFE, SAO_PAULO } from './cities.js';
 
 export interface UserRecord {
   id: string;
@@ -25,8 +25,7 @@ export interface UserRecord {
   email: string;
   passwordHash: string | null;
   googleSubject?: string | null;
-  city: string;
-  state: string;
+  cityId: number;
   status: UserStatus;
   createdAt: Date;
 }
@@ -68,9 +67,15 @@ export class InMemoryAuthDatabase
   readonly users: UserRecord[] = [];
   readonly termsAcceptances: TermsAcceptanceRecord[] = [];
   readonly verificationCodes: VerificationCodeRecord[] = [];
+  /** Municípios existentes, como a tabela `cities`. */
+  readonly cities: City[] = [SAO_PAULO, RECIFE];
 
   /** Faz a próxima gravação falhar, como uma transação que não completa. */
   failNextWrite = false;
+
+  async findCityById(id: number): Promise<City | null> {
+    return this.cities.find((city) => city.id === id) ?? null;
+  }
 
   async findUserByEmail(email: Email | string): Promise<User | null> {
     const value = typeof email === 'string' ? email : email.value;
@@ -246,8 +251,7 @@ export class InMemoryAuthDatabase
     const user: UserRecord = {
       name: 'Ana Souza',
       passwordHash: 'hash',
-      city: 'São Paulo',
-      state: 'SP',
+      cityId: 3550308,
       status: 'PENDING_VERIFICATION',
       createdAt: new Date('2026-11-16T09:00:00.000Z'),
       ...record,
@@ -303,6 +307,18 @@ export class InMemoryAuthDatabase
     this.verificationCodes.push(toCodeRecord(verificationCode));
   }
 
+  private cityOf(record: UserRecord): City {
+    const city = this.cities.find(({ id }) => id === record.cityId);
+
+    if (city === undefined) {
+      throw new Error(
+        `Cidade ${record.cityId} não existe no banco em memória.`,
+      );
+    }
+
+    return city;
+  }
+
   private ensureWriteSucceeds(): void {
     if (this.failNextWrite) {
       this.failNextWrite = false;
@@ -317,8 +333,7 @@ export class InMemoryAuthDatabase
       email: Email.create(record.email),
       passwordHash: record.passwordHash,
       googleSubject: record.googleSubject ?? null,
-      city: City.create(record.city),
-      state: BrazilianState.create(record.state),
+      city: this.cityOf(record),
       status: record.status,
       createdAt: record.createdAt,
       acceptedTermsVersions: this.termsAcceptances
@@ -335,8 +350,7 @@ function toUserRecord(user: User): UserRecord {
     email: user.email.value,
     passwordHash: user.passwordHash,
     ...(user.googleSubject ? { googleSubject: user.googleSubject } : {}),
-    city: user.city.value,
-    state: user.state.value,
+    cityId: user.city.id,
     status: user.status,
     createdAt: user.createdAt,
   };

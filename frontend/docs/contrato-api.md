@@ -89,6 +89,34 @@ mas a API não o usa mais.
 Todas as rotas ficam sob `https://<api>/api`. As que alteram estado exigem
 `X-BookMatch-Client: web`. O Swagger fica em `/api/docs`.
 
+### Localidades (`locations`)
+
+Estados e cidades do IBGE, usados pelo campo de cidade do cadastro. As duas
+rotas são `GET` públicas: não exigem sessão nem `X-BookMatch-Client` e
+respondem com `Cache-Control: public, max-age=86400`. Spec:
+`docs/specs/localidades-ibge/spec.md`.
+
+#### `GET /api/states`
+
+Responde `200` com os 27 estados, em ordem de nome:
+`[{ "id": 35, "uf": "SP", "name": "São Paulo" }, ...]`. Não tem erros
+próprios.
+
+#### `GET /api/cities?search=<termo>&state=<UF>`
+
+`search` é obrigatório, com 2 a 100 caracteres sem contar os espaços das
+pontas. `state` é opcional: sigla com 2 letras, maiúsculas ou minúsculas.
+Responde `200` com até 20 cidades cujo nome contém o termo, sem diferença de
+maiúsculas e acentos: `[{ "id": 3509502, "name": "Campinas", "uf": "SP" }]`.
+As que começam com o termo vêm primeiro; depois, a ordem é pelo nome e pela
+sigla. Sem resultados, ou com uma sigla que não existe, responde `[]`.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `search` ausente, curto ou longo, ou `state` fora do formato |
+
+O formulário guarda o `id` da cidade escolhida e o envia como `cityId`.
+
 ### Cadastro (`auth`)
 
 O cadastro cria a conta pendente e envia por e-mail um código de 6 dígitos,
@@ -101,8 +129,7 @@ válido por 15 minutos. A conta só fica ativa depois que o código é confirmad
   "name": "Ana Souza",
   "email": "ana@exemplo.com",
   "password": "Senha@1234",
-  "city": "São Paulo",
-  "state": "SP",
+  "cityId": 3550308,
   "acceptedTerms": true
 }
 ```
@@ -116,15 +143,14 @@ Resposta `201`: `{ "email": "ana@exemplo.com" }`, com o e-mail normalizado
 | 422 | `INVALID_NAME` | Nome sem 2 a 100 caracteres, sem contar os espaços das pontas |
 | 422 | `INVALID_EMAIL` | Formato inválido ou mais de 254 caracteres |
 | 422 | `INVALID_PASSWORD` | Senha sem 8 a 128 caracteres, ou sem letra, ou sem número |
-| 422 | `INVALID_CITY` | Cidade sem 2 a 100 caracteres, sem contar os espaços das pontas |
-| 422 | `INVALID_STATE` | Não é uma das 27 siglas de UF (maiúsculas ou minúsculas) |
+| 422 | `INVALID_CITY` | `cityId` que não é uma cidade de `GET /api/cities` |
 | 422 | `TERMS_NOT_ACCEPTED` | `acceptedTerms` diferente de `true` |
 | 409 | `EMAIL_ALREADY_REGISTERED` | E-mail de uma conta já ativa |
 | 429 | `VERIFICATION_CODE_RESEND_TOO_SOON` | E-mail de conta pendente com envio há menos de 60 s |
 | 429 | `VERIFICATION_CODE_SEND_LIMIT_REACHED` | E-mail de conta pendente com 5 envios na última hora |
 
 Se o e-mail for de uma conta ainda pendente, o cadastro é refeito: nome,
-senha, cidade e UF são substituídos e um novo código é enviado.
+senha e cidade são substituídos e um novo código é enviado.
 
 #### `POST /api/auth/email-verification`
 
@@ -189,17 +215,16 @@ Erros levam a `/entrar?google=` com `cancelado`, `email-nao-verificado`,
 `GOOGLE_SIGN_UP_EXPIRED`.
 
 `POST /api/auth/google/sign-up` exige `X-BookMatch-Client: web`, o cookie de
-cadastro e `{ "name": "Ana", "city": "São Paulo", "state": "SP",
-"acceptedTerms": true }`. Responde `200` com o mesmo perfil do login por
+cadastro e `{ "name": "Ana", "cityId": 3550308, "acceptedTerms": true }`. Responde `200` com o mesmo perfil do login por
 senha, o cookie de sessão e o cookie de cadastro apagado. Também usa
 `Cache-Control: no-store`. Erros possíveis: `422` `VALIDATION_ERROR`,
-`INVALID_NAME`, `INVALID_CITY`, `INVALID_STATE`, `TERMS_NOT_ACCEPTED`;
+`INVALID_NAME`, `INVALID_CITY`, `TERMS_NOT_ACCEPTED`;
 `401` `GOOGLE_SIGN_UP_EXPIRED`; `409` `EMAIL_ALREADY_REGISTERED`.
 
 Contas sem senha respondem `401` `INVALID_CREDENTIALS` no login por senha.
 
 `POST /api/auth/sign-in` recebe `{ "email": "ana@exemplo.com", "password": "Senha@1234" }`.
-Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.com", "city": "São Paulo", "state": "SP" }`, `Cache-Control: no-store` e o cookie `bookmatch_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`; `Secure` em produção). Não inclui o JWT no corpo.
+Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.com", "city": { "id": 3550308, "name": "São Paulo", "uf": "SP" } }`, `Cache-Control: no-store` e o cookie `bookmatch_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`; `Secure` em produção). Não inclui o JWT no corpo.
 
 | Status | `code` | Quando |
 |---|---|---|
@@ -301,6 +326,7 @@ foto de qualquer livro não removido.
 - Respostas da API usam `cache: 'no-store'`.
 - Requisições podem ser canceladas com `AbortSignal`.
 - Queries são consideradas atuais por 30 segundos.
+- Estados e cidades nunca ficam desatualizados durante o uso: só mudam por migration no backend.
 - Falhas de rede, timeout e erros `5xx` recebem no máximo uma nova tentativa.
 - Erros `4xx` e mutations não são repetidos automaticamente.
 - `401` `UNAUTHENTICATED` representa sessão ausente ou expirada; `INVALID_CREDENTIALS` representa falha no login.

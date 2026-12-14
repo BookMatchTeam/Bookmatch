@@ -1,5 +1,17 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+/** Município do IBGE onde a pessoa mora. */
+export class SessionCityResponseDto {
+  @ApiProperty({ example: 3550308, description: 'Código do IBGE' })
+  readonly id!: number;
+
+  @ApiProperty({ example: 'São Paulo' })
+  readonly name!: string;
+
+  @ApiProperty({ example: 'SP', description: 'Sigla do estado da cidade' })
+  readonly uf!: string;
+}
+
 /** Dados públicos da conta logada. O JWT nunca vai no corpo (RN-10). */
 export class SessionResponseDto {
   @ApiProperty({ example: '0193a3b2-7c4e-7a1d-9f00-2b6c1d8e4f10' })
@@ -11,9 +23,6 @@ export class SessionResponseDto {
   @ApiProperty({ example: 'ana@exemplo.com' })
   readonly email!: string;
 
-  @ApiProperty({ example: 'São Paulo' })
-  readonly city!: string;
-
-  @ApiProperty({ example: 'SP' })
-  readonly state!: string;
+  @ApiProperty({ type: SessionCityResponseDto })
+  readonly city!: SessionCityResponseDto;
 }

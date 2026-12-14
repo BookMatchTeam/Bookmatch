@@ -18,6 +18,8 @@ Os ADRs contam como se chegou a ela.
 | [005](005-sessao-jwt-em-cookie.md) | Sessão JWT em cookie HttpOnly | Aceito |
 | [006](006-armazenamento-de-arquivos-no-garage.md) | Armazenamento de arquivos no Garage, em pastas por dono | Aceito |
 | [007](007-login-google-pelo-backend.md) | Login Google com Authorization Code e PKCE no backend | Aceito |
+| [008](008-localidades-com-codigos-do-ibge.md) | Estados e cidades com os códigos do IBGE, populados por migration | Aceito |
+| [009](009-dominio-locations.md) | Domínio `locations` e a leitura de cidades pelo `auth` | Aceito |
 | [010](010-dominio-books.md) | Domínio `books` para os livros da estante | Proposto |
 
 ## Quando escrever um ADR

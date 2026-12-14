@@ -3,6 +3,7 @@ import { PrismaService } from '../../../../prisma/prisma.service.js';
 import type { TermsAcceptance } from '../../../application/entities/terms-acceptance.entity.js';
 import type { User } from '../../../application/entities/user.entity.js';
 import type { VerificationCode } from '../../../application/entities/verification-code.entity.js';
+import type { City } from '../../../application/entities/vo/city.vo.js';
 import type { Email } from '../../../application/entities/vo/email.vo.js';
 import { EmailAlreadyRegisteredException } from '../../../application/exceptions/email-already-registered.exception.js';
 import type { CreateAccountGateway } from '../../../application/usecases/create-account/create-account.gateway.js';
@@ -13,6 +14,7 @@ import {
   toVerificationCodeRow,
 } from './prisma-auth.mapper.js';
 import {
+  findCityById,
   findUserByEmail,
   listVerificationCodeIssueDates,
   replaceActiveVerificationCodes,
@@ -21,6 +23,10 @@ import {
 @Injectable()
 export class PrismaCreateAccountGateway implements CreateAccountGateway {
   constructor(private readonly prisma: PrismaService) {}
+
+  findCityById(id: number): Promise<City | null> {
+    return findCityById(this.prisma, id);
+  }
 
   findUserByEmail(email: Email): Promise<User | null> {
     return findUserByEmail(this.prisma, email.value);

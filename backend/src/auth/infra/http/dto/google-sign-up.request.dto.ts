@@ -1,10 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsString } from 'class-validator';
 
 export class GoogleSignUpRequestDto {
   @ApiProperty({ example: 'Ana Souza' }) @IsString() readonly name: string;
-  @ApiProperty({ example: 'São Paulo' }) @IsString() readonly city: string;
-  @ApiProperty({ example: 'SP' }) @IsString() readonly state: string;
+  @ApiProperty({
+    example: 3550308,
+    description: 'Código do IBGE da cidade, escolhida em GET /api/cities',
+  })
+  @IsInt()
+  readonly cityId: number;
   @ApiProperty({ example: true }) @IsBoolean() readonly acceptedTerms: boolean;
 }
 
