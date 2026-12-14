@@ -1,8 +1,6 @@
 import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { cn } from '@/lib/utils'
-
 import type { MyProfile } from '../../api/profile.types'
 
 interface AboutTabProps {
@@ -14,25 +12,36 @@ interface AboutTabProps {
 export function AboutTab({ profile, onEditGenres }: AboutTabProps) {
   return (
     <div className="flex flex-col gap-7 pt-2">
-      <Section title="Sobre mim">
-        <p className="text-base leading-relaxed text-secondary-foreground/85 dark:text-muted-foreground">
-          {profile.bio}
+      <Section
+        title="Sobre mim"
+        action={
+          <SectionAction onClick={onEditGenres}>
+            {profile.bio ? 'Editar' : 'Adicionar'}
+          </SectionAction>
+        }
+      >
+        <p className="whitespace-pre-wrap text-base leading-relaxed text-secondary-foreground/85 dark:text-muted-foreground">
+          {profile.bio ?? 'Você ainda não contou nada sobre você.'}
         </p>
       </Section>
 
       <Section
         title="Gêneros que eu curto"
-        action={<SectionAction onClick={onEditGenres}>Editar</SectionAction>}
+        action={
+          <SectionAction onClick={onEditGenres}>
+            {profile.genres.length ? 'Editar' : 'Escolher'}
+          </SectionAction>
+        }
       >
+        {profile.genres.length === 0 ? (
+          <p className="text-base text-muted-foreground">
+            Você ainda não escolheu nenhum gênero.
+          </p>
+        ) : null}
         <ul className="flex flex-wrap gap-2">
           {profile.genres.map((genre) => (
             <li
-              className={cn(
-                'flex h-9 items-center rounded-full border px-3.5 text-sm font-medium',
-                genre.favorite
-                  ? 'border-brand-teal bg-brand-mint'
-                  : 'bg-card',
-              )}
+              className="flex h-9 items-center rounded-full border border-brand-teal bg-brand-mint px-3.5 text-sm font-medium"
               key={genre.id}
             >
               {genre.name}

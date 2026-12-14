@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useSession } from '@/features/auth'
+import { buildApiUrl } from '@/services/api'
 
 import { useMyProfile } from '../api/profile.queries'
 import { ScreenHeader } from '../components/screen-header'
@@ -47,6 +48,10 @@ export function ProfilePage() {
           <ProfileHero
             name={user.name}
             avatarSeed={user.id}
+            photoUrl={
+              user.photoUrl ? buildApiUrl(user.photoUrl).toString() : null
+            }
+            onEditPhoto={() => navigate(paths.editIdentity)}
             location={`${user.city.name}, ${user.city.uf}`}
             memberSince={profile?.memberSince}
             onEditProfile={() => navigate(paths.settings)}
@@ -100,7 +105,7 @@ export function ProfilePage() {
               <TabsContent value="about">
                 <AboutTab
                   profile={profile}
-                  onEditGenres={() => navigate(paths.settings)}
+                  onEditGenres={() => navigate(paths.editAbout)}
                 />
               </TabsContent>
               <TabsContent value="reviews">

@@ -1,5 +1,6 @@
 export {
   clearSession,
+  updateSessionUser,
   sessionQueryKey,
   useSession,
   useSignOutMutation,
@@ -15,3 +16,6 @@ export { CompleteSignUpDialog } from './complete-sign-up/complete-sign-up-dialog
 export { SignUpDoneToast } from './complete-sign-up/components/sign-up-done-toast'
 export { useGoogleSignUp } from './complete-sign-up/complete-sign-up.queries'
 export type { CompletedSignUp } from './complete-sign-up/complete-sign-up.queries'
+
+export { useChangeName } from './api/change-name.queries'
+export { accountFieldsSchema } from './schemas/account-fields.schema'

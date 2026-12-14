@@ -21,8 +21,6 @@ export interface RatingCount {
 export interface Genre {
   id: string
   name: string
-  /** Gêneros favoritos aparecem em destaque. */
-  favorite: boolean
 }
 
 export interface WishlistBook {
@@ -48,7 +46,7 @@ export interface ProfilePreferences {
 export interface MyProfile {
   /** Data ISO de criação da conta. */
   memberSince: string
-  bio: string
+  bio: string | null
   stats: ProfileStats
   genres: Genre[]
   wishlist: WishlistBook[]
@@ -56,4 +54,13 @@ export interface MyProfile {
   /** Avaliações mais recentes. */
   reviews: Review[]
   preferences: ProfilePreferences
+}
+
+export interface ProfileAbout {
+  bio: string | null
+  genres: Genre[]
+}
+export interface UpdateProfile {
+  bio: string | null
+  genreIds: string[]
 }

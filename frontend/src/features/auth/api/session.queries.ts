@@ -58,3 +58,14 @@ export function useSignOutMutation() {
     onSuccess: () => clearSession(queryClient),
   })
 }
+
+/** Atualiza dados da mesma conta sem descartar o cache das telas. */
+export async function updateSessionUser(
+  queryClient: QueryClient,
+  changes: Partial<SessionUser>,
+) {
+  await queryClient.cancelQueries({ queryKey: sessionQueryKey })
+  queryClient.setQueryData<SessionUser | null>(sessionQueryKey, (current) =>
+    current ? { ...current, ...changes } : current,
+  )
+}

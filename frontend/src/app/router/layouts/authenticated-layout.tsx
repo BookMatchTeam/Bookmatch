@@ -44,6 +44,7 @@ import {
   useSignOutMutation,
   type CompletedSignUp,
 } from '@/features/auth'
+import { CompleteProfileDialog } from '@/features/profile'
 import { cn } from '@/lib/utils'
 import { buildApiUrl, isApiError } from '@/services/api'
 
@@ -128,13 +129,12 @@ function SessionGate() {
             : null,
         }}
         overlay={
-          welcome ? (
-            <SignUpDoneToast
-              user={welcome.user}
-              photoFailed={welcome.photoFailed}
-              onDismiss={dismissWelcome}
-            />
-          ) : null
+          <>
+            <CompleteProfileDialog key={session.data.id} user={session.data} />
+            {welcome ? (
+              <SignUpDoneToast user={welcome.user} onDismiss={dismissWelcome} />
+            ) : null}
+          </>
         }
       />
     )

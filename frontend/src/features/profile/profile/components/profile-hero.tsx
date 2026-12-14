@@ -8,6 +8,8 @@ import { formatMonthYear } from '../../lib/profile-format'
 interface ProfileHeroProps {
   name: string
   avatarSeed: string
+  photoUrl: string | null
+  onEditPhoto: () => void
   location: string
   /** Data ISO de criação da conta; sem ela, mostra um esqueleto. */
   memberSince?: string
@@ -18,22 +20,25 @@ interface ProfileHeroProps {
 export function ProfileHero({
   name,
   avatarSeed,
+  photoUrl,
+  onEditPhoto,
   location,
   memberSince,
   onEditProfile,
 }: ProfileHeroProps) {
   return (
     <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand-mint px-5 pt-6 pb-5 text-center">
-      {/* TODO: abrir a troca de foto quando a spec de perfil existir. */}
       <button
         className="relative flex-none rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         type="button"
         aria-label="Trocar foto do perfil"
+        onClick={onEditPhoto}
       >
         <UserAvatar
           className="size-24 text-3xl"
           name={name}
           colorSeed={avatarSeed}
+          photoUrl={photoUrl}
         />
         <span className="absolute -right-0.5 -bottom-0.5 flex size-8 items-center justify-center rounded-full border-2 border-brand-mint bg-primary text-primary-foreground">
           <Camera className="size-4" aria-hidden="true" />

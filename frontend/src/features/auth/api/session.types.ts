@@ -1,6 +1,7 @@
 import type { City } from './locations.types'
 
 export interface SessionUser {
+  profilePromptPending: boolean
   id: string
   name: string
   email: string
