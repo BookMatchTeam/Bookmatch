@@ -1,50 +1,53 @@
-import { mockFeedItems, mockFollowedOwnerIds } from './discovery.mock-data'
+import { apiClient, buildApiUrl } from '@/services/api'
+
 import type {
-  DiscoveryFeed,
-  DiscoveryFeedParams,
-  FeedItem,
+  ApiBookCondition,
+  ApiShareType,
+  BookFeedResponse,
+  CardSurface,
+  FeedBook,
+  FeedBookResponse,
+  ShareType,
 } from './discovery.types'
 
-/** Atraso simulado, para a tela mostrar o estado de carregamento. */
-const MOCK_LATENCY_MS = 900
-
-function wait(ms: number, signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    const timeout = setTimeout(resolve, ms)
-
-    signal?.addEventListener('abort', () => {
-      clearTimeout(timeout)
-      reject(signal.reason)
-    })
-  })
+const shareTypesFromApi: Record<ApiShareType, ShareType> = {
+  LOAN: 'loan',
+  TRADE: 'trade',
+  DONATION: 'donation',
 }
 
-function selectFeed(feed: DiscoveryFeed, maxDistanceKm: number): FeedItem[] {
-  const items = mockFeedItems.filter((item) => item.distanceKm <= maxDistanceKm)
-
-  switch (feed) {
-    case 'nearby':
-      return items.toSorted((a, b) => a.distanceKm - b.distanceKm)
-    case 'following':
-      return items.filter(
-        (item) => item.kind === 'book' && mockFollowedOwnerIds.has(item.owner.id),
-      )
-    default:
-      return items
-  }
+/** Os mesmos rótulos do cadastro de livro, em minúsculas. */
+const conditionLabels: Record<ApiBookCondition, string> = {
+  LIKE_NEW: 'como novo',
+  GOOD: 'bem conservado',
+  WORN: 'marcas de uso',
+  ANNOTATED: 'com anotações',
 }
+
+const surfaces: CardSurface[] = ['mint', 'cream']
 
 /**
- * Busca os cards do feed de descoberta.
- *
- * TODO: trocar pelos dados do `apiClient` quando o backend expuser a rota do
- * feed. Por enquanto devolve dados de exemplo.
+ * Uma página do feed da home: livros de outras pessoas da cidade do usuário.
+ * Sem `cursor`, vem a primeira página.
  */
-export async function getDiscoveryFeed(
-  { feed, maxDistanceKm }: DiscoveryFeedParams,
-  signal?: AbortSignal,
-): Promise<FeedItem[]> {
-  await wait(MOCK_LATENCY_MS, signal)
+export function getBookFeed(cursor: string | null, signal?: AbortSignal) {
+  const path = cursor
+    ? `api/books/feed?${new URLSearchParams({ cursor }).toString()}`
+    : 'api/books/feed'
 
-  return selectFeed(feed, maxDistanceKm)
+  return apiClient.get<BookFeedResponse>(path, { signal })
+}
+
+/** Livro da API no formato do card. A cor do card alterna pela posição. */
+export function toFeedBook(book: FeedBookResponse, position: number): FeedBook {
+  return {
+    id: book.id,
+    title: book.title,
+    author: book.author,
+    shareTypes: book.shareTypes.map((type) => shareTypesFromApi[type]),
+    condition: conditionLabels[book.condition],
+    owner: { id: book.owner.id, name: book.owner.name },
+    photos: book.photos.map((photo) => buildApiUrl(photo.url).toString()),
+    surface: surfaces[position % surfaces.length],
+  }
 }

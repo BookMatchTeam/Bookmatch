@@ -3,21 +3,50 @@ import { Card } from '@/components/ui/card'
 
 import { ShelfScene } from './shelf-scene'
 
+export type FeedEndReason = 'empty' | 'seen-all' | 'load-failed'
+
 interface FeedEmptyStateProps {
-  /** Distância maior para oferecer; sem ela o botão de ampliar some. */
-  widerDistanceKm?: number
-  onWidenDistance: () => void
-  /** Só aparece quando há cards para rever. */
-  onRestart?: () => void
+  reason: FeedEndReason
+  cityName: string
+  /** Volta ao primeiro card, quando a pessoa viu todos. */
+  onRestart: () => void
+  /** Pede de novo a página que falhou. */
+  onRetry: () => void
+  retrying: boolean
 }
 
+/** Fim do baralho: cidade sem livros, todos vistos ou falha ao carregar mais. */
 export function FeedEmptyState({
-  widerDistanceKm,
-  onWidenDistance,
+  reason,
+  cityName,
   onRestart,
+  onRetry,
+  retrying,
 }: FeedEmptyStateProps) {
+  const contents: Record<
+    FeedEndReason,
+    { title: string; description?: string }
+  > = {
+    empty: {
+      title: `Ainda não há livros em ${cityName}`,
+      description:
+        'Quando alguém da sua cidade publicar um livro, ele aparece aqui.',
+    },
+    'seen-all': {
+      title: `Você viu todos os livros de ${cityName}`,
+      description: 'Volte mais tarde para ver os livros novos.',
+    },
+    'load-failed': {
+      title: 'Não foi possível carregar mais livros',
+    },
+  }
+  const content = contents[reason]
+
   return (
-    <Card className="absolute inset-x-4 top-0 bottom-3.5 gap-0 rounded-3xl py-0 ring-border">
+    <Card
+      className="absolute inset-x-4 top-0 bottom-3.5 gap-0 rounded-3xl py-0 ring-border"
+      role={reason === 'load-failed' ? 'alert' : undefined}
+    >
       <ShelfScene className="min-h-28 flex-1 bg-brand-mint">
         <img
           className="relative z-1 -mb-6 h-24 w-39"
@@ -28,32 +57,35 @@ export function FeedEmptyState({
 
       <div className="flex flex-none flex-col items-center gap-2 px-6 py-5.5 text-center">
         <h2 className="text-2xl font-semibold tracking-tight">
-          Você viu tudo por perto
+          {content.title}
         </h2>
-        <p className="text-base leading-snug text-muted-foreground">
-          Aumente a distância ou volte mais tarde. Toda semana chegam livros
-          novos.
-        </p>
+        {content.description ? (
+          <p className="text-base leading-snug text-muted-foreground">
+            {content.description}
+          </p>
+        ) : null}
 
-        <div className="flex w-full flex-col items-center gap-1 pt-4">
-          {widerDistanceKm ? (
-            <Button
-              className="h-13 w-full rounded-xl text-base font-semibold"
-              onClick={onWidenDistance}
-            >
-              Ampliar para {widerDistanceKm} km
-            </Button>
-          ) : null}
-          {onRestart ? (
-            <Button
-              className="h-11 text-base font-semibold text-brand-link"
-              variant="link"
-              onClick={onRestart}
-            >
-              Ver de novo do começo
-            </Button>
-          ) : null}
-        </div>
+        {reason === 'empty' ? null : (
+          <div className="flex w-full flex-col items-center gap-1 pt-4">
+            {reason === 'load-failed' ? (
+              <Button
+                className="h-13 w-full rounded-xl text-base font-semibold"
+                onClick={onRetry}
+                disabled={retrying}
+              >
+                {retrying ? 'Tentando…' : 'Tentar novamente'}
+              </Button>
+            ) : (
+              <Button
+                className="h-11 text-base font-semibold text-brand-link"
+                variant="link"
+                onClick={onRestart}
+              >
+                Ver de novo do começo
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </Card>
   )

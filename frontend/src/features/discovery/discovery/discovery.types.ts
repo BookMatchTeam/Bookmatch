@@ -1,47 +1,61 @@
-export const discoveryFeeds = ['for-you', 'nearby', 'following'] as const
+/** Formatos de `GET /api/books/feed` (`docs/contrato-api.md`, seção Livros). */
 
-export type DiscoveryFeed = (typeof discoveryFeeds)[number]
+export type ApiBookCondition = 'LIKE_NEW' | 'GOOD' | 'WORN' | 'ANNOTATED'
 
-export interface DiscoveryFeedParams {
-  feed: DiscoveryFeed
-  maxDistanceKm: number
+export type ApiShareType = 'LOAN' | 'TRADE' | 'DONATION'
+
+export interface FeedBookResponse {
+  id: string
+  title: string
+  author: string
+  condition: ApiBookCondition
+  /** Sempre na ordem LOAN, TRADE, DONATION. */
+  shareTypes: ApiShareType[]
+  loanDays: number | null
+  /** Na ordem COVER, PAGES, DETAIL; `url` relativa à raiz da API. */
+  photos: {
+    id: string
+    role: string
+    width: number
+    height: number
+    url: string
+  }[]
+  owner: { id: string; name: string }
+  createdAt: string
 }
 
-export type ListingType = 'loan' | 'donation' | 'trade' | 'group'
+export interface BookFeedResponse {
+  /** De 0 a 10 livros, do mais novo para o mais antigo. */
+  items: FeedBookResponse[]
+  /** `null` na última página. */
+  nextCursor: string | null
+}
+
+export type ShareType = 'loan' | 'trade' | 'donation'
 
 export type CardSurface = 'mint' | 'cream'
 
-interface FeedItemBase {
+/** Livro como o card da home o mostra. */
+export interface FeedBook {
   id: string
-  type: ListingType
   title: string
-  subtitle: string
-  /** Por que o item foi recomendado. */
-  reason: string
-  neighborhood: string
-  distanceKm: number
-  surface: CardSurface
-}
-
-export interface BookFeedItem extends FeedItemBase {
-  kind: 'book'
+  author: string
+  shareTypes: ShareType[]
+  /** Rótulo da conservação, em minúsculas. */
   condition: string
   owner: {
     id: string
     name: string
   }
+  /** Endereços absolutos das fotos, na ordem capa, páginas, detalhe. */
   photos: string[]
-  /** Preenchido quando o dono já curtiu um livro da estante do usuário. */
+  surface: CardSurface
+  /**
+   * Preenchido quando o dono já curtiu um livro da estante do usuário. A API
+   * ainda não o envia: entra com a spec de match.
+   */
   mutualLike?: {
     bookTitle: string
     bookPhoto: string
   }
 }
-
-export interface GroupFeedItem extends FeedItemBase {
-  kind: 'group'
-  meetingLabel: string
-  place: string
-}
-
-export type FeedItem = BookFeedItem | GroupFeedItem

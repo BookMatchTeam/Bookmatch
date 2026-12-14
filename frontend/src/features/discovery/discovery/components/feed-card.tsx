@@ -7,22 +7,22 @@ import { Card, CardContent } from '@/components/ui/card'
 import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/utils'
 
-import type { BookFeedItem, FeedItem } from '../discovery.types'
+import type { FeedBook } from '../discovery.types'
 import {
-  describeLocation,
   getFirstName,
-  listingDotClassNames,
-  listingLabels,
+  shareTypeDotClassNames,
+  shareTypeLabels,
   surfaceClassNames,
 } from '../feed-item-format'
-import { BookshelfWithCat } from './shelf-scene'
 
 /** Os selos "Curti" e "Pular" leem a opacidade que o baralho define no card. */
 const likeStampStyle = { opacity: 'var(--like-opacity, 0)' } as CSSProperties
 const passStampStyle = { opacity: 'var(--pass-opacity, 0)' } as CSSProperties
 
 interface FeedCardProps {
-  item: FeedItem
+  item: FeedBook
+  /** Cidade do usuário da sessão, a mesma dos donos dos livros do feed. */
+  cityName: string
   photoIndex: number
   saved: boolean
   onToggleSaved: () => void
@@ -30,6 +30,7 @@ interface FeedCardProps {
 
 export function FeedCard({
   item,
+  cityName,
   photoIndex,
   saved,
   onToggleSaved,
@@ -44,18 +45,21 @@ export function FeedCard({
           surfaceClassNames[item.surface],
         )}
       >
-        {item.kind === 'book' ? (
-          <BookPhotos item={item} photoIndex={photoIndex} />
-        ) : (
-          <BookshelfWithCat />
-        )}
+        <BookPhotos item={item} photoIndex={photoIndex} />
 
-        <Badge className="absolute top-6 left-4 h-7 gap-1.5 bg-card px-3 text-sm font-semibold text-card-foreground">
-          <span
-            className={cn('size-2 rounded-full', listingDotClassNames[item.type])}
-          />
-          {listingLabels[item.type]}
-        </Badge>
+        <div className="absolute top-6 right-4 left-4 flex flex-wrap gap-1.5">
+          {item.shareTypes.map((type) => (
+            <Badge
+              className="h-7 gap-1.5 bg-card px-3 text-sm font-semibold text-card-foreground"
+              key={type}
+            >
+              <span
+                className={cn('size-2 rounded-full', shareTypeDotClassNames[type])}
+              />
+              {shareTypeLabels[type]}
+            </Badge>
+          ))}
+        </div>
 
         <span
           className="pointer-events-none absolute top-18 left-4.5 flex h-11 -rotate-8 items-center gap-2 rounded-xl bg-like px-4 text-lg font-bold tracking-wide text-like-foreground shadow-lg"
@@ -78,24 +82,21 @@ export function FeedCard({
       <CardContent className="flex flex-none flex-col px-5 pt-4 pb-4.5">
         <p className="flex items-center gap-1.5 text-sm font-medium text-brand-teal">
           <Sparkles className="size-3.5 flex-none" aria-hidden="true" />
-          {item.reason}
+          Na sua cidade
         </p>
         <h2 className="mt-2 text-2xl leading-tight font-semibold tracking-tight">
           {item.title}
         </h2>
-        <p className="mt-1 text-base text-muted-foreground">{item.subtitle}</p>
+        <p className="mt-1 text-base text-muted-foreground">{item.author}</p>
 
         <div className="flex items-center gap-2.5 pt-4">
-          <UserAvatar
-            name={item.kind === 'book' ? item.owner.name : item.title}
-            colorSeed={item.kind === 'book' ? item.owner.id : item.id}
-          />
+          <UserAvatar name={item.owner.name} colorSeed={item.owner.id} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-semibold">
-              {item.kind === 'book' ? item.owner.name : item.meetingLabel}
+              {item.owner.name}
             </span>
             <span className="truncate text-sm text-muted-foreground">
-              {describeLocation(item)}
+              {cityName} · {item.condition}
             </span>
           </span>
           <Button
@@ -124,7 +125,7 @@ function BookPhotos({
   item,
   photoIndex,
 }: {
-  item: BookFeedItem
+  item: FeedBook
   photoIndex: number
 }) {
   const current = Math.min(photoIndex, item.photos.length - 1)
