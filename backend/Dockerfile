@@ -54,7 +54,9 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --omit=optional && npm cache clean --force
+# Sem --omit=optional: o binario nativo do sharp (@img/sharp-linux-*) e uma
+# dependencia opcional, e a API nao sobe sem ele.
+RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
 
