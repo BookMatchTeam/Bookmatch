@@ -67,3 +67,13 @@ ainda não fazia.
   banco e o Garage por versões em memória.
 - O `ApiErrorResponses`, que documenta os erros no Swagger, saiu de `auth`
   para `src/shared/infra/http`, porque passou a ser usado pelos dois domínios.
+
+## Atualizações
+
+- **2026-12-14 — feed de livros da cidade.** A spec
+  `docs/specs/descoberta-por-cidade` criou o caso de uso `list-book-feed` e a
+  rota `GET /api/books/feed`. O adaptador Prisma de `books` lê `users.city_id`
+  e `users.name` direto da tabela `users`, sem importar código de `auth`, como
+  o `auth` faz com `cities` (ADR-009). A tabela `users` passa a ser o contrato
+  entre os dois domínios: uma mudança nessas colunas exige revisar também o
+  `PrismaListBookFeedGateway`. A decisão deste ADR não muda.
