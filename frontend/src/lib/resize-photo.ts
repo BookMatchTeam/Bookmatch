@@ -1,8 +1,6 @@
-/** Lado máximo da foto enviada à API (RN-25). */
-const MAX_SIDE = 2048
 const JPEG_QUALITY = 0.85
 
-/** A foto não pôde ser lida pelo navegador, por exemplo um HEIC (RN-26). */
+/** A foto não pôde ser lida pelo navegador, por exemplo um HEIC. */
 export class UnreadablePhotoError extends Error {
   constructor(options?: ErrorOptions) {
     super('Não foi possível ler esta foto. Tente outra.', options)
@@ -10,12 +8,20 @@ export class UnreadablePhotoError extends Error {
   }
 }
 
+export interface ResizePhotoOptions {
+  /** Lado máximo da foto reduzida, em px. A foto nunca é ampliada. */
+  maxSide: number
+}
+
 /**
- * Gira a foto conforme o EXIF, reduz para caber em 2048 × 2048 px sem
- * ampliar e converte para JPEG com qualidade 0,85 (RN-25). A redução deixa o
- * envio leve no celular. A API trata a foto de novo antes de gravar.
+ * Gira a foto conforme o EXIF, reduz para caber em `maxSide` × `maxSide` px
+ * sem ampliar e converte para JPEG com qualidade 0,85. A redução deixa o envio
+ * leve no celular. A API trata a foto de novo antes de gravar.
  */
-export async function resizePhoto(file: Blob): Promise<Blob> {
+export async function resizePhoto(
+  file: Blob,
+  { maxSide }: ResizePhotoOptions,
+): Promise<Blob> {
   let bitmap: ImageBitmap
 
   try {
@@ -25,7 +31,7 @@ export async function resizePhoto(file: Blob): Promise<Blob> {
   }
 
   try {
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
     const width = Math.round(bitmap.width * scale)
     const height = Math.round(bitmap.height * scale)
     const canvas = document.createElement('canvas')

@@ -1,9 +1,9 @@
 import { Check, Image, X } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 
+import { resizePhoto, UnreadablePhotoError } from '@/lib/resize-photo'
 import { cn } from '@/lib/utils'
 
-import { resizePhoto, UnreadablePhotoError } from '../../lib/resize-photo'
 import { photoSlots, type BookPhotos, type PhotoSlot } from '../add-book.types'
 
 const slotLabels: Record<PhotoSlot, string> = {
@@ -20,6 +20,9 @@ const slotHints: Record<PhotoSlot, string> = {
 }
 
 const doneHint = 'Pronto! Toque em Continuar'
+
+/** Lado máximo da foto enviada à API (RN-25). */
+const PHOTO_MAX_SIDE = 2048
 
 interface CameraStepProps {
   photos: BookPhotos
@@ -58,7 +61,7 @@ export function CameraStep({
     setReadError(null)
 
     try {
-      onPhoto(await resizePhoto(file))
+      onPhoto(await resizePhoto(file, { maxSide: PHOTO_MAX_SIDE }))
     } catch (error) {
       setReadError(
         error instanceof UnreadablePhotoError
