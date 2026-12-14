@@ -35,7 +35,7 @@ recarregar a página.
 | Mostrar livros de outras pessoas | Entra com a spec de descoberta. A rota de foto já aceita qualquer sessão (RN-17) |
 | Paginação da lista de livros | Uma estante pessoal tem poucos livros. Entra quando fizer falta |
 | Enviar as fotos antes de publicar | Exigiria pasta temporária e limpeza de fotos sem livro. O envio é único, no fim (RN-11) |
-| Visor de câmera dentro do app (`getUserMedia`) | A câmera nativa do aparelho resolve sem pedir permissão nem tratar flash e foco (RN-24) |
+| Flash, foco manual e troca de lente no visor | O visor usa a lente traseira com os ajustes automáticos do navegador (RN-24) |
 | Limite de requisições por usuário | A API ainda não tem limite de requisições. Entra com a spec que criar esse mecanismo |
 | Apagar do Garage as fotos de um livro removido | Entra com a remoção de livro |
 
@@ -146,11 +146,17 @@ recarregar a página.
 - **RN-23**: Cada foto tirada ou escolhida vai para o espaço da vez. Tocar num
   espaço preenchido o torna o espaço da vez, e a próxima foto o substitui.
   "Continuar" fica liberado quando Capa e Páginas estão preenchidas.
-- **RN-24**: O botão de tirar foto abre a câmera do aparelho
+- **RN-24**: Ao abrir a tela de fotos, o frontend pede a permissão da câmera
+  (`getUserMedia`, lente traseira) e mostra a imagem ao vivo no visor. O botão
+  de tirar foto captura o quadro do visor para o espaço da vez, com um clarão
+  rápido de confirmação, sem tela de "usar ou repetir": refazer é tocar no
+  espaço. Com a permissão negada, sem câmera ou sem suporte no navegador, o
+  visor explica o motivo (com "Tentar de novo" quando faz sentido) e o botão
+  de tirar foto abre a câmera nativa do aparelho
   (`<input type="file" accept="image/*" capture="environment">`). O botão da
-  galeria abre a galeria e aceita uma foto por vez. A área da câmera mostra a
-  foto do espaço da vez, ou um quadro vazio com a instrução, e o botão de
-  flash sai, porque a câmera do aparelho tem o seu.
+  galeria abre a galeria e aceita uma foto por vez. Com os três espaços
+  preenchidos, o visor mostra a última foto. A câmera é desligada ao sair da
+  tela. O botão de flash sai.
 - **RN-25**: Antes de guardar a foto, o frontend a reduz para caber em
   2048 × 2048 px, já girada conforme o EXIF, e a converte para JPEG com
   qualidade 0,85. A foto fica na memória como arquivo (`Blob`), e a miniatura
@@ -186,8 +192,8 @@ recarregar a página.
 ### Fluxo principal: adicionar um livro
 
 1. A pessoa toca em "Adicionar livro" na aba Ofereço.
-2. A tela de fotos pede a capa. A pessoa toca no botão de tirar foto, a câmera
-   do aparelho abre e ela fotografa a capa (RN-22, RN-24).
+2. A tela de fotos pede a permissão da câmera e mostra o visor ao vivo. A
+   pessoa enquadra a capa e toca no botão de tirar foto (RN-22, RN-24).
 3. O frontend reduz a foto e a coloca no espaço Capa (RN-25). A instrução
    passa para as páginas (RN-22).
 4. A pessoa fotografa as páginas e, se quiser, um detalhe, e toca em
@@ -204,6 +210,10 @@ recarregar a página.
    quantidade de livros da estante (RN-28).
 10. Em "Ver minha estante", a aba Ofereço mostra o livro novo no topo, com a
     capa carregada pela rota de foto (RN-14 a RN-17, RN-30).
+
+2a. A pessoa nega a câmera, ou o aparelho não tem câmera: o visor explica o
+motivo e o botão de tirar foto abre a câmera nativa do aparelho. A galeria
+continua disponível (RN-24).
 
 3a. O navegador não consegue ler a foto: ela não entra no espaço e a tela
 mostra "Não foi possível ler esta foto. Tente outra." (RN-26).

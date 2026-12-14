@@ -31,28 +31,52 @@ export async function resizePhoto(
   }
 
   try {
-    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
-    const width = Math.round(bitmap.width * scale)
-    const height = Math.round(bitmap.height * scale)
-    const canvas = document.createElement('canvas')
-
-    canvas.width = width
-    canvas.height = height
-
-    const context = canvas.getContext('2d')
-
-    if (!context) throw new UnreadablePhotoError()
-
-    context.drawImage(bitmap, 0, 0, width, height)
-
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new UnreadablePhotoError())),
-        'image/jpeg',
-        JPEG_QUALITY,
-      )
-    })
+    return await drawAsJpeg(bitmap, bitmap.width, bitmap.height, maxSide)
   } finally {
     bitmap.close()
   }
+}
+
+/**
+ * Captura o quadro atual do visor da câmera, com as mesmas regras da
+ * `resizePhoto`.
+ */
+export function captureVideoFrame(
+  video: HTMLVideoElement,
+  { maxSide }: ResizePhotoOptions,
+): Promise<Blob> {
+  if (!video.videoWidth || !video.videoHeight) {
+    return Promise.reject(new UnreadablePhotoError())
+  }
+
+  return drawAsJpeg(video, video.videoWidth, video.videoHeight, maxSide)
+}
+
+function drawAsJpeg(
+  source: CanvasImageSource,
+  sourceWidth: number,
+  sourceHeight: number,
+  maxSide: number,
+): Promise<Blob> {
+  const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight))
+  const width = Math.round(sourceWidth * scale)
+  const height = Math.round(sourceHeight * scale)
+  const canvas = document.createElement('canvas')
+
+  canvas.width = width
+  canvas.height = height
+
+  const context = canvas.getContext('2d')
+
+  if (!context) return Promise.reject(new UnreadablePhotoError())
+
+  context.drawImage(source, 0, 0, width, height)
+
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new UnreadablePhotoError())),
+      'image/jpeg',
+      JPEG_QUALITY,
+    )
+  })
 }

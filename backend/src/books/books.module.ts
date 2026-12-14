@@ -12,36 +12,43 @@ import type { PhotoProcessor } from './application/usecases/create-book/photo-pr
 import type { BookPhotoReader } from './application/usecases/get-book-photo/book-photo-reader.gateway.js';
 import type { GetBookPhotoGateway } from './application/usecases/get-book-photo/get-book-photo.gateway.js';
 import { GetBookPhotoUseCase } from './application/usecases/get-book-photo/get-book-photo.use-case.js';
+import type { ListBookFeedGateway } from './application/usecases/list-book-feed/list-book-feed.gateway.js';
+import { ListBookFeedUseCase } from './application/usecases/list-book-feed/list-book-feed.use-case.js';
 import type { ListMyBooksGateway } from './application/usecases/list-my-books/list-my-books.gateway.js';
 import { ListMyBooksUseCase } from './application/usecases/list-my-books/list-my-books.use-case.js';
 import {
   BOOK_PHOTO_STORAGE,
   CREATE_BOOK_GATEWAY,
   GET_BOOK_PHOTO_GATEWAY,
+  LIST_BOOK_FEED_GATEWAY,
   LIST_MY_BOOKS_GATEWAY,
   PHOTO_PROCESSOR,
 } from './infra/books.tokens.js';
 import { CreateBookController } from './infra/http/create-book.controller.js';
 import { GetBookPhotoController } from './infra/http/get-book-photo.controller.js';
+import { ListBookFeedController } from './infra/http/list-book-feed.controller.js';
 import { ListMyBooksController } from './infra/http/list-my-books.controller.js';
 import { SharpPhotoProcessor } from './infra/image/sharp-photo-processor.js';
 import { PrismaCreateBookGateway } from './infra/persistence/prisma/prisma-create-book.gateway.js';
 import { PrismaGetBookPhotoGateway } from './infra/persistence/prisma/prisma-get-book-photo.gateway.js';
+import { PrismaListBookFeedGateway } from './infra/persistence/prisma/prisma-list-book-feed.gateway.js';
 import { PrismaListMyBooksGateway } from './infra/persistence/prisma/prisma-list-my-books.gateway.js';
 import { GarageBookPhotoStorage } from './infra/storage/garage-book-photo-storage.js';
 
-/** Livros da estante (ADR-010). */
+/** Livros da estante e o feed da cidade (ADR-010). */
 @Module({
   imports: [AuthModule, StorageModule],
   controllers: [
     CreateBookController,
     ListMyBooksController,
+    ListBookFeedController,
     GetBookPhotoController,
   ],
   providers: [
     { provide: CREATE_BOOK_GATEWAY, useClass: PrismaCreateBookGateway },
     { provide: LIST_MY_BOOKS_GATEWAY, useClass: PrismaListMyBooksGateway },
     { provide: GET_BOOK_PHOTO_GATEWAY, useClass: PrismaGetBookPhotoGateway },
+    { provide: LIST_BOOK_FEED_GATEWAY, useClass: PrismaListBookFeedGateway },
     { provide: PHOTO_PROCESSOR, useClass: SharpPhotoProcessor },
     {
       provide: BOOK_PHOTO_STORAGE,
@@ -78,6 +85,12 @@ import { GarageBookPhotoStorage } from './infra/storage/garage-book-photo-storag
       useFactory: (gateway: ListMyBooksGateway) =>
         new ListMyBooksUseCase({ gateway }),
       inject: [LIST_MY_BOOKS_GATEWAY],
+    },
+    {
+      provide: ListBookFeedUseCase,
+      useFactory: (gateway: ListBookFeedGateway) =>
+        new ListBookFeedUseCase({ gateway }),
+      inject: [LIST_BOOK_FEED_GATEWAY],
     },
     {
       provide: GetBookPhotoUseCase,

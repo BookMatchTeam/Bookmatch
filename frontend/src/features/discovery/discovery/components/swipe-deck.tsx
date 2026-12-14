@@ -13,9 +13,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import type { BookFeedItem, FeedItem } from '../discovery.types'
+import type { FeedBook } from '../discovery.types'
 import { FeedCard } from './feed-card'
-import { FeedEmptyState } from './feed-empty-state'
+import { FeedCardSkeleton } from './feed-card-skeleton'
+import { FeedEmptyState, type FeedEndReason } from './feed-empty-state'
 import { MatchDialog } from './match-dialog'
 
 /** Distância horizontal, em px, que decide entre curtir/pular e voltar. */
@@ -27,6 +28,8 @@ const FLING_DURATION_MS = 300
 const DOUBLE_TAP_MS = 320
 const PHOTO_TAP_DELAY_MS = 300
 const UNDO_TIMEOUT_MS = 5000
+/** Quantos cards depois do atual disparam o pedido da próxima página. */
+const LOAD_MORE_REMAINING = 3
 const SWIPE_TRANSITION = `transform ${FLING_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`
 
 /**
@@ -95,22 +98,34 @@ function useTimers() {
 }
 
 interface SwipeDeckProps {
-  items: FeedItem[]
+  items: FeedBook[]
+  /** Cidade do usuário da sessão, mostrada nos cards e no fim do feed. */
+  cityName: string
   /** Toca a demonstração de curtir e pular ao montar. */
   playIntro: boolean
   onIntroEnd: () => void
-  /** Distância maior oferecida quando os cards acabam. */
-  widerDistanceKm?: number
-  onWidenDistance: () => void
-  onStartChat: (item: BookFeedItem) => void
+  /** Ainda há páginas para pedir. */
+  hasMore: boolean
+  loadingMore: boolean
+  /** O pedido da página seguinte falhou. */
+  loadMoreFailed: boolean
+  /** Chamado quando faltam poucos cards para o fim do que foi carregado. */
+  onNearEnd: () => void
+  /** Pede de novo a página que falhou. */
+  onRetryLoadMore: () => void
+  onStartChat: (item: FeedBook) => void
 }
 
 export function SwipeDeck({
   items,
+  cityName,
   playIntro,
   onIntroEnd,
-  widerDistanceKm,
-  onWidenDistance,
+  hasMore,
+  loadingMore,
+  loadMoreFailed,
+  onNearEnd,
+  onRetryLoadMore,
   onStartChat,
 }: SwipeDeckProps) {
   const [index, setIndex] = useState(0)
@@ -119,7 +134,7 @@ export function SwipeDeck({
   const [skipped, setSkipped] = useState<{ index: number; title: string } | null>(
     null,
   )
-  const [matchItem, setMatchItem] = useState<BookFeedItem | null>(null)
+  const [matchItem, setMatchItem] = useState<FeedBook | null>(null)
 
   const currentRef = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLDivElement>(null)
@@ -181,6 +196,11 @@ export function SwipeDeck({
 
     paint(0, 0)
   }, [index, paint])
+
+  // Pede a próxima página quando restam poucos cards depois do atual.
+  useEffect(() => {
+    if (items.length - index - 1 <= LOAD_MORE_REMAINING) onNearEnd()
+  }, [index, items.length, onNearEnd])
 
   const stopIntro = useCallback(() => {
     if (!introPlayingRef.current) return
@@ -244,7 +264,7 @@ export function SwipeDeck({
         } else {
           setSkipped(null)
 
-          if (item.kind === 'book' && item.mutualLike) setMatchItem(item)
+          if (item.mutualLike) setMatchItem(item)
         }
 
         setIndex(index + 1)
@@ -296,7 +316,7 @@ export function SwipeDeck({
 
     lastTapRef.current = now
 
-    if (!drag.onPhoto || current?.kind !== 'book') return
+    if (!drag.onPhoto || !current) return
 
     const photoCount = current.photos.length
 
@@ -405,7 +425,7 @@ export function SwipeDeck({
               tabIndex={0}
               role="group"
               aria-roledescription="card"
-              aria-label={`${item.title}, ${item.subtitle}. Seta para a direita curte, seta para a esquerda pula.`}
+              aria-label={`${item.title}, ${item.author}. Seta para a direita curte, seta para a esquerda pula.`}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -414,6 +434,7 @@ export function SwipeDeck({
             >
               <FeedCard
                 item={item}
+                cityName={cityName}
                 photoIndex={photoIndex}
                 saved={savedIds.has(item.id)}
                 onToggleSaved={() => toggleSaved(item.id)}
@@ -429,6 +450,7 @@ export function SwipeDeck({
             >
               <FeedCard
                 item={item}
+                cityName={cityName}
                 photoIndex={0}
                 saved={savedIds.has(item.id)}
                 onToggleSaved={() => toggleSaved(item.id)}
@@ -437,11 +459,15 @@ export function SwipeDeck({
           ),
         )}
 
-        {current ? null : (
+        {current ? null : hasMore && !loadMoreFailed ? (
+          <FeedCardSkeleton />
+        ) : (
           <FeedEmptyState
-            widerDistanceKm={widerDistanceKm}
-            onWidenDistance={onWidenDistance}
-            onRestart={items.length > 0 ? restart : undefined}
+            reason={endReason(items.length, loadMoreFailed)}
+            cityName={cityName}
+            onRestart={restart}
+            onRetry={onRetryLoadMore}
+            retrying={loadingMore}
           />
         )}
       </div>
@@ -496,4 +522,10 @@ export function SwipeDeck({
       />
     </div>
   )
+}
+
+function endReason(loadedCount: number, loadMoreFailed: boolean): FeedEndReason {
+  if (loadMoreFailed) return 'load-failed'
+
+  return loadedCount === 0 ? 'empty' : 'seen-all'
 }

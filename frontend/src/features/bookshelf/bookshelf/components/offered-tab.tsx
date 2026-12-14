@@ -6,7 +6,7 @@ import { paths } from '@/app/router/paths'
 import { cn } from '@/lib/utils'
 
 import type { OfferedBook } from '../../api/bookshelf.types'
-import { shareTypeDotClassNames, shareTypeLabels } from '../../lib/share-type'
+import { ShareTypesBadge } from '../../components/share-types-badge'
 import { describeOfferedBook, type OfferedSealTone } from '../bookshelf-format'
 
 const sealClassNames: Record<OfferedSealTone, string> = {
@@ -49,7 +49,6 @@ function AddBookCard() {
 
 function OfferedBookCard({ book }: { book: OfferedBook }) {
   const { seal, status, highlighted } = describeOfferedBook(book)
-  const [mainType] = book.shareTypes
   // Foto que não carrega (404): o card fica com o espaço da capa vazio.
   const [photoFailed, setPhotoFailed] = useState(false)
 
@@ -70,17 +69,10 @@ function OfferedBookCard({ book }: { book: OfferedBook }) {
             onError={() => setPhotoFailed(true)}
           />
         ) : null}
-        {mainType ? (
-          <span className="absolute top-2 left-2 flex h-6 items-center gap-1.5 rounded-full bg-card px-2.5 text-xs font-semibold text-card-foreground">
-            <span
-              className={cn(
-                'size-1.75 rounded-full',
-                shareTypeDotClassNames[mainType],
-              )}
-            />
-            {book.shareTypes.map((type) => shareTypeLabels[type]).join(' · ')}
-          </span>
-        ) : null}
+        <ShareTypesBadge
+          className="absolute top-2 left-2 h-6 px-2.5 text-xs"
+          types={book.shareTypes}
+        />
         {seal ? (
           <span
             className={cn(

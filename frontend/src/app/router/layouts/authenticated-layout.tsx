@@ -317,7 +317,6 @@ function AuthenticatedShell({
                     isActive && 'bg-secondary font-semibold text-foreground',
                   )
                 }
-                end
                 key={item.to}
                 to={item.to}
               >
@@ -436,7 +435,6 @@ function BottomNavigation() {
               isActive && 'font-semibold text-foreground',
             )
           }
-          end
           key={to}
           to={to}
         >
