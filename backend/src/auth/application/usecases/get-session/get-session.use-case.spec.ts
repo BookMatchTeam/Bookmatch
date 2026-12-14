@@ -23,6 +23,21 @@ describe('GetSessionUseCase', () => {
       name: 'Ana Souza',
       email: 'ana@exemplo.com',
       city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
+      profilePhotoId: null,
+    });
+  });
+
+  it('devolve o id da foto de perfil atual (foto-perfil CA-17)', async () => {
+    const { database, useCase } = setup();
+    database.insertUser({
+      id: 'user-1',
+      email: 'ana@exemplo.com',
+      status: 'ACTIVE',
+      profilePhotoId: 'photo-1',
+    });
+
+    await expect(useCase.execute({ userId: 'user-1' })).resolves.toMatchObject({
+      profilePhotoId: 'photo-1',
     });
   });
 

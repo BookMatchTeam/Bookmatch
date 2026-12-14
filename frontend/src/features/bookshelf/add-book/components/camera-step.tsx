@@ -1,13 +1,13 @@
 import { Camera, Check, Image, X } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 
-import { cn } from '@/lib/utils'
-
 import {
   captureVideoFrame,
   resizePhoto,
   UnreadablePhotoError,
-} from '../../lib/resize-photo'
+} from '@/lib/resize-photo'
+import { cn } from '@/lib/utils'
+
 import { photoSlots, type BookPhotos, type PhotoSlot } from '../add-book.types'
 import { useCameraStream, type CameraStatus } from '../use-camera-stream'
 
@@ -25,6 +25,9 @@ const slotHints: Record<PhotoSlot, string> = {
 }
 
 const doneHint = 'Pronto! Toque em Continuar'
+
+/** Lado máximo da foto enviada à API (RN-25). */
+const PHOTO_MAX_SIDE = 2048
 
 /** Aviso no visor quando a câmera não está ao vivo. */
 const cameraMessages: Partial<
@@ -96,7 +99,9 @@ export function CameraStep({
 
     event.target.value = ''
 
-    if (file) await keepPhoto(() => resizePhoto(file))
+    if (file) {
+      await keepPhoto(() => resizePhoto(file, { maxSide: PHOTO_MAX_SIDE }))
+    }
   }
 
   /**
@@ -113,7 +118,9 @@ export function CameraStep({
 
     setIsFlashing(true)
     window.setTimeout(() => setIsFlashing(false), FLASH_MS)
-    await keepPhoto(() => captureVideoFrame(video))
+    await keepPhoto(() =>
+      captureVideoFrame(video, { maxSide: PHOTO_MAX_SIDE }),
+    )
   }
 
   async function keepPhoto(read: () => Promise<Blob>) {

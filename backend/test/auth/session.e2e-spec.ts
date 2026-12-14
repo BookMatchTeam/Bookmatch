@@ -46,6 +46,7 @@ describe('autenticação por sessão (e2e)', () => {
       name: 'Ana Souza',
       email: 'ana@exemplo.com',
       city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
+      photoUrl: null,
     });
     expect(response.headers['cache-control']).toBe('no-store');
     expect(cookie(response)).toContain('HttpOnly');
@@ -142,6 +143,7 @@ describe('autenticação por sessão (e2e)', () => {
       name: 'Ana Souza',
       email: 'ana@exemplo.com',
       city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
+      photoUrl: null,
     });
 
     // A migration link_users_to_cities apaga todos os usuários (RN-21).
@@ -152,6 +154,23 @@ describe('autenticação por sessão (e2e)', () => {
     expect(after.json().code).toBe('UNAUTHENTICATED');
     expect(cookie(after)).toContain('Max-Age=0');
   });
+  it('traz o endereço da foto de perfil atual no login e na sessão (foto-perfil CA-17)', async () => {
+    const photoId = '0193a3b2-9d10-7c2e-8f11-3c7d2e9f5a21';
+    testApp.database.insertUser({
+      id: 'user-2',
+      email: 'bia@exemplo.com',
+      status: 'ACTIVE',
+      passwordHash: await hash('Senha@1234'),
+      profilePhotoId: photoId,
+    });
+    const photoUrl = `/api/users/user-2/profile-photo/${photoId}`;
+
+    const login = await signIn('bia@exemplo.com');
+
+    expect(login.json().photoUrl).toBe(photoUrl);
+    expect((await session(token(login))).json().photoUrl).toBe(photoUrl);
+  });
+
   it('recusa token expirado, algoritmo none e usuário inexistente', async () => {
     const secret = new TextEncoder().encode(testConfig.session.secret);
     const now = Math.floor(testApp.clock.now().getTime() / 1000);

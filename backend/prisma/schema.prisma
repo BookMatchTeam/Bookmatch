@@ -24,15 +24,16 @@ enum VerificationPurpose {
 }
 
 model User {
-  id            String     @id @db.Char(36)
-  name          String     @db.VarChar(100)
-  email         String     @unique @db.VarChar(254)
-  passwordHash  String?    @map("password_hash") @db.VarChar(255)
-  googleSubject String?    @unique @map("google_subject") @db.VarChar(255)
-  cityId        Int        @map("city_id") @db.UnsignedInt
-  status        UserStatus
-  createdAt     DateTime   @map("created_at") @db.DateTime(3)
-  updatedAt     DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+  id             String     @id @db.Char(36)
+  name           String     @db.VarChar(100)
+  email          String     @unique @db.VarChar(254)
+  passwordHash   String?    @map("password_hash") @db.VarChar(255)
+  googleSubject  String?    @unique @map("google_subject") @db.VarChar(255)
+  profilePhotoId String?    @map("profile_photo_id") @db.Char(36)
+  cityId         Int        @map("city_id") @db.UnsignedInt
+  status         UserStatus
+  createdAt      DateTime   @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
 
   city              City               @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]

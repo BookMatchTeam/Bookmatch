@@ -155,8 +155,13 @@ export const apiClient = {
       method: 'POST',
     })
   },
-  put<TResponse>(path: string, json?: unknown, options?: ApiMethodOptions) {
-    return apiRequest<TResponse>(path, { ...options, json, method: 'PUT' })
+  /** Envia `body` como JSON, ou como `multipart/form-data` se for `FormData`. */
+  put<TResponse>(path: string, body?: unknown, options?: ApiMethodOptions) {
+    return apiRequest<TResponse>(path, {
+      ...options,
+      ...(body instanceof FormData ? { form: body } : { json: body }),
+      method: 'PUT',
+    })
   },
   patch<TResponse>(path: string, json?: unknown, options?: ApiMethodOptions) {
     return apiRequest<TResponse>(path, { ...options, json, method: 'PATCH' })

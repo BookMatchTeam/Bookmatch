@@ -42,10 +42,10 @@ import {
   useGoogleSignUp,
   useSession,
   useSignOutMutation,
-  type SessionUser,
+  type CompletedSignUp,
 } from '@/features/auth'
 import { cn } from '@/lib/utils'
-import { isApiError } from '@/services/api'
+import { buildApiUrl, isApiError } from '@/services/api'
 
 interface NavigationItem {
   label: string
@@ -59,6 +59,8 @@ interface ShellUser {
   email: string
   /** Define a cor do avatar de iniciais. */
   avatarSeed: string
+  /** Endereço absoluto da foto de perfil, ou `null` sem foto. */
+  photoUrl: string | null
 }
 
 const navigationItems: NavigationItem[] = [
@@ -110,8 +112,8 @@ function SessionGate() {
   const session = useSession()
   // Sem sessão, procura um cadastro pelo Google ainda não concluído.
   const googleSignUp = useGoogleSignUp({ enabled: session.data === null })
-  const [welcomeUser, setWelcomeUser] = useState<SessionUser | null>(null)
-  const dismissWelcome = useCallback(() => setWelcomeUser(null), [])
+  const [welcome, setWelcome] = useState<CompletedSignUp | null>(null)
+  const dismissWelcome = useCallback(() => setWelcome(null), [])
 
   // Uma falha ao revalidar em segundo plano mantém a sessão já conhecida.
   if (session.data) {
@@ -121,10 +123,17 @@ function SessionGate() {
           name: session.data.name,
           email: session.data.email,
           avatarSeed: session.data.id,
+          photoUrl: session.data.photoUrl
+            ? buildApiUrl(session.data.photoUrl).toString()
+            : null,
         }}
         overlay={
-          welcomeUser ? (
-            <SignUpDoneToast user={welcomeUser} onDismiss={dismissWelcome} />
+          welcome ? (
+            <SignUpDoneToast
+              user={welcome.user}
+              photoFailed={welcome.photoFailed}
+              onDismiss={dismissWelcome}
+            />
           ) : null
         }
       />
@@ -155,12 +164,13 @@ function SessionGate() {
           name: googleSignUp.data.name,
           email: googleSignUp.data.email,
           avatarSeed: googleSignUp.data.email,
+          photoUrl: null,
         }}
         content={<ContentSkeleton />}
         overlay={
           <CompleteSignUpDialog
             signUp={googleSignUp.data}
-            onComplete={setWelcomeUser}
+            onComplete={setWelcome}
           />
         }
       />
@@ -375,6 +385,7 @@ function AccountMenu({
           className="size-11"
           name={user.name}
           colorSeed={user.avatarSeed}
+          photoUrl={user.photoUrl}
         />
       </DropdownMenuTrigger>
       {/* Sempre abre para baixo: virar para cima jogava o menu para fora da

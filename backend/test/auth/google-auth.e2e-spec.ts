@@ -352,6 +352,7 @@ describe('login Google (e2e)', () => {
         name: 'Ana Silva',
         email: 'ana@example.com',
         city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
+        photoUrl: null,
       });
       expect(cookieValue(response, 'bookmatch_session')).toBeDefined();
       expect(setCookies(response).join()).toMatch(

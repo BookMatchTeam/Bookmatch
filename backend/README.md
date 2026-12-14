@@ -88,6 +88,10 @@ bookmatch/
 
 As regras estão em `docs/specs/armazenamento-arquivos/spec.md`.
 
+Antes de gravar, as fotos passam pelo módulo `src/image` (`convertToWebp`,
+com o `sharp`): viram WebP, sem metadados e no tamanho que cada domínio
+define (ADR-011).
+
 ## Execução
 
 ```bash

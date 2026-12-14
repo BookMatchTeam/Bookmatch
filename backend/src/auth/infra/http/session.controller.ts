@@ -28,6 +28,7 @@ import { SessionGuard, type SessionRequest } from '../session/session.guard.js';
 import { ApiErrorResponses } from '../../../shared/infra/http/api-error-responses.js';
 import { SessionResponseDto } from './dto/session.response.dto.js';
 import { SignInRequestDto } from './dto/sign-in.request.dto.js';
+import { toSessionResponse } from './session-response.js';
 
 /** Login, consulta da sessão e logout (spec `docs/specs/login`). */
 @ApiTags('auth')
@@ -66,7 +67,7 @@ export class SessionController {
       'Set-Cookie',
       this.cookies.issue(await this.tokens.issue(account.id)),
     );
-    return account;
+    return toSessionResponse(account);
   }
 
   @Get('session')
@@ -96,7 +97,7 @@ export class SessionController {
         );
       }
 
-      return account;
+      return toSessionResponse(account);
     } catch (error) {
       if (error instanceof UnauthenticatedException) {
         // A sessão é de uma conta que não pode mais entrar (RN-14, RN-17).

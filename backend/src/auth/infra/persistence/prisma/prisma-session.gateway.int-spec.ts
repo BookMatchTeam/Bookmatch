@@ -85,4 +85,18 @@ describe('PrismaSessionGateway (integração)', () => {
     expectAna(await gateway.findUserById('user-1'));
     await expect(gateway.findUserById('ausente')).resolves.toBeNull();
   });
+
+  it('lê a foto de perfil atual, gravada pelo profiles (foto-perfil CA-17)', async () => {
+    await storeActiveAccount();
+    expect((await gateway.findUserById('user-1'))?.profilePhotoId).toBeNull();
+
+    await prisma.user.update({
+      where: { id: 'user-1' },
+      data: { profilePhotoId: '0193a3b2-9d10-7c2e-8f11-3c7d2e9f5a21' },
+    });
+
+    expect(
+      (await gateway.findUserByEmail('ana@exemplo.com'))?.profilePhotoId,
+    ).toBe('0193a3b2-9d10-7c2e-8f11-3c7d2e9f5a21');
+  });
 });

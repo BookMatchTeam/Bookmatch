@@ -43,6 +43,7 @@ export class SignInUseCase {
       name: user.name.value,
       email: user.email.value,
       city: { id: user.city.id, name: user.city.name, uf: user.city.uf },
+      profilePhotoId: user.profilePhotoId,
     };
   }
 }
