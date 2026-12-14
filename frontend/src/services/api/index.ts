@@ -1,4 +1,4 @@
-export { apiClient, apiRequest } from '@/services/api/api-client'
+export { apiClient, apiRequest, buildApiUrl } from '@/services/api/api-client'
 export type { ApiRequestOptions } from '@/services/api/api-client'
 export { ApiError, isApiError } from '@/services/api/api-error'
 export type {

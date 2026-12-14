@@ -1,18 +1,19 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { paths } from '@/app/router/paths'
 import { useZodForm } from '@/components/form'
 import { useSession } from '@/features/auth'
+import { isApiError } from '@/services/api'
 
-import { addBookDefaultValues } from './add-book.mock-data'
+import { addBookDefaultValues } from './add-book.defaults'
 import { usePublishBookMutation } from './add-book.queries'
 import { addBookSchema, type AddBookFormValues } from './add-book.schema'
-import type { BookPhoto } from './add-book.types'
 import { CameraStep } from './components/camera-step'
 import { DetailsStep } from './components/details-step'
 import { PublishCelebration } from './components/publish-celebration'
 import { ReviewStep } from './components/review-step'
+import { useBookPhotos } from './use-book-photos'
 
 type Step = 'photos' | 'details' | 'review' | 'done'
 
@@ -22,33 +23,42 @@ interface PublishedBook {
   offeredCount: number
 }
 
+const PUBLISH_FALLBACK_ERROR = 'Não foi possível publicar. Tente de novo.'
+
+/** A `message` da API, ou um texto genérico quando não houve resposta (RN-28). */
+function describePublishError(error: Error | null) {
+  if (!error) return undefined
+
+  return isApiError(error) && error.status !== undefined
+    ? error.message
+    : PUBLISH_FALLBACK_ERROR
+}
+
 export function AddBookPage() {
   const navigate = useNavigate()
   const session = useSession()
   const publishMutation = usePublishBookMutation()
   const form = useZodForm(addBookSchema, { defaultValues: addBookDefaultValues })
-  const nextPhotoId = useRef(0)
+  const bookPhotos = useBookPhotos()
   const [step, setStep] = useState<Step>('photos')
-  const [photos, setPhotos] = useState<BookPhoto[]>([])
   const [reviewed, setReviewed] = useState<AddBookFormValues | null>(null)
   const [published, setPublished] = useState<PublishedBook | null>(null)
   const user = session.data ?? { id: 'me', name: 'Você' }
-
-  function addPhotos(sources: string[]) {
-    setPhotos((current) => [
-      ...current,
-      ...sources.map((src) => ({ id: `photo-${nextPhotoId.current++}`, src })),
-    ])
-  }
+  const { photos } = bookPhotos
 
   function publish() {
     if (!reviewed) return
 
+    // Numa falha, a pessoa continua na revisão com tudo preenchido (RN-28).
     publishMutation.mutate(
-      { ...reviewed, photos: photos.map((photo) => photo.src) },
+      { ...reviewed, photos },
       {
         onSuccess: ({ book, offeredCount }) => {
-          setPublished({ title: book.title, photo: book.photo, offeredCount })
+          setPublished({
+            title: book.title,
+            photo: photos.cover?.url ?? '',
+            offeredCount,
+          })
           setStep('done')
         },
       },
@@ -58,7 +68,7 @@ export function AddBookPage() {
   function startOver() {
     form.reset(addBookDefaultValues)
     publishMutation.reset()
-    setPhotos([])
+    bookPhotos.reset()
     setReviewed(null)
     setPublished(null)
     setStep('photos')
@@ -69,7 +79,9 @@ export function AddBookPage() {
       {step === 'photos' ? (
         <CameraStep
           photos={photos}
-          onAddPhotos={addPhotos}
+          activeSlot={bookPhotos.activeSlot}
+          onPhoto={bookPhotos.put}
+          onSelectSlot={bookPhotos.select}
           onClose={() => navigate(paths.bookshelf)}
           onContinue={() => setStep('details')}
         />
@@ -94,7 +106,7 @@ export function AddBookPage() {
           photos={photos}
           user={user}
           isPublishing={publishMutation.isPending}
-          publishError={publishMutation.error?.message}
+          publishError={describePublishError(publishMutation.error)}
           onBack={() => setStep('details')}
           onEdit={() => setStep('details')}
           onPublish={publish}

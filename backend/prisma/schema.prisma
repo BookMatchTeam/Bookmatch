@@ -37,6 +37,7 @@ model User {
   city              City               @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
+  books             Book[]
 
   @@map("users")
 }
@@ -68,6 +69,75 @@ model VerificationCode {
 
   @@index([userId, purpose, createdAt])
   @@map("verification_codes")
+}
+
+enum BookCondition {
+  LIKE_NEW
+  GOOD
+  WORN
+  ANNOTATED
+}
+
+enum BookStatus {
+  AVAILABLE
+  PAUSED
+}
+
+enum ShareType {
+  LOAN
+  TRADE
+  DONATION
+}
+
+enum BookPhotoRole {
+  COVER
+  PAGES
+  DETAIL
+}
+
+model Book {
+  id        String        @id @db.Char(36)
+  ownerId   String        @map("owner_id") @db.Char(36)
+  title     String        @db.VarChar(200)
+  author    String        @db.VarChar(150)
+  condition BookCondition
+  loanDays  Int?          @map("loan_days") @db.UnsignedTinyInt
+  status    BookStatus
+  createdAt DateTime      @map("created_at") @db.DateTime(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+  deletedAt DateTime?     @map("deleted_at") @db.DateTime(3)
+
+  owner      User            @relation(fields: [ownerId], references: [id])
+  shareTypes BookShareType[]
+  photos     BookPhoto[]
+
+  @@index([ownerId, createdAt])
+  @@map("books")
+}
+
+model BookShareType {
+  bookId    String    @map("book_id") @db.Char(36)
+  shareType ShareType @map("share_type")
+
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@id([bookId, shareType])
+  @@map("book_share_types")
+}
+
+model BookPhoto {
+  id        String        @id @db.Char(36)
+  bookId    String        @map("book_id") @db.Char(36)
+  role      BookPhotoRole
+  width     Int           @db.UnsignedSmallInt
+  height    Int           @db.UnsignedSmallInt
+  sizeBytes Int           @map("size_bytes") @db.UnsignedInt
+  createdAt DateTime      @map("created_at") @db.DateTime(3)
+
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, role])
+  @@map("book_photos")
 }
 
 // Estados e municipios do IBGE, populados pela migration gerada por

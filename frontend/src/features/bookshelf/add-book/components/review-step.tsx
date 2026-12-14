@@ -6,14 +6,13 @@ import { cn } from '@/lib/utils'
 
 import { getFirstName } from '../../lib/person'
 import { shareTypeDotClassNames, shareTypeLabels } from '../../lib/share-type'
-import { mockAudienceLabel, mockDeliveryPlaces } from '../add-book.mock-data'
 import { bookConditionLabels, type AddBookFormValues } from '../add-book.schema'
-import type { BookPhoto } from '../add-book.types'
+import { photoSlots, type BookPhotos } from '../add-book.types'
 import { StepHeader } from './step-header'
 
 interface ReviewStepProps {
   values: AddBookFormValues
-  photos: BookPhoto[]
+  photos: BookPhotos
   user: { id: string; name: string }
   isPublishing: boolean
   publishError?: string
@@ -33,7 +32,7 @@ export function ReviewStep({
   onPublish,
 }: ReviewStepProps) {
   const [mainType] = values.shareTypes
-  const place = mockDeliveryPlaces.find((option) => option.id === values.placeId)
+  const taken = photoSlots.filter((slot) => photos[slot])
   const shareSummary = values.shareTypes
     .map((type) =>
       type === 'loan'
@@ -41,12 +40,7 @@ export function ReviewStep({
         : shareTypeLabels[type],
     )
     .join(' · ')
-  const location = [
-    place?.neighborhood,
-    bookConditionLabels[values.condition].toLocaleLowerCase('pt-BR'),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const condition = bookConditionLabels[values.condition]
 
   return (
     <section className="flex h-full flex-col" aria-label="Revisar o livro">
@@ -61,18 +55,18 @@ export function ReviewStep({
           <div className="relative h-57.5 bg-brand-mint">
             <img
               className="absolute inset-0 size-full object-cover"
-              src={photos[0]?.src}
+              src={photos.cover?.url}
               alt={`Sua foto de ${values.title}`}
             />
             <div className="absolute inset-x-0 top-0 h-20 bg-linear-to-b from-shelf-board/40 to-transparent" />
             <div className="absolute inset-x-3.5 top-2.5 flex gap-1" aria-hidden="true">
-              {photos.map((photo, index) => (
+              {taken.map((slot, index) => (
                 <span
                   className={cn(
                     'h-0.75 flex-1 rounded-full',
                     index === 0 ? 'bg-white' : 'bg-white/45',
                   )}
-                  key={photo.id}
+                  key={slot}
                 />
               ))}
             </div>
@@ -89,7 +83,7 @@ export function ReviewStep({
             ) : null}
             <span className="absolute bottom-2.5 left-2.5 flex h-6.5 items-center gap-1.5 rounded-full bg-shelf-board/80 px-2.5 text-xs font-medium text-white">
               <Camera className="size-3.5" aria-hidden="true" />
-              Foto de {getFirstName(user.name)} · 1/{photos.length}
+              Foto de {getFirstName(user.name)} · 1/{taken.length}
             </span>
           </div>
           <div className="flex flex-col px-4 pt-3.5 pb-4">
@@ -100,7 +94,7 @@ export function ReviewStep({
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-semibold">{user.name}</span>
                 <span className="truncate text-sm text-muted-foreground">
-                  {location}
+                  {condition}
                 </span>
               </span>
             </div>
@@ -122,17 +116,13 @@ export function ReviewStep({
               Editar
             </Button>
           </div>
-          <div className="flex flex-col gap-0.5 border-b border-muted py-3">
-            <dt className="text-sm text-muted-foreground">Quem vê</dt>
-            <dd className="text-base font-medium">{mockAudienceLabel}</dd>
-          </div>
         </dl>
       </div>
 
       <div className="flex-none border-t border-muted px-5 pt-3 pb-6">
         {publishError ? (
           <p className="mb-3 text-sm text-destructive" role="alert">
-            Não foi possível publicar. {publishError}
+            {publishError}
           </p>
         ) : null}
         <Button

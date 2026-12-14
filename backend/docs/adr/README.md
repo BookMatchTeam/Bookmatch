@@ -20,6 +20,7 @@ Os ADRs contam como se chegou a ela.
 | [007](007-login-google-pelo-backend.md) | Login Google com Authorization Code e PKCE no backend | Aceito |
 | [008](008-localidades-com-codigos-do-ibge.md) | Estados e cidades com os códigos do IBGE, populados por migration | Aceito |
 | [009](009-dominio-locations.md) | Domínio `locations` e a leitura de cidades pelo `auth` | Aceito |
+| [010](010-dominio-books.md) | Domínio `books` para os livros da estante | Proposto |
 
 ## Quando escrever um ADR
 

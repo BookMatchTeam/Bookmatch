@@ -34,7 +34,7 @@ import {
   GoogleSignUpRequestDto,
   GoogleSignUpStateResponseDto,
 } from './dto/google-sign-up.request.dto.js';
-import { ApiErrorResponses } from './api-error-responses.js';
+import { ApiErrorResponses } from '../../../shared/infra/http/api-error-responses.js';
 import { SessionResponseDto } from './dto/session.response.dto.js';
 
 @ApiTags('auth')

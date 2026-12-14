@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { VerifyEmailUseCase } from '../../application/usecases/verify-email/verify-email.use-case.js';
-import { ApiErrorResponses } from './api-error-responses.js';
+import { ApiErrorResponses } from '../../../shared/infra/http/api-error-responses.js';
 import { VerifyEmailRequestDto } from './dto/verify-email.request.dto.js';
 
 @ApiTags('auth')

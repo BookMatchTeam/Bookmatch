@@ -24,7 +24,7 @@ import { SignInUseCase } from '../../application/usecases/sign-in/sign-in.use-ca
 import { SESSION_COOKIE, SessionCookies } from '../session/session-cookies.js';
 import { SessionTokenService } from '../session/session-token.service.js';
 import { SessionGuard, type SessionRequest } from '../session/session.guard.js';
-import { ApiErrorResponses } from './api-error-responses.js';
+import { ApiErrorResponses } from '../../../shared/infra/http/api-error-responses.js';
 import { SessionResponseDto } from './dto/session.response.dto.js';
 import { SignInRequestDto } from './dto/sign-in.request.dto.js';
 

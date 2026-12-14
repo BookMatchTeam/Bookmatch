@@ -22,6 +22,7 @@ const STATUS_BY_KIND: Record<ApplicationExceptionKind, HttpStatus> = {
   invalid_input: HttpStatus.UNPROCESSABLE_ENTITY,
   business_rule: HttpStatus.UNPROCESSABLE_ENTITY,
   too_many_requests: HttpStatus.TOO_MANY_REQUESTS,
+  too_large: HttpStatus.PAYLOAD_TOO_LARGE,
 };
 
 type ErrorDescription = Pick<ApiErrorResponse, 'code' | 'message'>;

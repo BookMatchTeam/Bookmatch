@@ -1,8 +1,8 @@
 # Modelos de tabelas
 
 Tabelas do cadastro de usuário com verificação de e-mail por código de 6
-dígitos, e dos estados e cidades do IBGE. O schema fica em
-`backend/prisma/schema.prisma`.
+dígitos, dos estados e cidades do IBGE e dos livros da estante. O schema
+fica em `backend/prisma/schema.prisma`.
 
 ## Relações
 
@@ -12,6 +12,9 @@ erDiagram
   users ||--o{ verification_codes : "recebe"
   states ||--|{ cities : "tem"
   cities ||--o{ users : "é a cidade de"
+  users ||--o{ books : "oferece"
+  books ||--|{ book_share_types : "aceita"
+  books ||--|{ book_photos : "tem"
 
   users {
     string id PK
@@ -55,6 +58,34 @@ erDiagram
     datetime invalidated_at
     datetime created_at
   }
+
+  books {
+    string id PK
+    string owner_id FK
+    string title
+    string author
+    enum condition
+    int loan_days "opcional"
+    enum status
+    datetime created_at
+    datetime updated_at
+    datetime deleted_at "opcional"
+  }
+
+  book_share_types {
+    string book_id PK, FK
+    enum share_type PK
+  }
+
+  book_photos {
+    string id PK
+    string book_id FK
+    enum role
+    int width
+    int height
+    int size_bytes
+    datetime created_at
+  }
 ```
 
 - Um usuário tem **pelo menos um** aceite de termos: o cadastro cria o usuário
@@ -64,6 +95,9 @@ erDiagram
 - Uma conta tem senha, vínculo Google ou ambos. Pelo menos um é obrigatório.
 - Todo usuário tem uma cidade (`city_id`). O estado do usuário é o da cidade.
 - Um estado tem **um ou mais** municípios.
+- Um usuário tem **zero ou mais** livros. Um livro tem **de 1 a 3** formas de
+  compartilhamento e **de 2 a 3** fotos, no máximo uma por papel. Os mínimos
+  são garantidos pelo caso de uso, porque o banco não os expressa.
 
 ## Convenções
 
@@ -102,6 +136,7 @@ model User {
   city              City               @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
+  books             Book[]
 
   @@map("users")
 }
@@ -133,6 +168,75 @@ model VerificationCode {
 
   @@index([userId, purpose, createdAt])
   @@map("verification_codes")
+}
+
+enum BookCondition {
+  LIKE_NEW
+  GOOD
+  WORN
+  ANNOTATED
+}
+
+enum BookStatus {
+  AVAILABLE
+  PAUSED
+}
+
+enum ShareType {
+  LOAN
+  TRADE
+  DONATION
+}
+
+enum BookPhotoRole {
+  COVER
+  PAGES
+  DETAIL
+}
+
+model Book {
+  id        String        @id @db.Char(36)
+  ownerId   String        @map("owner_id") @db.Char(36)
+  title     String        @db.VarChar(200)
+  author    String        @db.VarChar(150)
+  condition BookCondition
+  loanDays  Int?          @map("loan_days") @db.UnsignedTinyInt
+  status    BookStatus
+  createdAt DateTime      @map("created_at") @db.DateTime(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+  deletedAt DateTime?     @map("deleted_at") @db.DateTime(3)
+
+  owner      User            @relation(fields: [ownerId], references: [id])
+  shareTypes BookShareType[]
+  photos     BookPhoto[]
+
+  @@index([ownerId, createdAt])
+  @@map("books")
+}
+
+model BookShareType {
+  bookId    String    @map("book_id") @db.Char(36)
+  shareType ShareType @map("share_type")
+
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@id([bookId, shareType])
+  @@map("book_share_types")
+}
+
+model BookPhoto {
+  id        String        @id @db.Char(36)
+  bookId    String        @map("book_id") @db.Char(36)
+  role      BookPhotoRole
+  width     Int           @db.UnsignedSmallInt
+  height    Int           @db.UnsignedSmallInt
+  sizeBytes Int           @map("size_bytes") @db.UnsignedInt
+  createdAt DateTime      @map("created_at") @db.DateTime(3)
+
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, role])
+  @@map("book_photos")
 }
 
 model State {
@@ -241,6 +345,64 @@ tabela na recuperação de senha.
   combinações; o HMAC impede testar todas sem a chave do servidor.
 - O índice `(user_id, purpose, created_at)` permite contar os envios recentes
   sem tabela de contadores.
+
+### `books`
+
+Livros oferecidos na estante de uma pessoa (spec `docs/specs/cadastro-livro`).
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | `CHAR(36)` | UUID v7 |
+| `owner_id` | `CHAR(36)` | FK para `users`: o usuário da sessão na criação |
+| `title` | `VARCHAR(200)` | Sem espaços nas pontas |
+| `author` | `VARCHAR(150)` | Sem espaços nas pontas |
+| `condition` | enum | `LIKE_NEW`, `GOOD`, `WORN` ou `ANNOTATED` |
+| `loan_days` | `TINYINT UNSIGNED NULL` | 15, 21 ou 30 com `LOAN`; nulo sem `LOAN` |
+| `status` | enum | `AVAILABLE` na criação, ou `PAUSED` |
+| `created_at` | `DATETIME(3)` | |
+| `updated_at` | `DATETIME(3)` | Atualizado pelo Prisma |
+| `deleted_at` | `DATETIME(3) NULL` | Remoção lógica: nulo enquanto o livro existe |
+
+- O índice `(owner_id, created_at)` atende a lista "meus livros", do mais
+  novo para o mais antigo.
+- A relação com `users` impede apagar um usuário que tem livros.
+- A remoção normal é lógica (`deleted_at`). Todas as leituras ignoram livros
+  removidos.
+- `BookStatus` nasce só com `AVAILABLE` e `PAUSED`. Os outros status entram
+  com as specs de match e empréstimo.
+
+### `book_share_types`
+
+Formas de compartilhamento aceitas por um livro: uma linha por forma.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `book_id` | `CHAR(36)` | FK para `books`. Apagada junto com o livro |
+| `share_type` | enum | `LOAN`, `TRADE` ou `DONATION` |
+
+- A chave primária `(book_id, share_type)` impede repetir uma forma.
+
+### `book_photos`
+
+Fotos de um livro. O arquivo fica no Garage, na chave
+`books/<book_id>/photos/<id>.webp`, montada pelo `storageKeys` e nunca
+guardada no banco.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | `CHAR(36)` | UUID v7. É o `photoId` da chave no Garage |
+| `book_id` | `CHAR(36)` | FK para `books`. Apagada junto com o livro |
+| `role` | enum | `COVER`, `PAGES` ou `DETAIL`: o campo em que a foto chegou |
+| `width`, `height` | `SMALLINT UNSIGNED` | Medidas do WebP gravado |
+| `size_bytes` | `INT UNSIGNED` | Tamanho do WebP gravado |
+| `created_at` | `DATETIME(3)` | |
+
+- `(book_id, role)` é único: no máximo uma foto por papel.
+- Não há `content_type`: toda foto é WebP.
+- `book_share_types` e `book_photos` são apagadas em cascata quando a linha
+  do livro é apagada. Isso só acontece num apagamento físico, porque a
+  remoção normal é lógica. Os arquivos no Garage não são apagados pelo banco:
+  quem apagar o livro precisa apagar a pasta `books/<book_id>/`.
 
 ## Estados
 

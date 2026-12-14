@@ -92,3 +92,7 @@ resposta pode expor detalhes internos como stack trace, SQL ou credenciais.
   decisão deste ADR não muda: é a extensão prevista no `ARCHITECTURE.md`
   ("uma nova categoria so e criada quando nenhuma existente descrever a
   falha").
+- **2026-12-14 — categoria `too_large` → `413`.** Criada pela spec
+  `docs/specs/cadastro-livro` para a foto de livro acima de 10 MB
+  (`PHOTO_TOO_LARGE`), porque nenhuma categoria existente descrevia "o
+  conteúdo enviado passa do tamanho aceito". A decisão deste ADR não muda.

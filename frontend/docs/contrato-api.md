@@ -51,6 +51,12 @@ O backend deve incluir `X-BookMatch-Client` em `Access-Control-Allow-Headers`. C
 
 Respostas com conteúdo devem usar JSON e o header `Content-Type: application/json`. Operações concluídas sem conteúdo podem retornar `204 No Content`.
 
+Requisições com corpo também usam JSON, com uma exceção: `POST /api/books`
+envia `multipart/form-data`, porque leva as fotos do livro. O cliente HTTP
+passa o `FormData` sem definir o `Content-Type`, que o navegador monta com o
+`boundary`. A rota de foto (`GET /api/books/:bookId/photos/:photoId`) responde
+o arquivo WebP, e não JSON.
+
 Toda resposta de erro da API tem o mesmo formato, definido no ADR-003 do
 backend (`backend/docs/adr/003-formato-unico-de-erro.md`):
 
@@ -70,6 +76,7 @@ backend (`backend/docs/adr/003-formato-unico-de-erro.md`):
   `422` `VALIDATION_ERROR`. JSON malformado responde `400` `BAD_REQUEST`.
 - `403` `CSRF_CHECK_FAILED`: falta o header `X-BookMatch-Client: web` ou o
   `Origin` não está na lista permitida (veja CORS e CSRF).
+- `413` `PHOTO_TOO_LARGE`: uma foto passou de 10 MB.
 - `429`: limite atingido. Tente de novo mais tarde; o `code` diz qual limite.
 - Erros inesperados respondem `500` `INTERNAL_ERROR`, sem detalhes.
 
@@ -229,6 +236,90 @@ Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.co
 
 `POST /api/auth/sign-out` responde `204` e apaga o cookie (`Max-Age=0`), mesmo sem sessão. Os dois endpoints `POST` exigem `X-BookMatch-Client: web` e passam pela checagem de `Origin`; falhas respondem `403` `CSRF_CHECK_FAILED`.
 
+### Livros (`books`)
+
+Spec `docs/specs/cadastro-livro`. As três rotas exigem o cookie de sessão e
+respondem `401` `UNAUTHENTICATED` sem ele.
+
+Formato de um livro, igual na criação e na lista:
+
+```json
+{
+  "id": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+  "title": "Macunaíma",
+  "author": "Mário de Andrade",
+  "condition": "GOOD",
+  "shareTypes": ["LOAN", "TRADE"],
+  "loanDays": 21,
+  "status": "AVAILABLE",
+  "photos": [
+    {
+      "id": "0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f",
+      "role": "COVER",
+      "width": 1200,
+      "height": 1600,
+      "url": "/api/books/0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90/photos/0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f"
+    }
+  ],
+  "createdAt": "2026-12-14T15:30:00.000Z"
+}
+```
+
+- `condition`: `LIKE_NEW`, `GOOD`, `WORN` ou `ANNOTATED`.
+- `shareTypes`: sempre na ordem `LOAN`, `TRADE`, `DONATION`. Sem `LOAN`,
+  `loanDays` vem `null`.
+- `status`: `AVAILABLE` ou `PAUSED`.
+- `photos`: na ordem `COVER`, `PAGES`, `DETAIL`. A `url` é relativa à raiz da
+  API: o frontend a usa no `<img>` prefixada com `VITE_API_URL`. Frontend e
+  API são o mesmo site (`galpao.tech`), e o navegador envia o cookie
+  `SameSite=Lax` na imagem.
+
+#### `POST /api/books`
+
+Exige `X-BookMatch-Client: web`. Corpo `multipart/form-data`:
+
+| Campo | Tipo | Obrigatório | Regra |
+|---|---|---|---|
+| `title` | texto | Sim | 1 a 200 caracteres, sem contar os espaços das pontas |
+| `author` | texto | Sim | 1 a 150 caracteres, sem contar os espaços das pontas |
+| `condition` | texto | Sim | `LIKE_NEW`, `GOOD`, `WORN` ou `ANNOTATED` |
+| `shareTypes` | texto, repetido uma vez por forma | Sim | `LOAN`, `TRADE` ou `DONATION`, de 1 a 3, sem repetir |
+| `loanDays` | texto com número | Só com `LOAN` | `15`, `21` ou `30`. Proibido sem `LOAN` |
+| `cover` | arquivo | Sim | JPEG, PNG ou WebP, até 10 MB e 40 megapixels |
+| `pages` | arquivo | Sim | Idem |
+| `detail` | arquivo | Não | Idem |
+
+No máximo 3 arquivos, um por campo, e 10 campos de texto de até 1 KB. A API
+gira a foto pelo EXIF, reduz para caber em 1600 × 1600 px, converte para WebP
+e remove todos os metadados. Responde `201` com o livro.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sem sessão válida |
+| 403 | `CSRF_CHECK_FAILED` | Sem `X-BookMatch-Client: web` ou `Origin` fora da lista |
+| 413 | `PHOTO_TOO_LARGE` | Um arquivo com mais de 10 MB |
+| 422 | `VALIDATION_ERROR` | Campo de texto ausente ou fora das regras, `loanDays` sem `LOAN`, falta `cover` ou `pages`, arquivo repetido ou em campo desconhecido, limites de campos |
+| 422 | `INVALID_PHOTO` | Arquivo que não é JPEG, PNG ou WebP, corrompido ou com mais de 40 megapixels |
+| 500 | `INTERNAL_ERROR` | Falha ao gravar. Nada fica gravado |
+
+#### `GET /api/me/books`
+
+Responde `200` com a lista de livros do usuário da sessão, do mais novo para
+o mais antigo, sem paginação, e `Cache-Control: no-store`. Sem livros,
+responde `[]`. Livros removidos não aparecem.
+
+#### `GET /api/books/:bookId/photos/:photoId`
+
+Responde `200` com o arquivo, `Content-Type: image/webp` e
+`Cache-Control: private, max-age=31536000, immutable`: o conteúdo de uma foto
+nunca muda, e trocar uma foto gera outro id. Qualquer usuário com sessão vê a
+foto de qualquer livro não removido.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sem sessão válida |
+| 404 | `BOOK_PHOTO_NOT_FOUND` | Id fora do formato UUID, foto inexistente, de outro livro, de livro removido ou sem arquivo |
+
 ## Tratamento no frontend
 
 - Timeout padrão de 15 segundos.
@@ -257,7 +348,7 @@ navegador) passa pela checagem de origem, mas ainda precisa do header.
 
 ### Cliente HTTP
 
-- [ ] Aceitar `FormData` no corpo da requisição, sem definir `content-type` manualmente, para permitir o envio de imagens de perfil e capas.
+- [x] Aceitar `FormData` no corpo da requisição, sem definir `content-type` manualmente, para permitir o envio de imagens de perfil e capas. Feito na spec `docs/specs/cadastro-livro`: `apiClient.post` envia um `FormData` como `multipart/form-data`.
 - [ ] Tratar como `invalid-response` uma resposta bem-sucedida que não seja JSON quando a chamada espera JSON, em vez de devolver o texto como se fosse o tipo esperado.
 - [ ] Classificar o status `413` como um tipo de erro próprio, com mensagem sobre tamanho de arquivo. Outros `4xx` sem tratamento específico, como `405` e `410`, continuam como `unknown`.
 

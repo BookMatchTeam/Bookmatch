@@ -1,33 +1,54 @@
-import { wait } from '../api/bookshelf.api'
-import { mockBookshelf } from '../api/bookshelf.mock-data'
-import type { OfferedBook } from '../api/bookshelf.types'
-import type { PublishBookRequest, PublishBookResponse } from './add-book.types'
+import { apiClient } from '@/services/api'
 
-const MOCK_LATENCY_MS = 600
+import type { ShareType } from '../api/bookshelf.types'
+import type {
+  ApiBookCondition,
+  ApiShareType,
+  BookResponse,
+} from '../api/books.types'
+import type { BookCondition } from './add-book.schema'
+import type { PublishBookRequest } from './add-book.types'
 
-/**
- * Publica o livro na estante do usuário.
- *
- * TODO: trocar pelo `apiClient` quando o backend expuser a rota. Por enquanto
- * guarda o livro nos dados de exemplo, que valem até recarregar a página.
- */
-export async function publishBook(
-  request: PublishBookRequest,
-): Promise<PublishBookResponse> {
-  await wait(MOCK_LATENCY_MS)
+/** O envio leva até 3 fotos: mais tempo que o padrão de 15 segundos. */
+const PUBLISH_TIMEOUT_MS = 60_000
 
-  const book: OfferedBook = {
-    id: `offer-${Date.now()}`,
-    title: request.title,
-    author: request.author,
-    photo: request.photos[0],
-    shareTypes: request.shareTypes,
-    status: 'available',
-    likes: 0,
-    matches: 0,
+const conditionsToApi: Record<BookCondition, ApiBookCondition> = {
+  'like-new': 'LIKE_NEW',
+  good: 'GOOD',
+  worn: 'WORN',
+  annotated: 'ANNOTATED',
+}
+
+const shareTypesToApi: Record<ShareType, ApiShareType> = {
+  loan: 'LOAN',
+  trade: 'TRADE',
+  donation: 'DONATION',
+}
+
+/** Publica o livro com as fotos, num único `multipart/form-data` (RN-27). */
+export function createBook(request: PublishBookRequest) {
+  const form = new FormData()
+
+  form.append('title', request.title)
+  form.append('author', request.author)
+  form.append('condition', conditionsToApi[request.condition])
+
+  for (const type of request.shareTypes) {
+    form.append('shareTypes', shareTypesToApi[type])
   }
 
-  mockBookshelf.offered.unshift(book)
+  // O prazo só vai quando o livro aceita empréstimo (RN-04).
+  if (request.shareTypes.includes('loan')) {
+    form.append('loanDays', String(request.loanDays))
+  }
 
-  return { book, offeredCount: mockBookshelf.offered.length }
+  const { cover, pages, detail } = request.photos
+
+  if (cover) form.append('cover', cover.blob, 'cover.jpg')
+  if (pages) form.append('pages', pages.blob, 'pages.jpg')
+  if (detail) form.append('detail', detail.blob, 'detail.jpg')
+
+  return apiClient.post<BookResponse>('api/books', form, {
+    timeoutMs: PUBLISH_TIMEOUT_MS,
+  })
 }
