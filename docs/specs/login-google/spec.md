@@ -33,7 +33,10 @@ vez, completa o cadastro antes de entrar.
 - **RN-01**: O login usa o fluxo Authorization Code do OAuth 2.0 com PKCE
   (`S256`), feito pelo backend. O frontend só navega para a rota de início;
   nenhum token do Google passa pelo navegador.
-- **RN-02**: Os escopos pedidos são só `openid`, `email` e `profile`.
+- **RN-02**: Os escopos pedidos são só `openid`, `email` e `profile`. O
+  início pede `prompt=select_account`: o Google sempre mostra a escolha de
+  conta, para que, depois de sair do BookMatch, a próxima entrada não use
+  sozinha a última conta Google.
 - **RN-03**: O início do fluxo gera um `state` e um `code_verifier`
   aleatórios, de 32 bytes cada, e os guarda no cookie temporário
   `bookmatch_google_oauth`, um JWT HS256 assinado com `SESSION_JWT_SECRET`.
@@ -221,7 +224,7 @@ Pública. Aberta por navegação do navegador, não por `fetch`.
 Resposta `302` para `https://accounts.google.com/o/oauth2/v2/auth`, com
 `client_id`, `redirect_uri` (`GOOGLE_REDIRECT_URI`), `response_type=code`,
 `scope=openid email profile`, `state`, `code_challenge` e
-`code_challenge_method=S256`, e o cookie da RN-03:
+`code_challenge_method=S256` e `prompt=select_account`, e o cookie da RN-03:
 
 ```http
 Set-Cookie: bookmatch_google_oauth=<jwt>; Max-Age=600; Path=/api/auth/google; HttpOnly; Secure; SameSite=Lax
@@ -372,7 +375,7 @@ com o JWKS do Google e assina os dois cookies temporários; a troca do `code`
 
 | ID | Dado | Quando | Então | Regra |
 |---|---|---|---|---|
-| CA-01 | — | Abre `GET /api/auth/google` | `302` para o Google com `client_id`, `redirect_uri`, `scope=openid email profile`, `state`, `code_challenge` e `code_challenge_method=S256`; cookie `bookmatch_google_oauth` com `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google` e `Max-Age=600` | RN-01 a RN-03 |
+| CA-01 | — | Abre `GET /api/auth/google` | `302` para o Google com `client_id`, `redirect_uri`, `scope=openid email profile`, `state`, `code_challenge`, `code_challenge_method=S256` e `prompt=select_account`; cookie `bookmatch_google_oauth` com `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google` e `Max-Age=600` | RN-01 a RN-03 |
 | CA-02 | — | Abre `GET /api/auth/google?from=/perfil` e conclui com uma conta vinculada | O callback redireciona para `<FRONTEND_URL>/perfil` | RN-20 |
 | CA-03 | — | Abre o início com `from=https://site.com` ou `from=//site.com` | O destino final é `/descobrir` | RN-20 |
 | CA-04 | Cookie `bookmatch_google_oauth` válido | O callback chega com outro `state` | `302` para `/entrar?google=falhou`, sem sessão; o cookie temporário é apagado | RN-03, RN-04 |
