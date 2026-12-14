@@ -128,7 +128,8 @@ export class GoogleAuthController {
         from: oauth.from,
       }),
     );
-    return '/completar-cadastro';
+    // O frontend mostra o pop-up obrigatório de cadastro no próprio destino.
+    return oauth.from;
   }
 
   /**
