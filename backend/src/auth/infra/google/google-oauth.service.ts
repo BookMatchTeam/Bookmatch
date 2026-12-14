@@ -74,6 +74,9 @@ export class GoogleOAuthService {
       state,
       code_challenge: challenge,
       code_challenge_method: 'S256',
+      // Sempre mostra a escolha de conta: depois de sair do BookMatch, a
+      // próxima entrada não reaproveita sozinha a última conta Google.
+      prompt: 'select_account',
     }).toString();
     return {
       location: url.toString(),

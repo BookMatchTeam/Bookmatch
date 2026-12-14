@@ -98,6 +98,8 @@ describe('login Google (e2e)', () => {
       expect(location.host).toBe('accounts.google.com');
       expect(location.searchParams.get('code_challenge_method')).toBe('S256');
       expect(location.searchParams.get('scope')).toBe('openid email profile');
+      // O Google sempre mostra a escolha de conta, mesmo com uma só logada.
+      expect(location.searchParams.get('prompt')).toBe('select_account');
       const oauthCookie = cookieLine(response, 'bookmatch_google_oauth');
       expect(oauthCookie).toContain('Max-Age=600');
       expect(oauthCookie).toContain('Path=/api/auth/google');
