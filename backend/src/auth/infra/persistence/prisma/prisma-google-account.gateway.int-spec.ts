@@ -3,11 +3,10 @@ import { PrismaService } from '../../../../prisma/prisma.service.js';
 import { resetDatabase } from '../../../../../test/support/test-database.js';
 import { TermsAcceptance } from '../../../application/entities/terms-acceptance.entity.js';
 import { User } from '../../../application/entities/user.entity.js';
-import { BrazilianState } from '../../../application/entities/vo/brazilian-state.vo.js';
-import { City } from '../../../application/entities/vo/city.vo.js';
 import { Email } from '../../../application/entities/vo/email.vo.js';
 import { PersonName } from '../../../application/entities/vo/person-name.vo.js';
 import { PrismaGoogleAccountGateway } from './prisma-google-account.gateway.js';
+import { SAO_PAULO } from '../../../testing/cities.js';
 
 describe('PrismaGoogleAccountGateway (integração)', () => {
   let prisma: PrismaService;
@@ -30,8 +29,7 @@ describe('PrismaGoogleAccountGateway (integração)', () => {
       id: 'user-1',
       name: PersonName.create('Ana Souza'),
       email: Email.create('ana@example.com'),
-      city: City.create('São Paulo'),
-      state: BrazilianState.create('SP'),
+      city: SAO_PAULO,
       googleSubject: 'sub-1',
       createdAt: now,
       acceptedTermsVersions: ['1'],
@@ -58,7 +56,6 @@ describe('PrismaGoogleAccountGateway (integração)', () => {
           name: user.name,
           email: Email.create('other@example.com'),
           city: user.city,
-          state: user.state,
           googleSubject: 'sub-1',
           createdAt: now,
           acceptedTermsVersions: ['1'],

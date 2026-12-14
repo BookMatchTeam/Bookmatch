@@ -45,8 +45,7 @@ describe('autenticação por sessão (e2e)', () => {
       id: 'user-1',
       name: 'Ana Souza',
       email: 'ana@exemplo.com',
-      city: 'São Paulo',
-      state: 'SP',
+      city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
     });
     expect(response.headers['cache-control']).toBe('no-store');
     expect(cookie(response)).toContain('HttpOnly');
@@ -118,6 +117,24 @@ describe('autenticação por sessão (e2e)', () => {
     });
     expect(out.statusCode).toBe(204);
     expect(cookie(out)).toContain('Max-Age=0');
+  });
+  it('traz a cidade na sessão e a encerra quando a conta é apagada (localidades CA-28, CA-30)', async () => {
+    const login = await signIn();
+    const before = await session(token(login));
+    expect(before.json()).toEqual({
+      id: 'user-1',
+      name: 'Ana Souza',
+      email: 'ana@exemplo.com',
+      city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
+    });
+
+    // A migration link_users_to_cities apaga todos os usuários (RN-21).
+    testApp.database.users.splice(0);
+    const after = await session(token(login));
+
+    expect(after.statusCode).toBe(401);
+    expect(after.json().code).toBe('UNAUTHENTICATED');
+    expect(cookie(after)).toContain('Max-Age=0');
   });
   it('recusa token expirado, algoritmo none e usuário inexistente', async () => {
     const secret = new TextEncoder().encode(testConfig.session.secret);

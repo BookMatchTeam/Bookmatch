@@ -8,6 +8,14 @@ import {
 } from 'react-hook-form'
 import { cn } from 'cn'
 
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -22,6 +30,12 @@ export type FormFieldOption = {
   value: string
   label: string
   disabled?: boolean
+}
+
+/** Item escolhido num campo com busca: o valor do campo no formulário. */
+export type FormFieldComboboxItem = {
+  value: string
+  label: string
 }
 
 type BaseFormFieldProps<
@@ -64,12 +78,30 @@ type SelectFieldProps = {
   autoComplete?: string
 }
 
+type ComboboxFieldProps = {
+  as: 'combobox'
+  /** Sugestões atuais. O filtro é feito por quem fornece os itens. */
+  items: readonly FormFieldComboboxItem[]
+  /** Texto digitado, controlado por quem busca as sugestões. */
+  inputValue: string
+  onInputValueChange: (value: string) => void
+  /** Mensagem exibida quando não há sugestões (vazio, carregando, erro). */
+  emptyMessage?: ReactNode
+  placeholder?: string
+  /** Classes do painel flutuante e de cada sugestão. */
+  contentClassName?: string
+  itemClassName?: string
+  id?: string
+  disabled?: boolean
+  autoComplete?: string
+}
+
 export type FormFieldProps<
   TFieldValues extends FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
   TTransformedValues = TFieldValues,
 > = BaseFormFieldProps<TFieldValues, TName, TTransformedValues> &
-  (InputFieldProps | SelectFieldProps)
+  (InputFieldProps | SelectFieldProps | ComboboxFieldProps)
 
 /**
  * Campo de formulário controlado pelo react-hook-form.
@@ -139,6 +171,8 @@ export function FormField<
 
             {fieldProps.as === 'select' ? (
               <SelectControl {...fieldProps} {...controlProps} />
+            ) : fieldProps.as === 'combobox' ? (
+              <ComboboxControl {...fieldProps} {...controlProps} />
             ) : (
               <InputControl {...fieldProps} {...controlProps} />
             )}
@@ -308,6 +342,84 @@ function SelectControl({
           ))}
         </SelectContent>
       </Select>
+    </div>
+  )
+}
+
+/**
+ * Campo com busca: só aceita um item escolhido da lista. O valor do campo é o
+ * item escolhido ou `null`; digitar não altera o valor.
+ */
+function ComboboxControl({
+  id,
+  value,
+  onChange,
+  onBlur,
+  controlRef,
+  fieldDisabled,
+  invalid,
+  describedBy,
+  className,
+  items,
+  inputValue,
+  onInputValueChange,
+  emptyMessage,
+  placeholder,
+  contentClassName,
+  itemClassName,
+  disabled,
+  autoComplete,
+}: ComboboxFieldProps & ControlProps) {
+  const portalContainerRef = useRef<HTMLDivElement>(null)
+  const isDisabled = fieldDisabled || disabled
+
+  return (
+    <div ref={portalContainerRef} className="contents">
+      <Combobox<FormFieldComboboxItem>
+        items={items}
+        filter={null}
+        value={(value as FormFieldComboboxItem | null | undefined) ?? null}
+        onValueChange={(nextValue) => onChange(nextValue ?? null)}
+        inputValue={inputValue}
+        onInputValueChange={(nextInputValue) =>
+          onInputValueChange(nextInputValue)
+        }
+        onOpenChange={(open) => {
+          if (!open) onBlur()
+        }}
+        itemToStringLabel={(item) => item.label}
+        isItemEqualToValue={(item, selected) => item.value === selected.value}
+        autoComplete={autoComplete}
+        disabled={isDisabled}
+      >
+        <ComboboxInput
+          id={id}
+          ref={controlRef}
+          placeholder={placeholder}
+          disabled={isDisabled}
+          showTrigger={false}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          className={className}
+        />
+        <ComboboxContent
+          portalContainer={portalContainerRef}
+          className={contentClassName}
+        >
+          <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
+          <ComboboxList>
+            {(item: FormFieldComboboxItem) => (
+              <ComboboxItem
+                key={item.value}
+                value={item}
+                className={itemClassName}
+              >
+                {item.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
     </div>
   )
 }

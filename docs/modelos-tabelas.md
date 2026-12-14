@@ -1,7 +1,8 @@
 # Modelos de tabelas
 
 Tabelas do cadastro de usuário com verificação de e-mail por código de 6
-dígitos. O schema fica em `backend/prisma/schema.prisma`.
+dígitos, e dos estados e cidades do IBGE. O schema fica em
+`backend/prisma/schema.prisma`.
 
 ## Relações
 
@@ -9,6 +10,8 @@ dígitos. O schema fica em `backend/prisma/schema.prisma`.
 erDiagram
   users ||--|{ terms_acceptances : "aceita"
   users ||--o{ verification_codes : "recebe"
+  states ||--|{ cities : "tem"
+  cities ||--o{ users : "é a cidade de"
 
   users {
     string id PK
@@ -16,8 +19,7 @@ erDiagram
     string email UK
     string password_hash "opcional"
     string google_subject UK "opcional"
-    string city
-    string state
+    int city_id FK
     enum status
     datetime created_at
     datetime updated_at
@@ -28,6 +30,18 @@ erDiagram
     string user_id FK
     string terms_version
     datetime accepted_at
+  }
+
+  states {
+    int id PK "código do IBGE"
+    string uf UK
+    string name
+  }
+
+  cities {
+    int id PK "código do IBGE"
+    string name
+    int state_id FK
   }
 
   verification_codes {
@@ -48,13 +62,16 @@ erDiagram
 - Um usuário tem **zero ou mais** códigos de verificação: cada envio ou
   reenvio gera um código novo.
 - Uma conta tem senha, vínculo Google ou ambos. Pelo menos um é obrigatório.
+- Todo usuário tem uma cidade (`city_id`). O estado do usuário é o da cidade.
+- Um estado tem **um ou mais** municípios.
 
 ## Convenções
 
 - Modelos e campos em inglês, como o restante do código.
 - Tabelas e colunas em snake_case, via `@@map` e `@map`.
 - IDs UUID v7 em `Char(36)`, gerados pela aplicação (`IdGenerator`), sem
-  `@default` no banco.
+  `@default` no banco. Exceção: `states` e `cities` usam os códigos do IBGE
+  (ADR-008).
 - Datas de criação e de eventos vêm da aplicação (`Clock`), sem
   `@default(now())`.
 
@@ -77,12 +94,12 @@ model User {
   email        String     @unique @db.VarChar(254)
   passwordHash String?    @map("password_hash") @db.VarChar(255)
   googleSubject String?   @unique @map("google_subject") @db.VarChar(255)
-  city         String     @db.VarChar(100)
-  state        String     @db.Char(2)
+  cityId       Int        @map("city_id") @db.UnsignedInt
   status       UserStatus
   createdAt    DateTime   @map("created_at") @db.DateTime(3)
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
 
+  city              City               @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
 
@@ -117,6 +134,27 @@ model VerificationCode {
   @@index([userId, purpose, createdAt])
   @@map("verification_codes")
 }
+
+model State {
+  id     Int    @id @db.UnsignedTinyInt
+  uf     String @unique @db.Char(2)
+  name   String @db.VarChar(50)
+  cities City[]
+
+  @@map("states")
+}
+
+model City {
+  id      Int    @id @db.UnsignedInt
+  name    String @db.VarChar(100)
+  stateId Int    @map("state_id") @db.UnsignedTinyInt
+
+  state State  @relation(fields: [stateId], references: [id])
+  users User[]
+
+  @@index([stateId, name])
+  @@map("cities")
+}
 ```
 
 ## Tabelas
@@ -130,11 +168,37 @@ model VerificationCode {
 | `email` | `VARCHAR(254)` | Único. Salvo em minúsculas e sem espaços |
 | `password_hash` | `VARCHAR(255) NULL` | Hash opcional; contas criadas pelo Google não têm senha |
 | `google_subject` | `VARCHAR(255) NULL` | Identificador único da conta Google; não muda com o e-mail |
-| `city` | `VARCHAR(100)` | |
-| `state` | `CHAR(2)` | Sigla da UF |
+| `city_id` | `INT UNSIGNED` | FK para `cities`. Cidade onde a pessoa mora |
 | `status` | enum | Ver [estados do usuário](#estados-do-usuário) |
 | `created_at` | `DATETIME(3)` | |
 | `updated_at` | `DATETIME(3)` | Atualizado pelo Prisma |
+
+### `states`
+
+Os 27 estados do IBGE. Populada pela migration gerada por
+`npm run locations:generate-migration` (ADR-008).
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | `TINYINT UNSIGNED` | Código do IBGE, com 2 dígitos |
+| `uf` | `CHAR(2)` | Sigla em maiúsculas, única |
+| `name` | `VARCHAR(50)` | Nome como o IBGE devolve |
+
+### `cities`
+
+Os municípios do IBGE, populados pela mesma migration de `states`.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | `INT UNSIGNED` | Código do IBGE, com 7 dígitos |
+| `name` | `VARCHAR(100)` | Nome como o IBGE devolve, com acentos e apóstrofos |
+| `state_id` | `TINYINT UNSIGNED` | FK para `states` |
+
+- A ordenação `utf8mb4_unicode_ci` faz a busca por nome ignorar maiúsculas e
+  acentos.
+- O índice `(state_id, name)` atende a busca de cidades de um estado.
+- As tabelas não têm datas: o histórico de mudanças fica nas migrations, que
+  nunca apagam estados nem municípios.
 
 ### `terms_acceptances`
 

@@ -6,11 +6,10 @@ import {
   SEND_LIMIT_WINDOW_MS,
   VerificationCode,
 } from '../../entities/verification-code.entity.js';
-import { BrazilianState } from '../../entities/vo/brazilian-state.vo.js';
-import { City } from '../../entities/vo/city.vo.js';
 import { Email } from '../../entities/vo/email.vo.js';
 import { Password } from '../../entities/vo/password.vo.js';
 import { PersonName } from '../../entities/vo/person-name.vo.js';
+import { InvalidCityException } from '../../exceptions/invalid-city.exception.js';
 import { TermsNotAcceptedException } from '../../exceptions/terms-not-accepted.exception.js';
 import type { VerificationCodeGenerator } from '../../gateways/verification-code-generator.gateway.js';
 import type { VerificationCodeHasher } from '../../gateways/verification-code-hasher.gateway.js';
@@ -43,20 +42,23 @@ export class CreateAccountUseCase {
     const name = PersonName.create(input.name);
     const email = Email.create(input.email);
     const password = Password.create(input.password);
-    const city = City.create(input.city);
-    const state = BrazilianState.create(input.state);
+    const { gateway, termsVersion } = this.deps;
+    const city = await gateway.findCityById(input.cityId);
+
+    if (city === null) {
+      throw new InvalidCityException();
+    }
 
     if (!input.acceptedTerms) {
       throw new TermsNotAcceptedException();
     }
 
-    const { gateway, termsVersion } = this.deps;
     const existing = await gateway.findUserByEmail(email);
     const passwordHash = await this.deps.passwordHasher.hash(password);
     const code = this.deps.codeGenerator.generate();
     const codeHash = this.deps.codeHasher.hash(code);
     const now = this.deps.clock.now();
-    const signUpData = { name, passwordHash, city, state, termsVersion };
+    const signUpData = { name, passwordHash, city, termsVersion };
 
     if (existing === null) {
       const user = User.createAccount({

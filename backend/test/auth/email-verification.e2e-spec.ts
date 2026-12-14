@@ -18,8 +18,7 @@ describe('POST /api/auth/email-verification (e2e)', () => {
         name: 'Ana Souza',
         email: 'ana@exemplo.com',
         password: 'Senha@1234',
-        city: 'São Paulo',
-        state: 'SP',
+        cityId: 3550308,
         acceptedTerms: true,
       },
     });

@@ -2,8 +2,8 @@ export interface SignUpRequest {
   name: string
   email: string
   password: string
-  city: string
-  state: string
+  /** Código do IBGE da cidade escolhida na lista. */
+  cityId: number
   acceptedTerms: true
 }
 

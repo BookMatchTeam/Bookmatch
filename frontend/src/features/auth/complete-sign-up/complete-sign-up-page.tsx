@@ -7,14 +7,11 @@ import {
   authFieldClassName,
   authFieldErrorClassName,
   authFieldLabelClassName,
-  authStateContentClassName,
-  authStateFieldClassName,
-  authStateItemClassName,
   authTermsLinkClassName,
 } from '@/features/auth/components/auth-form-styles'
 import { AuthPageShell } from '@/features/auth/components/auth-page-shell'
+import { LocationFields } from '@/features/auth/components/location-fields'
 import { startGoogleSignIn } from '@/features/auth/api/google-sign-in'
-import { brazilianStates } from '@/shared/constants/brazilian-states'
 import { isApiError } from '@/services/api'
 import {
   useCompleteGoogleSignUp,
@@ -26,14 +23,9 @@ import {
   type CompleteSignUpInput,
 } from './complete-sign-up.schema'
 
-const stateOptions = brazilianStates.map(({ uf }) => ({
-  value: uf,
-  label: uf,
-}))
 const errorFields = {
   INVALID_NAME: 'name',
   INVALID_CITY: 'city',
-  INVALID_STATE: 'state',
   TERMS_NOT_ACCEPTED: 'acceptedTerms',
 } as const satisfies Record<string, keyof CompleteSignUpInput>
 
@@ -58,7 +50,7 @@ export function CompleteSignUpPage() {
   const [flowError, setFlowError] = useState<string | null>(null)
   const initialized = useRef(false)
   const form = useZodForm(completeSignUpSchema, {
-    defaultValues: { name: '', city: '', state: '', acceptedTerms: false },
+    defaultValues: { name: '', state: '', city: null, acceptedTerms: false },
   })
 
   useEffect(() => {
@@ -157,32 +149,11 @@ export function CompleteSignUpPage() {
                 fieldClassName={authFieldClassName}
                 errorClassName={authFieldErrorClassName}
               />
-              <FormField
+              <LocationFields
                 control={form.control}
-                name="city"
-                id="google-city"
-                label="Cidade"
-                autoComplete="address-level2"
-                maxLength={100}
+                setValue={form.setValue}
+                idPrefix="google"
                 disabled={pending}
-                labelClassName={authFieldLabelClassName}
-                fieldClassName={authFieldClassName}
-                errorClassName={authFieldErrorClassName}
-              />
-              <FormField
-                control={form.control}
-                name="state"
-                as="select"
-                id="google-state"
-                label="Estado"
-                placeholder="UF"
-                options={stateOptions}
-                disabled={pending}
-                labelClassName={authFieldLabelClassName}
-                fieldClassName={authStateFieldClassName}
-                contentClassName={authStateContentClassName}
-                itemClassName={authStateItemClassName}
-                errorClassName={authFieldErrorClassName}
               />
               <FormField
                 control={form.control}

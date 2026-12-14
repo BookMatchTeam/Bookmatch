@@ -42,8 +42,7 @@ export class SignInUseCase {
       id: user.id,
       name: user.name.value,
       email: user.email.value,
-      city: user.city.value,
-      state: user.state.value,
+      city: { id: user.city.id, name: user.city.name, uf: user.city.uf },
     };
   }
 }

@@ -26,7 +26,6 @@ export class CreateAccountController {
       'INVALID_EMAIL',
       'INVALID_PASSWORD',
       'INVALID_CITY',
-      'INVALID_STATE',
       'TERMS_NOT_ACCEPTED',
     ],
     [HttpStatus.CONFLICT]: ['EMAIL_ALREADY_REGISTERED'],
