@@ -1,0 +1,80 @@
+/* Estados do gato leitor (reading-cat.tsx). As origens das transformações
+   estão nas coordenadas do viewBox do desenho. */
+.reading-cat .cat-eyes-open,
+.reading-cat .cat-eyes-happy,
+.reading-cat .cat-sparks {
+  transition: opacity 0.12s;
+}
+
+.reading-cat .cat-eyes-happy,
+.reading-cat .cat-sparks {
+  opacity: 0;
+}
+
+.reading-cat.is-happy .cat-eyes-open {
+  opacity: 0;
+}
+
+.reading-cat.is-happy .cat-eyes-happy {
+  opacity: 1;
+}
+
+.reading-cat .cat-sparks {
+  transform-box: view-box;
+  transform-origin: 560px 760px;
+  transform: scale(0.6);
+  transition:
+    opacity 0.2s,
+    transform 0.3s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.reading-cat.is-spark .cat-sparks {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.reading-cat .cat-book {
+  transform-box: view-box;
+  transform-origin: 557px 900px;
+  transform: translateY(80px) rotate(-5deg);
+  transition: transform 0.45s cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+.reading-cat .cat-cover {
+  transform-box: view-box;
+  transform-origin: 557px 870px;
+  transform: scaleX(-1);
+  transition: transform 0.5s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.reading-cat.is-open .cat-book,
+.reading-cat.is-open .cat-cover {
+  transform: none;
+}
+
+.reading-cat .cat-eyes-open rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.07s;
+}
+
+.reading-cat.is-blink .cat-eyes-open rect {
+  transform: scaleY(0.1);
+}
+
+/* Clarão no momento em que o livro pousa na estante. */
+.celebration-flash {
+  background: radial-gradient(
+    circle at 45% 62%,
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0) 60%
+  );
+}
+
+.dark .celebration-flash {
+  background: radial-gradient(
+    circle at 45% 62%,
+    rgb(255 255 255 / 0.35),
+    rgb(255 255 255 / 0) 60%
+  );
+}

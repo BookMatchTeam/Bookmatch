@@ -91,6 +91,9 @@ body {
   --color-like: var(--like);
   --color-like-foreground: var(--like-foreground);
   --color-notification: var(--notification);
+  --color-notification-foreground: var(--notification-foreground);
+  --color-attention: var(--attention);
+  --color-camera: var(--camera);
   --color-listing-loan: var(--listing-loan);
   --color-listing-donation: var(--listing-donation);
   --color-listing-trade: var(--listing-trade);
@@ -153,6 +156,11 @@ body {
   --like: #1a7d44;
   --like-foreground: #ffffff;
   --notification: #e6867a;
+  --notification-foreground: #081c34;
+  /* Prazo que pede atenção, como a data de devolução de um empréstimo. */
+  --attention: #8a4b12;
+  /* Fundo da câmera ao fotografar um livro, igual nos dois temas. */
+  --camera: #0b1622;
   /* Tipo de anúncio: o ponto colorido do selo no card. */
   --listing-loan: #087e93;
   --listing-donation: #f2994a;
@@ -216,6 +224,9 @@ body {
   --like: #2f9e5b;
   --like-foreground: #ffffff;
   --notification: #e6867a;
+  --notification-foreground: #081c34;
+  --attention: #f2b36b;
+  --camera: #0b1622;
   --listing-loan: #69cfdf;
   --listing-donation: #f2994a;
   --listing-trade: #e6867a;

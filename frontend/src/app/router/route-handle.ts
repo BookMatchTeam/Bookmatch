@@ -7,6 +7,11 @@ export interface AuthenticatedRouteHandle {
   headerActions?: ComponentType
   /** A página ocupa a altura toda, sem o espaçamento padrão. */
   fullHeight?: boolean
+  /**
+   * A página ocupa a tela toda, sem cabeçalho nem navegação. Usado em fluxos
+   * que têm a própria saída, como o cadastro de um livro.
+   */
+  immersive?: boolean
 }
 
 export function findRouteHandle(matches: UIMatch[]) {

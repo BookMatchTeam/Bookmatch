@@ -195,8 +195,9 @@ pelo backend em cookie HttpOnly.
   rotas que exigem sessao usam o `AuthenticatedLayout`;
 - uma rota autenticada passa dados ao layout pelo `handle`
   (`AuthenticatedRouteHandle`, em `app/router/route-handle.ts`): botoes da
-  pagina no cabecalho (`headerActions`) e pagina de altura total
-  (`fullHeight`).
+  pagina no cabecalho (`headerActions`), pagina de altura total
+  (`fullHeight`) e pagina de tela cheia, sem cabecalho nem navegacao
+  (`immersive`), para fluxos com saida propria como o cadastro de livro.
 
 ## Estilo
 

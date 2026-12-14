@@ -1,6 +1,7 @@
 import {
   Compass,
   Heart,
+  Library,
   LogOut,
   MessageCircle,
   UserRound,
@@ -50,6 +51,7 @@ interface NavigationItem {
 
 const navigationItems: NavigationItem[] = [
   { label: 'Descobrir', to: paths.discovery, icon: Compass },
+  { label: 'Estante', to: paths.bookshelf, icon: Library },
   { label: 'Matches', to: paths.matches, icon: Heart },
   { label: 'Mensagens', to: paths.messages, icon: MessageCircle },
   { label: 'Perfil', to: paths.profile, icon: UserRound },
@@ -162,9 +164,19 @@ function ShellSkeleton() {
 
 function AuthenticatedShell({ user }: { user: SessionUser }) {
   const signOutMutation = useSignOutMutation()
-  const { headerActions: HeaderActions, fullHeight } = findRouteHandle(
-    useMatches(),
-  )
+  const {
+    headerActions: HeaderActions,
+    fullHeight,
+    immersive,
+  } = findRouteHandle(useMatches())
+
+  if (immersive) {
+    return (
+      <main className="flex h-dvh flex-col">
+        <Outlet />
+      </main>
+    )
+  }
 
   return (
     <div className="flex h-dvh flex-col">
@@ -288,7 +300,7 @@ function AccountMenu({
 function BottomNavigation() {
   return (
     <nav
-      className="grid flex-none grid-cols-4 border-t bg-background px-1 pt-2 pb-2.5 md:hidden"
+      className="grid flex-none grid-cols-5 border-t bg-background px-1 pt-2 pb-2.5 md:hidden"
       aria-label="Navegação principal"
     >
       {navigationItems.map(({ label, to, icon: Icon }) => (

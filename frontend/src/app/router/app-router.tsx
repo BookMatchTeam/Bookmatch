@@ -83,6 +83,28 @@ export const appRouter = createBrowserRouter([
         },
       },
       {
+        path: paths.bookshelf,
+        lazy: async () => {
+          const { BookshelfPage } = await import(
+            '@/features/bookshelf/bookshelf/bookshelf-page'
+          )
+          const handle: AuthenticatedRouteHandle = { fullHeight: true }
+
+          return { Component: BookshelfPage, handle }
+        },
+      },
+      {
+        path: paths.addBook,
+        lazy: async () => {
+          const { AddBookPage } = await import(
+            '@/features/bookshelf/add-book/add-book-page'
+          )
+          const handle: AuthenticatedRouteHandle = { immersive: true }
+
+          return { Component: AddBookPage, handle }
+        },
+      },
+      {
         path: paths.matches,
         lazy: async () => {
           const { MatchesPage } = await import(
