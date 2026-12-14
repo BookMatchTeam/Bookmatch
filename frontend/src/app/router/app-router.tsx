@@ -33,16 +33,6 @@ export const appRouter = createBrowserRouter([
         },
       },
       {
-        path: paths.completeSignUp,
-        lazy: async () => {
-          const { CompleteSignUpPage } = await import(
-            '@/features/auth/complete-sign-up/complete-sign-up-page'
-          )
-
-          return { Component: CompleteSignUpPage }
-        },
-      },
-      {
         path: paths.emailVerification,
         lazy: async () => {
           const { EmailVerificationPage } = await import(

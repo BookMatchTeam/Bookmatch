@@ -9,3 +9,7 @@ export type { SessionUser } from './api/session.types'
 export { AuthThemeToggle } from './components/auth-theme-toggle'
 export { AuthThemeProvider } from './hooks/auth-theme-provider'
 export { useAuthTheme } from './hooks/use-auth-theme'
+// Cadastro pelo Google, concluído num pop-up obrigatório da área logada.
+export { CompleteSignUpDialog } from './complete-sign-up/complete-sign-up-dialog'
+export { SignUpDoneToast } from './complete-sign-up/components/sign-up-done-toast'
+export { useGoogleSignUp } from './complete-sign-up/complete-sign-up.queries'
