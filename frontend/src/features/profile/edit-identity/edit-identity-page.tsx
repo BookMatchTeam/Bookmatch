@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
+
 import { paths } from '@/app/router/paths'
 import { FormField, useZodForm } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { useSession, useChangeName, type SessionUser } from '@/features/auth'
 import { buildApiUrl, isApiError } from '@/services/api'
+
 import { useUploadProfilePhoto } from '../api/profile.queries'
 import { ProfilePhotoPicker } from '../components/profile-photo-picker'
 import { usePhotoPreview } from '../components/use-photo-preview'
 import { ScreenHeader } from '../components/screen-header'
 import { editIdentitySchema } from './edit-identity.schema'
+
 export function EditIdentityPage() {
   const user = useSession().data
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-8">
       <ScreenHeader title="Foto e nome" fallbackTo={paths.settings} />
@@ -20,6 +24,7 @@ export function EditIdentityPage() {
     </div>
   )
 }
+
 function IdentityForm({ user }: { user: SessionUser }) {
   const navigate = useNavigate()
   const photo = usePhotoPreview()
@@ -55,6 +60,7 @@ function IdentityForm({ user }: { user: SessionUser }) {
       )
     }
   })
+
   return (
     <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
       <div className="flex flex-col items-center gap-3">

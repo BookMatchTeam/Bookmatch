@@ -5,17 +5,17 @@ import type { MyProfile } from '../../api/profile.types'
 
 interface AboutTabProps {
   profile: MyProfile
-  onEditGenres: () => void
+  onEditAbout: () => void
 }
 
-/** Aba Sobre: bio, gêneros favoritos e a lista Quero ler. */
-export function AboutTab({ profile, onEditGenres }: AboutTabProps) {
+/** Aba Sobre: bio, gêneros e a lista Quero ler. */
+export function AboutTab({ profile, onEditAbout }: AboutTabProps) {
   return (
     <div className="flex flex-col gap-7 pt-2">
       <Section
         title="Sobre mim"
         action={
-          <SectionAction onClick={onEditGenres}>
+          <SectionAction onClick={onEditAbout}>
             {profile.bio ? 'Editar' : 'Adicionar'}
           </SectionAction>
         }
@@ -28,7 +28,7 @@ export function AboutTab({ profile, onEditGenres }: AboutTabProps) {
       <Section
         title="Gêneros que eu curto"
         action={
-          <SectionAction onClick={onEditGenres}>
+          <SectionAction onClick={onEditAbout}>
             {profile.genres.length ? 'Editar' : 'Escolher'}
           </SectionAction>
         }
@@ -37,17 +37,18 @@ export function AboutTab({ profile, onEditGenres }: AboutTabProps) {
           <p className="text-base text-muted-foreground">
             Você ainda não escolheu nenhum gênero.
           </p>
-        ) : null}
-        <ul className="flex flex-wrap gap-2">
-          {profile.genres.map((genre) => (
-            <li
-              className="flex h-9 items-center rounded-full border border-brand-teal bg-brand-mint px-3.5 text-sm font-medium"
-              key={genre.id}
-            >
-              {genre.name}
-            </li>
-          ))}
-        </ul>
+        ) : (
+          <ul className="flex flex-wrap gap-2">
+            {profile.genres.map((genre) => (
+              <li
+                className="flex h-9 items-center rounded-full border border-brand-teal bg-brand-mint px-3.5 text-sm font-medium"
+                key={genre.id}
+              >
+                {genre.name}
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
 
       <Section

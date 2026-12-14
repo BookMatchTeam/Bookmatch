@@ -105,7 +105,7 @@ export function ProfilePage() {
               <TabsContent value="about">
                 <AboutTab
                   profile={profile}
-                  onEditGenres={() => navigate(paths.editAbout)}
+                  onEditAbout={() => navigate(paths.editAbout)}
                 />
               </TabsContent>
               <TabsContent value="reviews">

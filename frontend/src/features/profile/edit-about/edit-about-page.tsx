@@ -1,14 +1,18 @@
 import { useNavigate } from 'react-router'
+
 import { paths } from '@/app/router/paths'
 import { useZodForm } from '@/components/form'
 import { Button } from '@/components/ui/button'
+
 import { useMyProfile, useUpdateProfile } from '../api/profile.queries'
 import type { MyProfile } from '../api/profile.types'
 import { ScreenHeader } from '../components/screen-header'
 import { ProfileAboutFields } from '../components/profile-about-fields'
 import { profileAboutSchema } from '../components/profile-about.schema'
+
 export function EditAboutPage() {
   const profile = useMyProfile()
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-8">
       <ScreenHeader title="Sobre mim e gêneros" fallbackTo={paths.settings} />
@@ -30,6 +34,7 @@ export function EditAboutPage() {
     </div>
   )
 }
+
 function EditAboutForm({ profile }: { profile: MyProfile }) {
   const navigate = useNavigate()
   const update = useUpdateProfile()
@@ -55,6 +60,7 @@ function EditAboutForm({ profile }: { profile: MyProfile }) {
       })
     }
   })
+
   return (
     <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
       <ProfileAboutFields form={form} disabled={form.formState.isSubmitting} />

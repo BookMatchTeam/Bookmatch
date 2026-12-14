@@ -465,7 +465,8 @@ inexistente: `401` `UNAUTHENTICATED`.
 Exige `X-BookMatch-Client: web` e `Origin` permitido. Recebe
 `{ "bio": "Leio no metrô.", "genreIds": ["classicos", "poesia"] }`.
 Os dois campos são obrigatórios: `bio` aceita texto ou `null`, até 300
-caracteres após tirar espaços das pontas; vazio vira `null`. `genreIds`
+caracteres Unicode (pontos de código) após tirar espaços das pontas; vazio
+vira `null`. `genreIds`
 aceita de zero a cinco ids distintos. Substitui os dois campos na mesma
 transação; lista vazia remove as escolhas. Responde `200`,
 `Cache-Control: no-store`, com o mesmo corpo do GET.

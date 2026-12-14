@@ -1,11 +1,14 @@
 import { useWatch, type UseFormReturn } from 'react-hook-form'
+
 import { FormField } from '@/components/form'
 import { Button } from '@/components/ui/button'
+
 import { useGenres } from '../api/profile.queries'
 import type {
   ProfileAboutData,
   ProfileAboutInput,
 } from './profile-about.schema'
+
 export function ProfileAboutFields({
   form,
   disabled,
@@ -16,6 +19,7 @@ export function ProfileAboutFields({
   const genres = useGenres()
   const bio = useWatch({ control: form.control, name: 'bio' })
   const ids = useWatch({ control: form.control, name: 'genreIds' })
+
   return (
     <>
       <FormField
@@ -24,7 +28,7 @@ export function ProfileAboutFields({
         as="textarea"
         label="Sobre mim"
         rows={4}
-        description={`${bio.trim().length}/300`}
+        description={`${[...bio.trim()].length}/300`}
         disabled={disabled}
         placeholder="Conte um pouco sobre você e suas leituras"
       />

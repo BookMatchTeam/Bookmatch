@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
+
 import { useZodForm } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { SessionUser } from '@/features/auth'
+
 import {
   useMarkProfilePromptSeen,
   useUpdateProfile,
@@ -18,6 +20,7 @@ import { ProfileAboutFields } from '../components/profile-about-fields'
 import { profileAboutSchema } from '../components/profile-about.schema'
 import { ProfilePhotoPicker } from '../components/profile-photo-picker'
 import { usePhotoPreview } from '../components/use-photo-preview'
+
 /** Montado só depois da sessão completa; mantém o estado aberto ao marcar o aviso como visto. */
 export function CompleteProfileDialog({ user }: { user: SessionUser }) {
   const [open, setOpen] = useState(user.profilePromptPending)
@@ -29,8 +32,10 @@ export function CompleteProfileDialog({ user }: { user: SessionUser }) {
       mark.mutate()
     }
   }, [open, mark])
+
   return open ? <ProfilePrompt onClose={() => setOpen(false)} /> : null
 }
+
 function ProfilePrompt({ onClose }: { onClose: () => void }) {
   const photo = usePhotoPreview()
   const upload = useUploadProfilePhoto()
@@ -66,14 +71,24 @@ function ProfilePrompt({ onClose }: { onClose: () => void }) {
       })
     }
   })
+
   return (
     <Dialog
       open
-      onOpenChange={(next) => {
+      disablePointerDismissal={pending}
+      onOpenChange={(next, eventDetails) => {
+        if (pending) {
+          eventDetails.cancel()
+
+          return
+        }
         if (!next) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        closeButtonDisabled={pending}
+      >
         <DialogTitle>Complete seu perfil</DialogTitle>
         <DialogDescription>
           Adicione uma foto, conte um pouco sobre você e escolha seus gêneros.
@@ -111,7 +126,12 @@ function ProfilePrompt({ onClose }: { onClose: () => void }) {
             </p>
           ) : null}
           <div className="flex justify-end gap-3">
-            <Button variant="outline" type="button" onClick={onClose}>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={onClose}
+              disabled={pending}
+            >
               Agora não
             </Button>
             <Button
