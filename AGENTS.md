@@ -89,6 +89,9 @@ npm run lint && npm run build
   mudança é de uma parte só: `feat(backend): ...`, `fix(frontend): ...`,
   `docs: ...`.
 - Um commit por mudança lógica. Não misture backend e frontend no mesmo commit.
+- Commits e PRs têm autoria só da pessoa dona do trabalho. Não acrescente
+  coautoria de agentes (`Co-Authored-By`) nas mensagens de commit nem
+  assinaturas como "Generated with ..." na descrição do PR.
 - Toda branch nova, com ou sem worktree, sai da `main` atualizada do remoto.
   Rode `git fetch origin` antes e crie a partir de `origin/main`, nunca de outra
   branch nem de uma `main` local desatualizada.
