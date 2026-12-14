@@ -1,6 +1,6 @@
 import { applyDecorators, HttpStatus } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
-import { ApiErrorResponse } from '../../../shared/infra/http/api-error-response.js';
+import { ApiErrorResponse } from './api-error-response.js';
 
 const CSRF_DESCRIPTION =
   '`CSRF_CHECK_FAILED`: falta `X-BookMatch-Client: web` ou o `Origin` não é permitido';

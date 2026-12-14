@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CreateAccountUseCase } from '../../application/usecases/create-account/create-account.use-case.js';
-import { ApiErrorResponses } from './api-error-responses.js';
+import { ApiErrorResponses } from '../../../shared/infra/http/api-error-responses.js';
 import { SignUpRequestDto } from './dto/sign-up.request.dto.js';
 import { SignUpResponseDto } from './dto/sign-up.response.dto.js';
 
