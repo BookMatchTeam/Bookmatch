@@ -11,6 +11,8 @@ import {
   UserRound,
 } from 'lucide-react'
 
+import { useNavigate } from 'react-router'
+
 import { paths } from '@/app/router/paths'
 import { useSession, useSignOutMutation } from '@/features/auth'
 
@@ -21,9 +23,9 @@ import { pluralize } from '../lib/profile-format'
 import { AppearanceRow } from './components/appearance-row'
 import { SettingsGroup, SettingsRow } from './components/settings-group'
 
-// TODO: abrir a tela de cada ajuste quando a spec de perfil existir. Por
-// enquanto só Aparência e Sair da conta funcionam.
+// Os demais ajustes aguardam suas specs; foto, nome e Sobre já usam a API.
 export function SettingsPage() {
+  const navigate = useNavigate()
   const user = useSession().data
   const preferences = useMyProfile().data?.preferences
   const signOutMutation = useSignOutMutation()
@@ -34,8 +36,18 @@ export function SettingsPage() {
 
       <div className="mt-2 flex flex-col gap-7">
         <SettingsGroup title="Perfil">
-          <SettingsRow icon={UserRound} label="Foto e nome" value={user?.name} />
-          <SettingsRow icon={Pencil} label="Sobre mim e gêneros" value={null} />
+          <SettingsRow
+            icon={UserRound}
+            label="Foto e nome"
+            value={user?.name}
+            onClick={() => navigate(paths.editIdentity)}
+          />
+          <SettingsRow
+            icon={Pencil}
+            label="Sobre mim e gêneros"
+            value={null}
+            onClick={() => navigate(paths.editAbout)}
+          />
           <SettingsRow
             icon={MapPin}
             label="Cidade e estado"
@@ -78,7 +90,11 @@ export function SettingsPage() {
             value={preferences && describeSignIn(preferences, user?.email)}
           />
           <SettingsRow icon={Lock} label="Senha" value={null} />
-          <SettingsRow icon={Shield} label="Termos e privacidade" value={null} />
+          <SettingsRow
+            icon={Shield}
+            label="Termos e privacidade"
+            value={null}
+          />
         </SettingsGroup>
 
         <div className="flex flex-col gap-2">

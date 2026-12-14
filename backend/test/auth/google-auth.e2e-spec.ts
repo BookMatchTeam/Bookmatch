@@ -353,6 +353,7 @@ describe('login Google (e2e)', () => {
         email: 'ana@example.com',
         city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
         photoUrl: null,
+        profilePromptPending: true,
       });
       expect(cookieValue(response, 'bookmatch_session')).toBeDefined();
       expect(setCookies(response).join()).toMatch(

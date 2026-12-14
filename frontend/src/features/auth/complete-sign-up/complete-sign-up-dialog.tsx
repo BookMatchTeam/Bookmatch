@@ -1,5 +1,5 @@
 import { MapPin } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { paths } from '@/app/router/paths'
@@ -35,8 +35,6 @@ import {
   type CompleteSignUpData,
   type CompleteSignUpInput,
 } from './complete-sign-up.schema'
-import { ProfilePhotoPicker } from './components/profile-photo-picker'
-import { usePhotoPreview } from './use-photo-preview'
 
 const errorFields = {
   INVALID_NAME: 'name',
@@ -73,10 +71,8 @@ export function CompleteSignUpDialog({
 }: CompleteSignUpDialogProps) {
   const { isDark } = useAuthTheme()
   const navigate = useNavigate()
-  // O foco começa no próprio pop-up, para não destacar a foto, que é opcional.
+  // O foco começa no próprio pop-up.
   const popupRef = useRef<HTMLDivElement>(null)
-  const photoInputId = useId()
-  const photo = usePhotoPreview()
   const complete = useCompleteGoogleSignUp()
   const signOut = useSignOutMutation()
   const [flowError, setFlowError] = useState<string | null>(null)
@@ -97,7 +93,7 @@ export function CompleteSignUpDialog({
     setFlowError(null)
     form.clearErrors()
     try {
-      onComplete(await complete.mutateAsync({ data, photo: photo.file }))
+      onComplete(await complete.mutateAsync(data))
     } catch (error) {
       const code = isApiError(error) ? error.code : undefined
       if (code && code in flowMessages) {
@@ -118,8 +114,7 @@ export function CompleteSignUpDialog({
 
   const pending =
     form.formState.isSubmitting || complete.isPending || signOut.isPending
-  // A foto ainda sendo reduzida não pode ficar de fora do envio.
-  const submitDisabled = pending || photo.resizing || !form.formState.isValid
+  const submitDisabled = pending || !form.formState.isValid
   const firstName = getFirstName(signUp.name)
 
   return (
@@ -135,12 +130,6 @@ export function CompleteSignUpDialog({
         showCloseButton={false}
       >
         <div className="flex items-center gap-4">
-          <ProfilePhotoPicker
-            inputId={photoInputId}
-            previewUrl={photo.previewUrl}
-            onChoose={photo.choose}
-            disabled={pending}
-          />
           <div className="flex min-w-0 flex-col gap-0.5">
             <DialogTitle className="text-[22px] leading-tight font-semibold tracking-tight text-auth-ink">
               {firstName ? `Falta pouco, ${firstName}!` : 'Falta pouco!'}
@@ -148,20 +137,6 @@ export function CompleteSignUpDialog({
             <p className="m-0 truncate text-[13px] text-auth-muted">
               {signUp.email}
             </p>
-            <p className="m-0 mt-0.5 text-[13px] text-auth-muted">
-              <label
-                className="cursor-pointer font-semibold text-auth-link"
-                htmlFor={photoInputId}
-              >
-                {photo.previewUrl ? 'Trocar foto' : 'Adicionar foto'}
-              </label>{' '}
-              · opcional
-            </p>
-            {photo.error ? (
-              <p className="m-0 mt-0.5 text-xs text-auth-danger" role="alert">
-                {photo.error}
-              </p>
-            ) : null}
           </div>
         </div>
 
@@ -203,7 +178,9 @@ export function CompleteSignUpDialog({
             <fieldset className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
               <legend className="mb-2.5 p-0 text-[15px] font-semibold text-auth-ink">
                 Onde você mora{' '}
-                <span className="font-medium text-auth-muted">· obrigatório</span>
+                <span className="font-medium text-auth-muted">
+                  · obrigatório
+                </span>
               </legend>
               <LocationFields
                 control={form.control}

@@ -123,59 +123,31 @@ depois de recarregar a página ou entrar de novo.
   corpo: sem sessão, o arquivo não é lido.
 
 **Frontend**
-- **RN-19**: O pop-up de cadastro pelo Google guarda o arquivo escolhido,
-  além da prévia. Antes de enviar, o frontend gira a foto conforme o EXIF,
-  reduz para caber em 1024 × 1024 px e converte para JPEG com qualidade 0,85,
-  com o mesmo utilitário das fotos de livro, que passa a receber o lado máximo
-  e sai de `features/bookshelf/lib` para `src/lib`.
-- **RN-20**: Uma foto que o navegador não consegue ler (por exemplo, HEIC num
-  computador) não troca a prévia, e o pop-up mostra "Não foi possível ler esta
-  foto. Tente outra.".
-- **RN-21**: Ao concluir o cadastro, o pop-up envia primeiro
-  `POST /api/auth/google/sign-up`. Com sucesso, e se houver foto escolhida,
-  envia `PUT /api/me/profile-photo`. O botão mostra "Concluindo…" até as duas
-  terminarem. Sem foto escolhida, nada muda no fluxo de hoje.
-- **RN-22**: Se o envio da foto falhar, por qualquer motivo, o cadastro já
-  está concluído: o pop-up fecha normalmente e o aviso de conclusão mostra,
-  além da cidade, "Não foi possível salvar sua foto.". A pessoa entra sem
-  foto.
+- **RN-19**: O convite opcional e a tela de edição de
+  [perfil-sobre](../perfil-sobre/spec.md) (RN-18 e RN-22) guardam o arquivo e a
+  prévia, giram pelo EXIF e reduzem para 1024 × 1024 px, JPEG com qualidade
+  0,85, pelo utilitário compartilhado `src/lib/resize-photo`.
+- **RN-20**: Uma foto que o navegador não lê mantém a prévia e mostra
+  "Não foi possível ler esta foto. Tente outra." no convite ou na edição
+  ([perfil-sobre RN-18](../perfil-sobre/spec.md)).
+- **RN-21**: O envio da foto sai do cadastro obrigatório do Google. O convite
+  opcional envia a foto antes de texto e gêneros; "Foto e nome" a envia antes
+  do nome. Ver [perfil-sobre RN-16 e RN-22](../perfil-sobre/spec.md).
+- **RN-22**: Falhas mantêm o convite ou a edição abertos e preservam os
+  campos. A próxima tentativa não reenvia o que já foi salvo. Ver
+  [perfil-sobre RN-17](../perfil-sobre/spec.md). O aviso de conclusão do
+  cadastro obrigatório deixa de falar de foto (perfil-sobre RN-19).
 - **RN-23**: Com a foto salva, o frontend grava o `photoUrl` da resposta no
   cache da sessão. O avatar do cabeçalho mostra a foto quando a sessão tem
   `photoUrl`, e as iniciais quando não tem ou quando a imagem não carrega.
 
 ## Fluxos
 
-### Fluxo principal: cadastro pelo Google com foto
+### Fluxos de preenchimento e edição
 
-1. No pop-up de cadastro, a pessoa escolhe uma foto. O frontend a reduz e
-   mostra a prévia (RN-19).
-2. A pessoa preenche UF e cidade, aceita os termos e conclui. O frontend envia
-   `POST /api/auth/google/sign-up` e recebe a sessão com `photoUrl: null`
-   (RN-15, RN-21).
-3. O frontend envia `PUT /api/me/profile-photo` com a foto no campo `photo`
-   (RN-02, RN-21).
-4. A API confere a sessão e o arquivo, trata a foto, grava no Garage e troca
-   `users.profile_photo_id` (RN-03 a RN-09, RN-18).
-5. A API registra `profile_photo_changed` e responde `200` com o `photoUrl`
-   (RN-12, RN-15).
-6. O frontend grava o `photoUrl` na sessão, fecha o pop-up e mostra o aviso
-   de conclusão. O avatar do cabeçalho mostra a foto (RN-23).
-
-### Fluxo A: cadastro sem foto
-
-1a. A pessoa não escolhe foto. Ao concluir, o frontend envia só o
-`POST /api/auth/google/sign-up`, como hoje (RN-21).
-
-### Fluxo B: foto que o navegador não lê
-
-1b. O navegador não consegue ler o arquivo: a prévia não muda e o pop-up
-mostra a mensagem da RN-20.
-
-### Fluxo C: a API recusa a foto ou falha
-
-4c. O arquivo passa de 10 MB, não é uma imagem aceita, o Garage ou o banco
-falham: a API responde com o erro (RN-03, RN-04, RN-10). O pop-up fecha e o
-aviso de conclusão avisa que a foto não foi salva (RN-22).
+O convite opcional, a edição em Ajustes e as falhas de envio seguem os
+[fluxos de perfil-sobre](../perfil-sobre/spec.md#fluxos), que substituem o
+antigo envio dentro do cadastro obrigatório do Google.
 
 ### Fluxo D: troca de uma foto que já existe
 
@@ -290,9 +262,9 @@ Resposta `200`: o arquivo WebP, com `Content-Type: image/webp` e
 | CA-16 | Id fora do formato UUID, usuário inexistente, foto que não é a atual ou arquivo ausente | Pede a foto | `404` `PROFILE_PHOTO_NOT_FOUND` | RN-17 |
 | CA-17 | Usuário com foto | Consulta a sessão ou entra por senha | A resposta traz o `photoUrl` da foto atual | RN-15 |
 | CA-18 | Usuário sem foto | Consulta a sessão ou conclui o cadastro pelo Google | `photoUrl` é `null` | RN-15 |
-| CA-19 | Frontend: pop-up com foto escolhida | Conclui o cadastro | O frontend envia o cadastro e depois a foto; o pop-up fecha e o avatar do cabeçalho mostra a foto | RN-21, RN-23 |
-| CA-20 | Frontend: pop-up sem foto | Conclui o cadastro | Só o cadastro é enviado e o avatar mostra as iniciais | RN-21, RN-23 |
-| CA-21 | Frontend: a API recusa a foto | Conclui o cadastro | O pop-up fecha e o aviso de conclusão diz "Não foi possível salvar sua foto." | RN-22 |
+| CA-19 | Frontend: convite opcional com foto | Salva | Envia a foto antes do perfil e atualiza o avatar (perfil-sobre CA-19) | RN-21, RN-23 |
+| CA-20 | Frontend: cadastro obrigatório Google | Conclui | Envia só o cadastro; o convite opcional abre depois (perfil-sobre CA-16) | RN-21 |
+| CA-21 | Frontend: a API recusa a foto no convite | Salva | Mantém o convite aberto e os campos preenchidos (perfil-sobre CA-20) | RN-22 |
 | CA-22 | Frontend: um arquivo que o navegador não lê | É escolhido | A prévia não muda e aparece "Não foi possível ler esta foto. Tente outra." | RN-20 |
 | CA-23 | Frontend: sessão com `photoUrl` cuja imagem não carrega | O cabeçalho aparece | O avatar mostra as iniciais | RN-23 |
 

@@ -1,4 +1,5 @@
 import {
+  CHANGE_NAME_GATEWAY,
   CREATE_ACCOUNT_GATEWAY,
   RESEND_VERIFICATION_CODE_GATEWAY,
   VERIFICATION_CODE_MAILER,
@@ -30,6 +31,7 @@ export async function createAuthTestApp(): Promise<AuthTestApp> {
   const clock = new FixedClock(new Date('2026-11-16T10:00:00.000Z'));
   const testApp = await createTestApp({
     overrides: [
+      { provide: CHANGE_NAME_GATEWAY, useValue: database },
       { provide: CREATE_ACCOUNT_GATEWAY, useValue: database },
       { provide: VERIFY_EMAIL_GATEWAY, useValue: database },
       { provide: SIGN_IN_GATEWAY, useValue: database },

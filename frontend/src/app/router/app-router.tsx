@@ -135,6 +135,28 @@ export const appRouter = createBrowserRouter([
         },
       },
       {
+        path: paths.editAbout,
+        lazy: async () => {
+          const { EditAboutPage } = await import(
+            '@/features/profile/edit-about/edit-about-page'
+          )
+          const handle: AuthenticatedRouteHandle = { fullHeight: true }
+
+          return { Component: EditAboutPage, handle }
+        },
+      },
+      {
+        path: paths.editIdentity,
+        lazy: async () => {
+          const { EditIdentityPage } = await import(
+            '@/features/profile/edit-identity/edit-identity-page'
+          )
+          const handle: AuthenticatedRouteHandle = { fullHeight: true }
+
+          return { Component: EditIdentityPage, handle }
+        },
+      },
+      {
         path: paths.settings,
         lazy: async () => {
           const { SettingsPage } = await import(

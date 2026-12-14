@@ -228,7 +228,7 @@ senha, o cookie de sessão e o cookie de cadastro apagado. Também usa
 Contas sem senha respondem `401` `INVALID_CREDENTIALS` no login por senha.
 
 `POST /api/auth/sign-in` recebe `{ "email": "ana@exemplo.com", "password": "Senha@1234" }`.
-Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.com", "city": { "id": 3550308, "name": "São Paulo", "uf": "SP" }, "photoUrl": null }`, `Cache-Control: no-store` e o cookie `bookmatch_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`; `Secure` em produção). Não inclui o JWT no corpo.
+Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.com", "city": { "id": 3550308, "name": "São Paulo", "uf": "SP" }, "photoUrl": null, "profilePromptPending": true }`, `Cache-Control: no-store` e o cookie `bookmatch_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`; `Secure` em produção). Não inclui o JWT no corpo.
 
 | Status | `code` | Quando |
 |---|---|---|
@@ -243,6 +243,28 @@ Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.co
 login, a sessão e a conclusão do cadastro pelo Google (que responde sempre
 `null`). O frontend o usa no `<img>` do avatar prefixado com `VITE_API_URL`,
 como as fotos de livro.
+
+`profilePromptPending` é `true` enquanto `users.profile_prompt_seen_at` for
+`NULL`, nas respostas do login, sessão e conclusão do cadastro Google. O
+convite opcional abre depois do cadastro obrigatório (que agora contém só
+nome, quando necessário, cidade e termos). O frontend avisa a API assim que
+abre o convite. Se o aviso falhar, o convite permanece utilizável e poderá
+aparecer no próximo acesso.
+
+#### `PUT /api/me/name`
+
+Troca o nome no domínio `auth`. Exige sessão, `X-BookMatch-Client: web` e
+`Origin` permitido. Recebe `{ "name": "Ana Lima" }`, de 2 a 100 caracteres
+após remover espaços das pontas. Responde `200`, `Cache-Control: no-store`,
+com o mesmo corpo da sessão. O frontend atualiza o cache da sessão sem apagar
+os dados das telas. O log `account_name_changed` contém só o `userId`.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sessão ausente, inválida ou conta inexistente |
+| 403 | `CSRF_CHECK_FAILED` | Header ausente ou `Origin` fora da lista |
+| 422 | `VALIDATION_ERROR` | Nome ausente ou de tipo errado |
+| 422 | `INVALID_NAME` | Nome fora do limite após remover espaços das pontas |
 
 `POST /api/auth/sign-out` responde `204` e apaga o cookie de sessão e o cookie `bookmatch_google_signup` (`Max-Age=0`), mesmo sem sessão. É a rota do "Sair da conta" do pop-up de cadastro pelo Google. Os dois endpoints `POST` exigem `X-BookMatch-Client: web` e passam pela checagem de `Origin`; falhas respondem `403` `CSRF_CHECK_FAILED`.
 
@@ -380,7 +402,7 @@ foto de qualquer livro não removido.
 
 ### Perfil (`profiles`)
 
-Spec `docs/specs/foto-perfil`. As duas rotas exigem o cookie de sessão e
+Specs `docs/specs/foto-perfil` e `docs/specs/perfil-sobre`. As rotas exigem o cookie de sessão e
 respondem `401` `UNAUTHENTICATED` sem ele.
 
 #### `PUT /api/me/profile-photo`
@@ -399,10 +421,10 @@ anterior é apagada. Responde `200` com
 `{ "photoUrl": "/api/users/<id>/profile-photo/<photoId>" }` e
 `Cache-Control: no-store`.
 
-O pop-up de cadastro pelo Google chama esta rota logo depois de
-`POST /api/auth/google/sign-up`, com a foto já reduzida no navegador para
-caber em 1024 × 1024 px. Se ela falhar, o cadastro continua concluído e o
-aviso de conclusão diz que a foto não foi salva.
+O convite opcional "Complete seu perfil" e a tela "Foto e nome" enviam a
+foto reduzida no navegador para caber em 1024 × 1024 px, em JPEG. Enviam a
+foto antes do perfil ou nome. Uma falha mantém os campos e a mensagem na
+tela; uma tentativa seguinte envia só o que ainda não foi salvo.
 
 | Status | `code` | Quando |
 |---|---|---|
@@ -424,6 +446,45 @@ qualquer usuário.
 |---|---|---|
 | 401 | `UNAUTHENTICATED` | Sem sessão válida |
 | 404 | `PROFILE_PHOTO_NOT_FOUND` | Id fora do formato UUID, usuário inexistente, foto que não é a atual ou sem arquivo |
+
+#### `GET /api/genres`
+
+Responde `200` com `[{ "id": "poesia", "name": "Poesia" }, ...]`, os 12
+gêneros fixos criados pela migration, em ordem alfabética pelo nome.
+Sem sessão: `401` `UNAUTHENTICATED`.
+
+#### `GET /api/me/profile`
+
+Responde `200`, `Cache-Control: no-store`, com
+`{ "bio": null, "genres": [] }` quando não preenchido. Cada gênero contém
+`id` e `name`, em ordem alfabética pelo nome. Sem sessão válida ou conta
+inexistente: `401` `UNAUTHENTICATED`.
+
+#### `PUT /api/me/profile`
+
+Exige `X-BookMatch-Client: web` e `Origin` permitido. Recebe
+`{ "bio": "Leio no metrô.", "genreIds": ["classicos", "poesia"] }`.
+Os dois campos são obrigatórios: `bio` aceita texto ou `null`, até 300
+caracteres Unicode (pontos de código) após tirar espaços das pontas; vazio
+vira `null`. `genreIds`
+aceita de zero a cinco ids distintos. Substitui os dois campos na mesma
+transação; lista vazia remove as escolhas. Responde `200`,
+`Cache-Control: no-store`, com o mesmo corpo do GET.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sessão inválida ou conta inexistente |
+| 403 | `CSRF_CHECK_FAILED` | Header ausente ou `Origin` fora da lista |
+| 422 | `VALIDATION_ERROR` | Campo ausente, tipo errado, bio longa, mais de cinco gêneros ou repetição |
+| 422 | `GENRE_NOT_FOUND` | Algum id não existe; nada é gravado |
+
+#### `POST /api/me/profile-prompt/seen`
+
+Sem corpo. Exige sessão, `X-BookMatch-Client: web` e `Origin` permitido.
+Responde `204`; grava a data da primeira exibição do convite e nunca a
+sobrescreve. Contas antigas também começam com convite pendente.
+Sem sessão válida ou conta inexistente: `401` `UNAUTHENTICATED`.
+Header ausente ou `Origin` fora da lista: `403` `CSRF_CHECK_FAILED`.
 
 ## Tratamento no frontend
 

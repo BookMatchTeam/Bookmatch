@@ -11,6 +11,14 @@ import { findUserByEmail } from './prisma-auth.queries.js';
 export class PrismaSessionGateway implements SignInGateway, GetSessionGateway {
   constructor(private readonly prisma: PrismaService) {}
 
+  async changeName(user: User): Promise<boolean> {
+    const result = await this.prisma.user.updateMany({
+      where: { id: user.id, status: 'ACTIVE' },
+      data: { name: user.name.value },
+    });
+    return result.count > 0;
+  }
+
   findUserByEmail(email: string): Promise<User | null> {
     return findUserByEmail(this.prisma, email);
   }

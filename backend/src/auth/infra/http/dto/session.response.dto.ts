@@ -14,6 +14,12 @@ export class SessionCityResponseDto {
 
 /** Dados públicos da conta logada. O JWT nunca vai no corpo (RN-10). */
 export class SessionResponseDto {
+  @ApiProperty({
+    example: true,
+    description: 'Ainda não viu o convite para completar o perfil',
+  })
+  readonly profilePromptPending!: boolean;
+
   @ApiProperty({ example: '0193a3b2-7c4e-7a1d-9f00-2b6c1d8e4f10' })
   readonly id!: string;
 

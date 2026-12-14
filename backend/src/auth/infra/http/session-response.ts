@@ -12,6 +12,7 @@ interface SessionAccount {
     readonly uf: string;
   };
   readonly profilePhotoId: string | null;
+  readonly profilePromptPending: boolean;
 }
 
 /**
@@ -24,6 +25,7 @@ export function toSessionResponse(account: SessionAccount): SessionResponseDto {
     name: account.name,
     email: account.email,
     city: account.city,
+    profilePromptPending: account.profilePromptPending,
     photoUrl:
       account.profilePhotoId === null
         ? null

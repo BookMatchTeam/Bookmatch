@@ -12,6 +12,8 @@ erDiagram
   users ||--o{ verification_codes : "recebe"
   states ||--|{ cities : "tem"
   cities ||--o{ users : "é a cidade de"
+  users ||--o{ user_genres : "escolhe"
+  genres ||--o{ user_genres : "associa"
   users ||--o{ books : "oferece"
   books ||--|{ book_share_types : "aceita"
   books ||--|{ book_photos : "tem"
@@ -23,10 +25,22 @@ erDiagram
     string password_hash "opcional"
     string google_subject UK "opcional"
     string profile_photo_id "opcional"
+    string bio "opcional, até 300 caracteres"
+    datetime profile_prompt_seen_at "opcional"
     int city_id FK
     enum status
     datetime created_at
     datetime updated_at
+  }
+
+  genres {
+    string id PK "slug fixo"
+    string name UK
+  }
+
+  user_genres {
+    string user_id PK, FK
+    string genre_id PK, FK
   }
 
   terms_acceptances {
@@ -97,6 +111,12 @@ erDiagram
 - Todo usuário tem uma cidade (`city_id`). O estado do usuário é o da cidade.
 - Um usuário tem **zero ou uma** foto de perfil (`profile_photo_id`). Só a
   atual é guardada: a anterior é apagada do Garage na troca.
+- O usuário escolhe de zero a cinco gêneros, substituídos junto com `bio` em
+  uma transação. `user_genres` tem chave composta e índice em `genre_id`.
+  Excluir a conta apaga suas associações; excluir gênero em uso é recusado.
+- `bio` vazia vira `NULL`; `profile_prompt_seen_at` começa em `NULL` inclusive
+  para contas antigas e guarda a primeira exibição do convite, sem sobrescrita.
+  Essas colunas e as tabelas de gêneros são gravadas apenas por `profiles`.
 - Um estado tem **um ou mais** municípios.
 - Um usuário tem **zero ou mais** livros. Um livro tem **de 1 a 3** formas de
   compartilhamento e **de 2 a 3** fotos, no máximo uma por papel. Os mínimos
@@ -108,7 +128,7 @@ erDiagram
 - Tabelas e colunas em snake_case, via `@@map` e `@map`.
 - IDs UUID v7 em `Char(36)`, gerados pela aplicação (`IdGenerator`), sem
   `@default` no banco. Exceção: `states` e `cities` usam os códigos do IBGE
-  (ADR-008).
+  (ADR-008), e `genres` usa slugs fixos criados pela migration (ADR-011).
 - Datas de criação e de eventos vêm da aplicação (`Clock`), sem
   `@default(now())`.
 
@@ -126,21 +146,24 @@ enum VerificationPurpose {
 }
 
 model User {
-  id           String     @id @db.Char(36)
-  name         String     @db.VarChar(100)
-  email        String     @unique @db.VarChar(254)
-  passwordHash String?    @map("password_hash") @db.VarChar(255)
-  googleSubject String?   @unique @map("google_subject") @db.VarChar(255)
-  profilePhotoId String?  @map("profile_photo_id") @db.Char(36)
-  cityId       Int        @map("city_id") @db.UnsignedInt
-  status       UserStatus
-  createdAt    DateTime   @map("created_at") @db.DateTime(3)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+  id                  String     @id @db.Char(36)
+  name                String     @db.VarChar(100)
+  email               String     @unique @db.VarChar(254)
+  passwordHash        String?    @map("password_hash") @db.VarChar(255)
+  googleSubject       String?    @unique @map("google_subject") @db.VarChar(255)
+  profilePhotoId      String?    @map("profile_photo_id") @db.Char(36)
+  bio                 String?    @db.VarChar(300)
+  profilePromptSeenAt DateTime?  @map("profile_prompt_seen_at") @db.DateTime(3)
+  cityId              Int        @map("city_id") @db.UnsignedInt
+  status              UserStatus
+  createdAt           DateTime   @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
 
   city              City               @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
   books             Book[]
+  genres            UserGenre[]
 
   @@map("users")
 }
@@ -243,6 +266,8 @@ model BookPhoto {
   @@map("book_photos")
 }
 
+// Estados e municipios do IBGE, populados pela migration gerada por
+// scripts/ibge/generate-locations-migration.ts (ADR-008).
 model State {
   id     Int    @id @db.UnsignedTinyInt
   uf     String @unique @db.Char(2)
@@ -263,6 +288,26 @@ model City {
   @@index([stateId, name])
   @@map("cities")
 }
+
+// Catálogo fixo: slugs definidos pela migration, exceção ao UUID v7 (ADR-011).
+model Genre {
+  id    String      @id @db.VarChar(40)
+  name  String      @unique @db.VarChar(60)
+  users UserGenre[]
+
+  @@map("genres")
+}
+
+model UserGenre {
+  userId  String @map("user_id") @db.Char(36)
+  genreId String @map("genre_id") @db.VarChar(40)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Restrict)
+
+  @@id([userId, genreId])
+  @@index([genreId])
+  @@map("user_genres")
+}
 ```
 
 ## Tabelas
@@ -277,10 +322,31 @@ model City {
 | `password_hash` | `VARCHAR(255) NULL` | Hash opcional; contas criadas pelo Google não têm senha |
 | `google_subject` | `VARCHAR(255) NULL` | Identificador único da conta Google; não muda com o e-mail |
 | `profile_photo_id` | `CHAR(36) NULL` | UUID v7 da foto de perfil atual, gravada pelo domínio `profiles`. O arquivo fica no Garage em `users/<id>/profile-photo/<profile_photo_id>.webp`. `NULL` sem foto (spec `foto-perfil`) |
+| `bio` | `VARCHAR(300) NULL` | Sobre mim, sem espaços nas pontas; vazio vira `NULL` |
+| `profile_prompt_seen_at` | `DATETIME(3) NULL` | Primeira exibição do convite opcional; `NULL` enquanto pendente |
 | `city_id` | `INT UNSIGNED` | FK para `cities`. Cidade onde a pessoa mora |
 | `status` | enum | Ver [estados do usuário](#estados-do-usuário) |
 | `created_at` | `DATETIME(3)` | |
 | `updated_at` | `DATETIME(3)` | Atualizado pelo Prisma |
+
+### `genres`
+
+Catálogo fixo de 12 gêneros criado pela migration `add_profile_about_and_genres`.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | `VARCHAR(40)` | Slug fixo; chave primária (ADR-011) |
+| `name` | `VARCHAR(60)` | Nome único, exibido em ordem alfabética |
+
+### `user_genres`
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `user_id` | `CHAR(36)` | FK para `users`, com exclusão em cascata |
+| `genre_id` | `VARCHAR(40)` | FK para `genres`, com exclusão restrita |
+
+A chave primária é `(user_id, genre_id)`; há índice em `genre_id`.
+O limite de cinco escolhas pertence à aplicação. Não guarda datas.
 
 ### `states`
 

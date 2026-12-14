@@ -24,6 +24,7 @@ describe('GetSessionUseCase', () => {
       email: 'ana@exemplo.com',
       city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
       profilePhotoId: null,
+      profilePromptPending: true,
     });
   });
 

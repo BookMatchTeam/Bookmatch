@@ -13,8 +13,7 @@ interface ChosenPhoto {
 }
 
 /**
- * Foto de perfil escolhida no pop-up: reduzida no navegador e mostrada como
- * prévia. O envio acontece depois do cadastro (foto-perfil RN-19 a RN-21).
+ * Foto de perfil reduzida no navegador, com prévia local (perfil-sobre RN-18).
  */
 export function usePhotoPreview() {
   const [photo, setPhoto] = useState<ChosenPhoto | null>(null)
@@ -22,6 +21,14 @@ export function usePhotoPreview() {
   const [resizing, setResizing] = useState(false)
   // Só a escolha mais recente vale, se a pessoa trocar antes de terminar.
   const lastChoice = useRef(0)
+
+  // Descarta uma redução que termine depois de fechar a tela.
+  useEffect(
+    () => () => {
+      lastChoice.current += 1
+    },
+    [],
+  )
 
   // Libera a prévia anterior ao trocar a foto e ao fechar o pop-up.
   useEffect(() => {

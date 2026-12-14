@@ -23,6 +23,7 @@ export interface UserProps {
    * para os dados da sessão (foto-perfil RN-01, RN-15).
    */
   readonly profilePhotoId?: string | null;
+  readonly profilePromptSeenAt?: Date | null;
   readonly city: City;
   readonly status: UserStatus;
   readonly createdAt: Date;
@@ -96,6 +97,14 @@ export class User {
 
   get profilePhotoId(): string | null {
     return this.props.profilePhotoId ?? null;
+  }
+
+  get profilePromptPending(): boolean {
+    return this.props.profilePromptSeenAt == null;
+  }
+
+  changeName(name: PersonName): void {
+    this.props = { ...this.props, name };
   }
 
   get city(): City {

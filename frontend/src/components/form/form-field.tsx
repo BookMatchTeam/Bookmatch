@@ -64,6 +64,17 @@ type InputFieldProps = {
   'name' | 'value' | 'defaultValue' | 'onChange' | 'onBlur' | 'className'
 >
 
+type TextareaFieldProps = { as: 'textarea' } & Omit<
+  ComponentProps<'textarea'>,
+  'name' | 'value' | 'defaultValue' | 'onChange' | 'onBlur' | 'className'
+>
+type CheckboxGroupFieldProps = {
+  as: 'checkbox-group'
+  options: readonly FormFieldOption[]
+  disabled?: boolean
+  id?: string
+}
+
 type SelectFieldProps = {
   as: 'select'
   options: readonly FormFieldOption[]
@@ -101,7 +112,13 @@ export type FormFieldProps<
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
   TTransformedValues = TFieldValues,
 > = BaseFormFieldProps<TFieldValues, TName, TTransformedValues> &
-  (InputFieldProps | SelectFieldProps | ComboboxFieldProps)
+  (
+    | InputFieldProps
+    | TextareaFieldProps
+    | CheckboxGroupFieldProps
+    | SelectFieldProps
+    | ComboboxFieldProps
+  )
 
 /**
  * Campo de formulário controlado pelo react-hook-form.
@@ -164,12 +181,20 @@ export function FormField<
             className={cn('grid gap-2', className)}
           >
             {label ? (
-              <Label htmlFor={id} className={labelClassName}>
+              <Label id={`${id}-label`} htmlFor={id} className={labelClassName}>
                 {label}
               </Label>
             ) : null}
 
-            {fieldProps.as === 'select' ? (
+            {fieldProps.as === 'textarea' ? (
+              <TextareaControl {...fieldProps} {...controlProps} />
+            ) : fieldProps.as === 'checkbox-group' ? (
+              <CheckboxGroupControl
+                {...fieldProps}
+                {...controlProps}
+                labelledBy={label ? `${id}-label` : undefined}
+              />
+            ) : fieldProps.as === 'select' ? (
               <SelectControl {...fieldProps} {...controlProps} />
             ) : fieldProps.as === 'combobox' ? (
               <ComboboxControl {...fieldProps} {...controlProps} />
@@ -420,6 +445,94 @@ function ComboboxControl({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
+    </div>
+  )
+}
+
+function TextareaControl({
+  id,
+  name,
+  value,
+  onChange,
+  onBlur,
+  controlRef,
+  fieldDisabled,
+  invalid,
+  describedBy,
+  className,
+  as: _as,
+  disabled,
+  ...props
+}: TextareaFieldProps & ControlProps) {
+  return (
+    <textarea
+      {...props}
+      id={id}
+      name={name}
+      ref={controlRef}
+      value={(value as string) ?? ''}
+      onChange={(event) => onChange(event.target.value)}
+      onBlur={onBlur}
+      disabled={fieldDisabled || disabled}
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
+      className={cn(
+        'min-h-28 w-full resize-y rounded-xl border bg-transparent px-3 py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60',
+        className,
+      )}
+    />
+  )
+}
+function CheckboxGroupControl({
+  id,
+  name,
+  value,
+  onChange,
+  onBlur,
+  controlRef,
+  fieldDisabled,
+  invalid,
+  describedBy,
+  className,
+  options,
+  disabled,
+  labelledBy,
+}: CheckboxGroupFieldProps & ControlProps & { labelledBy?: string }) {
+  const selected = (value as string[]) ?? []
+  return (
+    <div
+      id={id}
+      role="group"
+      aria-labelledby={labelledBy}
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
+      className={cn('flex flex-wrap gap-2', className)}
+    >
+      {options.map((option, index) => (
+        <label
+          key={option.value}
+          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm has-checked:border-brand-teal has-checked:bg-brand-mint has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:cursor-default has-disabled:opacity-50"
+        >
+          <input
+            type="checkbox"
+            name={name}
+            ref={index === 0 ? controlRef : undefined}
+            value={option.value}
+            checked={selected.includes(option.value)}
+            disabled={fieldDisabled || disabled || option.disabled}
+            onBlur={onBlur}
+            onChange={(event) =>
+              onChange(
+                event.target.checked
+                  ? [...selected, option.value]
+                  : selected.filter((id) => id !== option.value),
+              )
+            }
+            className="size-4 accent-brand-teal"
+          />
+          {option.label}
+        </label>
+      ))}
     </div>
   )
 }

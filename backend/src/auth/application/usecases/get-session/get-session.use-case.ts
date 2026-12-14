@@ -27,6 +27,7 @@ export class GetSessionUseCase {
       email: user.email.value,
       city: { id: user.city.id, name: user.city.name, uf: user.city.uf },
       profilePhotoId: user.profilePhotoId,
+      profilePromptPending: user.profilePromptPending,
     };
   }
 }

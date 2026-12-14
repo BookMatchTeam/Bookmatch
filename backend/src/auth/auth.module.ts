@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+
 import type { Clock } from '../shared/application/clock.js';
 import type { CompleteGoogleSignUpGateway } from './application/usecases/complete-google-sign-up/complete-google-sign-up.gateway.js';
 import type { GoogleSignInGateway } from './application/usecases/google-sign-in/google-sign-in.gateway.js';
@@ -15,6 +16,8 @@ import { EmailService } from '../email/email.service.js';
 import type { VerificationCodeGenerator } from './application/gateways/verification-code-generator.gateway.js';
 import type { VerificationCodeHasher } from './application/gateways/verification-code-hasher.gateway.js';
 import type { VerificationCodeMailer } from './application/gateways/verification-code-mailer.gateway.js';
+import { ChangeNameUseCase } from './application/usecases/change-name/change-name.use-case.js';
+import type { ChangeNameGateway } from './application/usecases/change-name/change-name.gateway.js';
 import type { CreateAccountGateway } from './application/usecases/create-account/create-account.gateway.js';
 import { CreateAccountUseCase } from './application/usecases/create-account/create-account.use-case.js';
 import type { PasswordHasher } from './application/usecases/create-account/password-hasher.gateway.js';
@@ -28,6 +31,7 @@ import { SignInUseCase } from './application/usecases/sign-in/sign-in.use-case.j
 import type { VerifyEmailGateway } from './application/usecases/verify-email/verify-email.gateway.js';
 import { VerifyEmailUseCase } from './application/usecases/verify-email/verify-email.use-case.js';
 import {
+  CHANGE_NAME_GATEWAY,
   CREATE_ACCOUNT_GATEWAY,
   GET_SESSION_GATEWAY,
   COMPLETE_GOOGLE_SIGN_UP_GATEWAY,
@@ -46,6 +50,7 @@ import {
 } from './infra/crypto/argon2-password-hasher.js';
 import { HmacVerificationCodeHasher } from './infra/crypto/hmac-verification-code-hasher.js';
 import { RandomVerificationCodeGenerator } from './infra/crypto/random-verification-code-generator.js';
+import { ChangeNameController } from './infra/http/change-name.controller.js';
 import { CreateAccountController } from './infra/http/create-account.controller.js';
 import { ResendVerificationCodeController } from './infra/http/resend-verification-code.controller.js';
 import { SessionController } from './infra/http/session.controller.js';
@@ -62,6 +67,7 @@ import { SessionGuard } from './infra/session/session.guard.js';
 @Module({
   imports: [EmailModule],
   controllers: [
+    ChangeNameController,
     CreateAccountController,
     VerifyEmailController,
     ResendVerificationCodeController,
@@ -69,6 +75,13 @@ import { SessionGuard } from './infra/session/session.guard.js';
     GoogleAuthController,
   ],
   providers: [
+    { provide: CHANGE_NAME_GATEWAY, useClass: PrismaSessionGateway },
+    {
+      provide: ChangeNameUseCase,
+      useFactory: (gateway: ChangeNameGateway) =>
+        new ChangeNameUseCase(gateway),
+      inject: [CHANGE_NAME_GATEWAY],
+    },
     { provide: CREATE_ACCOUNT_GATEWAY, useClass: PrismaCreateAccountGateway },
     { provide: VERIFY_EMAIL_GATEWAY, useClass: PrismaVerifyEmailGateway },
     {

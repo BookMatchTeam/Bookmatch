@@ -1,5 +1,9 @@
 import { SessionTokenService } from '../../src/auth/infra/session/session-token.service.js';
 import {
+  GET_PROFILE_GATEWAY,
+  UPDATE_PROFILE_GATEWAY,
+  LIST_GENRES_GATEWAY,
+  MARK_PROFILE_PROMPT_SEEN_GATEWAY,
   CHANGE_PROFILE_PHOTO_GATEWAY,
   GET_PROFILE_PHOTO_GATEWAY,
   PROFILE_PHOTO_STORAGE,
@@ -24,6 +28,11 @@ export async function createProfilesTestApp(): Promise<ProfilesTestApp> {
   const storage = new InMemoryProfilePhotoStorage();
   const testApp = await createTestApp({
     overrides: [
+      { provide: GET_PROFILE_GATEWAY, useValue: database },
+      { provide: UPDATE_PROFILE_GATEWAY, useValue: database },
+      { provide: LIST_GENRES_GATEWAY, useValue: database },
+      { provide: MARK_PROFILE_PROMPT_SEEN_GATEWAY, useValue: database },
+
       { provide: CHANGE_PROFILE_PHOTO_GATEWAY, useValue: database },
       { provide: GET_PROFILE_PHOTO_GATEWAY, useValue: database },
       { provide: PROFILE_PHOTO_STORAGE, useValue: storage },

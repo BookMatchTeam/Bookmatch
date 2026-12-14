@@ -1,27 +1,29 @@
 import type { MyProfile } from './profile.types'
 
 /**
- * Perfil de exemplo, enquanto a spec de perfil não existe. Nome, cidade e
- * avatar já vêm da sessão. As capas ficam em `public/mock/books`, fora do
- * cache do service worker.
+ * Estatísticas, avaliações, Quero ler e preferências de exemplo, fora do
+ * escopo de perfil-sobre. Bio e gêneros vêm da API; nome, cidade e avatar
+ * vêm da sessão. As capas ficam fora do cache do service worker.
  */
 export const mockProfile: MyProfile = {
   memberSince: '2026-03-09T12:00:00.000Z',
-  bio: 'Professora de literatura, leio no metrô e adoro clássicos brasileiros. Prefiro combinar entregas perto da estação Fradique Coutinho.',
+  bio: null,
   stats: {
     booksCirculated: 12,
     onTimeReturnRate: 1,
   },
-  genres: [
-    { id: 'classicos-brasileiros', name: 'Clássicos brasileiros', favorite: true },
-    { id: 'romance', name: 'Romance', favorite: true },
-    { id: 'poesia', name: 'Poesia', favorite: true },
-    { id: 'contos', name: 'Contos', favorite: false },
-    { id: 'nao-ficcao', name: 'Não ficção', favorite: false },
-  ],
+  genres: [],
   wishlist: [
-    { id: 'wish-torto-arado', title: 'Torto arado', photo: '/mock/books/torto-1.jpg' },
-    { id: 'wish-vidas-secas', title: 'Vidas secas', photo: '/mock/books/vidas-1.jpg' },
+    {
+      id: 'wish-torto-arado',
+      title: 'Torto arado',
+      photo: '/mock/books/torto-1.jpg',
+    },
+    {
+      id: 'wish-vidas-secas',
+      title: 'Vidas secas',
+      photo: '/mock/books/vidas-1.jpg',
+    },
     {
       id: 'wish-ensaio-cegueira',
       title: 'Ensaio sobre a cegueira',

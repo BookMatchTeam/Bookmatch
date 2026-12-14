@@ -11,4 +11,6 @@ export const paths = {
   conversation: '/mensagens/:conversationId',
   profile: '/perfil',
   settings: '/perfil/ajustes',
+  editAbout: '/perfil/ajustes/sobre',
+  editIdentity: '/perfil/ajustes/foto-e-nome',
 } as const

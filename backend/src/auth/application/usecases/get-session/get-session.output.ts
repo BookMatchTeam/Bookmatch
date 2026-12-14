@@ -11,4 +11,5 @@ export interface GetSessionOutput {
   };
   /** Foto de perfil atual, ou `null` (foto-perfil RN-15). */
   readonly profilePhotoId: string | null;
+  readonly profilePromptPending: boolean;
 }
