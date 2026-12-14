@@ -71,7 +71,9 @@ npm run lint && npm run build
 2. **Implementação**: uma branch por funcionalidade, seguindo a spec. Se a
    implementação exigir uma decisão que a spec não cobre, pergunte em vez de
    inventar.
-3. **Relatório**: ao terminar, preencha `docs/specs/molde-relatorio.md` em
+3. **Relatório**: só quando a pessoa pedir. Não gere o relatório por conta
+   própria ao terminar a implementação. Quando pedido, preencha
+   `docs/specs/molde-relatorio.md` em
    `docs/specs/<funcionalidade>/relatorio.md`. Ele é lido pelo agente da etapa
    seguinte (por exemplo, o do frontend ao integrar o backend).
 
