@@ -11,7 +11,8 @@ export type ApplicationExceptionKind =
   | 'forbidden'
   | 'invalid_input'
   | 'business_rule'
-  | 'too_many_requests';
+  | 'too_many_requests'
+  | 'too_large';
 
 /**
  * Base das falhas esperadas da aplicação.
