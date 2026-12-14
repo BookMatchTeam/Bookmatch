@@ -20,8 +20,17 @@ export function listBookLoanRequests(bookId: string, signal?: AbortSignal) {
     signal,
   })
 }
-export function markLoanRequestsAsSeen(bookId: string) {
-  return apiClient.post<void>(`api/me/books/${bookId}/loan-requests/seen`)
+/** Marca como vistos os pedidos que a tela de quem pediu mostrou (RN-18). */
+export function markLoanRequestsAsSeen({
+  bookId,
+  requestIds,
+}: {
+  bookId: string
+  requestIds: string[]
+}) {
+  return apiClient.post<void>(`api/me/books/${bookId}/loan-requests/seen`, {
+    requestIds,
+  })
 }
 export function approveLoanRequest(requestId: string) {
   return apiClient.post<{ conversationId: string }>(

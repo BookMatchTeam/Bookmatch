@@ -30,10 +30,15 @@ export function LoanRequestsPage() {
   const approval = useApproveLoanRequest(bookId)
   const [selected, setSelected] = useState<BookLoanRequest | null>(null)
   const [profile, setProfile] = useState<LoanRequester | null>(null)
+  // Só os pedidos da primeira lista carregada: um pedido que chega depois
+  // continua novo até a próxima abertura (RN-18).
+  const shownIds = useRef<string[]>([])
   useEffect(() => {
     if (query.data && openedBook.current !== bookId) {
       openedBook.current = bookId
-      markSeen(bookId)
+      const ids = query.data.items.map((item) => item.id)
+      shownIds.current = ids
+      if (ids.length > 0) markSeen({ bookId, requestIds: ids })
     }
   }, [bookId, query.data, markSeen])
   const data = query.data
@@ -91,7 +96,10 @@ export function LoanRequestsPage() {
               role="alert"
             >
               <p>Não foi possível marcar os pedidos como vistos.</p>
-              <Button variant="ghost" onClick={() => markSeen(bookId)}>
+              <Button
+                variant="ghost"
+                onClick={() => markSeen({ bookId, requestIds: shownIds.current })}
+              >
                 Tentar novamente
               </Button>
             </div>
