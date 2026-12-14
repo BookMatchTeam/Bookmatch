@@ -114,6 +114,7 @@ interface SwipeDeckProps {
   /** Pede de novo a página que falhou. */
   onRetryLoadMore: () => void
   onStartChat: (item: FeedBook) => void
+  onLike: (item: FeedBook) => void
 }
 
 export function SwipeDeck({
@@ -127,13 +128,15 @@ export function SwipeDeck({
   onNearEnd,
   onRetryLoadMore,
   onStartChat,
+  onLike,
 }: SwipeDeckProps) {
   const [index, setIndex] = useState(0)
   const [photoIndex, setPhotoIndex] = useState(0)
   const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set())
-  const [skipped, setSkipped] = useState<{ index: number; title: string } | null>(
-    null,
-  )
+  const [skipped, setSkipped] = useState<{
+    index: number
+    title: string
+  } | null>(null)
   const [matchItem, setMatchItem] = useState<FeedBook | null>(null)
 
   const currentRef = useRef<HTMLDivElement>(null)
@@ -167,8 +170,14 @@ export function SwipeDeck({
     if (currentCard) {
       currentCard.style.transition = transition
       currentCard.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx * 0.05}deg)`
-      currentCard.style.setProperty('--like-opacity', String(clamp(dx / 100, 0, 1)))
-      currentCard.style.setProperty('--pass-opacity', String(clamp(-dx / 100, 0, 1)))
+      currentCard.style.setProperty(
+        '--like-opacity',
+        String(clamp(dx / 100, 0, 1)),
+      )
+      currentCard.style.setProperty(
+        '--pass-opacity',
+        String(clamp(-dx / 100, 0, 1)),
+      )
     }
 
     if (nextCard) {
@@ -249,7 +258,11 @@ export function SwipeDeck({
       timers.clear(tapTimerRef.current)
       busyRef.current = true
       refocusRef.current = document.activeElement === currentRef.current
-      paint(direction * FLING_DISTANCE_PX, offsetRef.current.dy, SWIPE_TRANSITION)
+      paint(
+        direction * FLING_DISTANCE_PX,
+        offsetRef.current.dy,
+        SWIPE_TRANSITION,
+      )
 
       timers.set(() => {
         busyRef.current = false
@@ -264,14 +277,16 @@ export function SwipeDeck({
         } else {
           setSkipped(null)
 
-          if (item.mutualLike) setMatchItem(item)
+          onLike(item)
+          if (!item.shareTypes.includes('loan') && item.mutualLike)
+            setMatchItem(item)
         }
 
         setIndex(index + 1)
         setPhotoIndex(0)
       }, FLING_DURATION_MS)
     },
-    [index, items, paint, stopIntro, timers],
+    [index, items, onLike, paint, stopIntro, timers],
   )
 
   function undoSkip() {
@@ -524,7 +539,10 @@ export function SwipeDeck({
   )
 }
 
-function endReason(loadedCount: number, loadMoreFailed: boolean): FeedEndReason {
+function endReason(
+  loadedCount: number,
+  loadMoreFailed: boolean,
+): FeedEndReason {
   if (loadMoreFailed) return 'load-failed'
 
   return loadedCount === 0 ? 'empty' : 'seen-all'

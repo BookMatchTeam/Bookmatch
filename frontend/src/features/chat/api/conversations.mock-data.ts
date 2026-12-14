@@ -30,11 +30,14 @@ const books = {
     title: 'Quarto de despejo',
     photo: '/mock/books/quarto-1.jpg',
   },
-  avessoDaPele: { title: 'O avesso da pele', photo: '/mock/books/avesso-1.jpg' },
+  avessoDaPele: {
+    title: 'O avesso da pele',
+    photo: '/mock/books/avesso-1.jpg',
+  },
 } satisfies Record<string, ChatBook>
 
 /**
- * Conversas de exemplo enquanto a API de mensagens não existe. Pessoas,
+ * Conversas de exemplo preservadas ao lado das conversas reais. Pessoas,
  * capas e mensagens seguem a referência visual de Mensagens.
  */
 export function createMockConversations(): Conversation[] {

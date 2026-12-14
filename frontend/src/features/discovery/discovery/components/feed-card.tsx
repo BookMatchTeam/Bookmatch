@@ -54,7 +54,10 @@ export function FeedCard({
               key={type}
             >
               <span
-                className={cn('size-2 rounded-full', shareTypeDotClassNames[type])}
+                className={cn(
+                  'size-2 rounded-full',
+                  shareTypeDotClassNames[type],
+                )}
               />
               {shareTypeLabels[type]}
             </Badge>
@@ -82,7 +85,9 @@ export function FeedCard({
       <CardContent className="flex flex-none flex-col px-5 pt-4 pb-4.5">
         <p className="flex items-center gap-1.5 text-sm font-medium text-brand-teal">
           <Sparkles className="size-3.5 flex-none" aria-hidden="true" />
-          Na sua cidade
+          {item.shareTypes.includes('loan')
+            ? `Emprestado por ${item.loanDays} dias`
+            : 'Na sua cidade'}
         </p>
         <h2 className="mt-2 text-2xl leading-tight font-semibold tracking-tight">
           {item.title}

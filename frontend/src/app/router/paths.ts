@@ -7,6 +7,7 @@ export const paths = {
   bookshelf: '/estante',
   addBook: '/estante/adicionar-livro',
   matches: '/matches',
+  bookLoanRequests: '/matches/pedidos/:bookId',
   messages: '/mensagens',
   conversation: '/mensagens/:conversationId',
   profile: '/perfil',

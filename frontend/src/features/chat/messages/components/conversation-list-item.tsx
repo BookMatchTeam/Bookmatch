@@ -36,12 +36,15 @@ export function ConversationListItem({
             className="absolute -right-0.5 -bottom-1 size-6.5 text-xs ring-2 ring-background"
             name={partner.name}
             colorSeed={partner.id}
+            photoUrl={partner.photoUrl}
           />
         </span>
 
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-2">
-            <span className="truncate text-base font-semibold">{book.title}</span>
+            <span className="truncate text-base font-semibold">
+              {book.title}
+            </span>
             <time
               className={cn(
                 'ml-auto flex-none text-xs',
