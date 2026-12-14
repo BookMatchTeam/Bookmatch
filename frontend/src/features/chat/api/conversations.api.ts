@@ -171,9 +171,19 @@ export async function getConversation(
       mockConversations.find((conversation) => conversation.id === id) ?? null
     )
   }
-  return conversationFromApi(
-    await apiClient.get<ApiConversation>(`api/conversations/${id}`, { signal }),
-  )
+  try {
+    return conversationFromApi(
+      await apiClient.get<ApiConversation>(`api/conversations/${id}`, {
+        signal,
+      }),
+    )
+  } catch (error) {
+    // Conversa de outra pessoa, inexistente ou com ID inválido: a tela mostra
+    // "Conversa não encontrada" em vez de um erro com nova tentativa.
+    if (isApiError(error) && (error.status === 404 || error.status === 422))
+      return null
+    throw error
+  }
 }
 export async function markConversationAsRead(id: string): Promise<void> {
   if (isExampleConversation(id)) {

@@ -44,6 +44,7 @@ import {
   useSignOutMutation,
   type CompletedSignUp,
 } from '@/features/auth'
+import { useChatRealtime } from '@/features/chat'
 import { useLoanRequestCount } from '@/features/matches'
 import { CompleteProfileDialog } from '@/features/profile'
 import { cn } from '@/lib/utils'
@@ -276,6 +277,9 @@ function AuthenticatedShell({
 }) {
   const signOutMutation = useSignOutMutation()
   const newLoanCount = useLoanRequestCount()
+  const session = useSession()
+  // Conversas e mensagens em tempo real em todo o app logado (ADR-014).
+  useChatRealtime(Boolean(session.data))
   const {
     headerActions: HeaderActions,
     fullHeight,
