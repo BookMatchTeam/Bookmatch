@@ -194,7 +194,7 @@ os reenvios.
 #### Login com Google
 
 `GET /api/auth/google?from=/caminho` é aberto por navegação do navegador e
-responde `302` para o Google. `from` só vale como caminho interno; o padrão é
+responde `302` para o Google, com `prompt=select_account` (o Google sempre mostra a escolha de conta). `from` só vale como caminho interno; o padrão é
 `/descobrir`. O cookie temporário `bookmatch_google_oauth` é HttpOnly,
 SameSite=Lax, `Path=/api/auth/google`, validade de 10 minutos e `Secure` em
 produção. O frontend não recebe tokens Google.
