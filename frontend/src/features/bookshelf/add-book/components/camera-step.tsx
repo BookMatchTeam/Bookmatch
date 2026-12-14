@@ -325,7 +325,7 @@ export function CameraStep({
             onChange={handleFileChange}
           />
           <button
-            className="h-11 justify-self-end text-base font-semibold text-brand-sky focus-visible:underline focus-visible:outline-none disabled:opacity-40"
+            className="-mr-3 h-11 justify-self-end rounded-xl px-3 text-base font-semibold text-brand-sky transition-colors duration-150 hover:bg-brand-sky/10 focus-visible:bg-brand-sky/10 focus-visible:outline-none active:bg-brand-sky/20 disabled:opacity-40 disabled:hover:bg-transparent"
             type="button"
             onClick={onContinue}
             disabled={!canContinue}
