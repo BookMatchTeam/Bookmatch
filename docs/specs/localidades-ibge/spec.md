@@ -62,7 +62,7 @@ tempo de execução.
   estado e 7 dígitos para município. É uma exceção ao ADR-002 (UUID v7),
   registrada no ADR-008.
 - **RN-06**: Os nomes são gravados como o IBGE os devolve, com acentos, hífens
-  e apóstrofos (por exemplo, `Olho-d'Água do Borges`). O script só remove
+  e apóstrofos (por exemplo, `Olho d'Água do Borges`). O script só remove
   espaços nas pontas.
 - **RN-07**: A migration grava as linhas em ordem de código e em comandos
   `INSERT` de no máximo 500 linhas cada.
@@ -251,7 +251,7 @@ Resposta `200`, com `Cache-Control: public, max-age=86400` (trecho):
 ```json
 [
   { "id": 3509502, "name": "Campinas", "uf": "SP" },
-  { "id": 3509601, "name": "Campos do Jordão", "uf": "SP" }
+  { "id": 3509700, "name": "Campos do Jordão", "uf": "SP" }
 ]
 ```
 
@@ -333,7 +333,7 @@ O campo `state` sai da resposta. Cookies, headers e erros não mudam.
 | ID | Dado | Quando | Então | Regra |
 |---|---|---|---|---|
 | CA-01 | Respostas do IBGE válidas, simuladas no teste | O script roda | A migration é gravada com todos os estados e municípios, em ordem de código | RN-01, RN-04, RN-07 |
-| CA-02 | Um município chamado `Olho-d'Água do Borges` | A migration é gerada e aplicada | O nome lido do banco é idêntico ao do IBGE | RN-06 |
+| CA-02 | Um município chamado `Olho d'Água do Borges` | A migration é gerada e aplicada | O nome lido do banco é idêntico ao do IBGE | RN-06 |
 | CA-03 | Um município cujo `microrregiao` vem nulo | O script roda | O município fica ligado ao estado cujo endpoint o devolveu | RN-03 |
 | CA-04 | A requisição dos municípios de um estado falha ou passa de 30 segundos | O script roda | Sai com erro, mostra a URL e não grava arquivo | RN-08 |
 | CA-05 | A lista de estados com 26 itens | O script roda | Sai com erro e não grava arquivo | RN-08 |
@@ -439,9 +439,10 @@ model User {
 
 - As rotas ficam no domínio novo `src/locations`, com os casos de uso
   `list-states` e `search-cities`, um gateway na camada `application` e a
-  implementação Prisma em `infra`, como manda o `ARCHITECTURE.md`. A busca
-  usa SQL parametrizado, porque a ordenação da RN-16 não é expressável pelo
-  client do Prisma.
+  implementação Prisma em `infra`, como manda o `ARCHITECTURE.md`. O filtro
+  por nome usa SQL parametrizado, com os curingas do `LIKE` escapados
+  (RN-14). A ordenação e o limite da RN-16 ficam no caso de uso
+  `search-cities`, para serem testados sem banco.
 - O domínio `auth` não importa código de `locations`. Os casos de uso de
   cadastro pedem a cidade pelo próprio gateway (`findCityById`), e o
   adaptador Prisma de `auth` lê a tabela `cities`. Essa colaboração é
