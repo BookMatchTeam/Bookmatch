@@ -240,8 +240,9 @@ Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.co
 
 ### Livros (`books`)
 
-Spec `docs/specs/cadastro-livro`. As três rotas exigem o cookie de sessão e
-respondem `401` `UNAUTHENTICATED` sem ele.
+Specs `docs/specs/cadastro-livro` e `docs/specs/descoberta-por-cidade`. As
+quatro rotas exigem o cookie de sessão e respondem `401` `UNAUTHENTICATED` sem
+ele.
 
 Formato de um livro, igual na criação e na lista:
 
@@ -309,6 +310,53 @@ e remove todos os metadados. Responde `201` com o livro.
 Responde `200` com a lista de livros do usuário da sessão, do mais novo para
 o mais antigo, sem paginação, e `Cache-Control: no-store`. Sem livros,
 responde `[]`. Livros removidos não aparecem.
+
+#### `GET /api/books/feed?cursor=<cursor>`
+
+Feed da home: os livros `AVAILABLE` e não removidos de outras pessoas da
+cidade do usuário da sessão (mesmo `cityId`, lido do banco a cada chamada).
+Os livros do próprio usuário nunca aparecem. Responde `200` com
+`Cache-Control: no-store`:
+
+```json
+{
+  "items": [
+    {
+      "id": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+      "title": "Macunaíma",
+      "author": "Mário de Andrade",
+      "condition": "GOOD",
+      "shareTypes": ["LOAN", "TRADE"],
+      "loanDays": 21,
+      "photos": [
+        {
+          "id": "0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f",
+          "role": "COVER",
+          "width": 1200,
+          "height": 1600,
+          "url": "/api/books/0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90/photos/0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f"
+        }
+      ],
+      "owner": { "id": "0193a3b2-7c4e-7a1d-9f00-2b6c1d8e4f10", "name": "Ana Souza" },
+      "createdAt": "2026-12-14T15:30:00.000Z"
+    }
+  ],
+  "nextCursor": "MjAyNi0xMi0xNFQxNTozMDowMC4wMDBafDAxOTNjMWEy"
+}
+```
+
+- Cada livro segue o formato acima, sem `status` e com o dono (`id` e nome
+  completo). Nenhum outro dado da conta do dono sai.
+- `items` tem de 0 a 10 livros, do mais novo para o mais antigo (empate pelo
+  `id`). O tamanho da página é fixo.
+- `nextCursor` é um texto opaco: o frontend só o repete em `?cursor=` para
+  pedir a página seguinte. Vem `null` na última página. Um livro publicado
+  enquanto a pessoa rola não repete nem desloca as páginas seguintes.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sem sessão válida |
+| 422 | `VALIDATION_ERROR` | `cursor` vazio ou que a API não consegue ler |
 
 #### `GET /api/books/:bookId/photos/:photoId`
 
