@@ -83,7 +83,8 @@ vez, completa o cadastro antes de entrar.
   `SESSION_JWT_SECRET` com `sub`, `email`, `name` e o destino da RN-20, válido
   por 30 minutos. Atributos: `HttpOnly`, `SameSite=Lax`,
   `Path=/api/auth/google/sign-up`, sem `Domain`, e `Secure` quando
-  `SESSION_COOKIE_SECURE=true`. A pessoa é levada para `/completar-cadastro`.
+  `SESSION_COOKIE_SECURE=true`. A pessoa é levada para o destino da RN-20,
+  onde a área logada abre o pop-up obrigatório de cadastro (RN-22).
 - **RN-16**: A conclusão do cadastro recebe nome, cidade, UF e o aceite dos
   termos, com as mesmas regras do cadastro por senha (nome, cidade, UF e
   termos). O nome vem preenchido com o `name` do Google e pode ser alterado.
@@ -99,7 +100,8 @@ vez, completa o cadastro antes de entrar.
 - **RN-18**: O retorno do Google sempre termina num redirecionamento `302`
   para o frontend (`FRONTEND_URL`):
   - sucesso com conta: para o destino da RN-20;
-  - cadastro pelo Google: para `/completar-cadastro`;
+  - cadastro pelo Google: também para o destino da RN-20, com o cookie da
+    RN-15 (RN-22);
   - erro: para `/entrar?google=<motivo>`, com o motivo `cancelado` (a pessoa
     negou a autorização no Google), `email-nao-verificado` (RN-08),
     `conta-vinculada` (RN-14) ou `falhou` (qualquer outra falha: `state`
@@ -112,6 +114,24 @@ vez, completa o cadastro antes de entrar.
   se for um caminho interno (começa com `/` e não com `//`). Fora disso, ou
   ausente, o destino é `/descobrir`. O destino viaja no cookie da RN-03 e, no
   cadastro, no da RN-15.
+
+**Pop-up de cadastro**
+- **RN-22**: O cadastro pelo Google é concluído num pop-up obrigatório sobre a
+  área logada, e não numa tela de auth. Sem sessão, o `AuthenticatedLayout`
+  consulta `GET /api/auth/google/sign-up`: com cadastro em andamento, mostra o
+  cabeçalho com o nome e o e-mail do Google, um esqueleto no lugar da tela da
+  rota (as telas não são montadas sem sessão) e o pop-up por cima. Com `401`
+  `GOOGLE_SIGN_UP_EXPIRED`, leva para `/entrar`, como sem sessão.
+- **RN-23**: O pop-up não fecha com Esc nem com clique fora. A pessoa só sai
+  dele concluindo o cadastro ou com "Sair da conta", que chama
+  `POST /api/auth/sign-out`. O logout apaga também o cookie da RN-15.
+- **RN-24**: O nome do Google é enviado sem aparecer para edição. O campo de
+  nome só aparece se o nome do Google não passar na regra do cadastro ou se a
+  API responder `INVALID_NAME`.
+- **RN-25**: O pop-up mostra a escolha da foto de perfil, opcional, só com a
+  prévia: a foto não é enviada até existir a spec de foto de perfil.
+- **RN-26**: Ao concluir, o pop-up fecha, a tela da rota é montada e um aviso
+  mostra "Tudo pronto, <primeiro nome>!" e a cidade e a UF escolhidas.
 
 **Contas sem senha**
 - **RN-21**: Uma conta sem senha não entra pelo login por senha: a resposta é
@@ -152,13 +172,13 @@ vincula (RN-12) e segue no passo 6.
 ### Fluxo D: primeira vez pelo Google
 
 5d. Não há conta com o `sub` nem com o e-mail: a API grava o cookie do
-cadastro e redireciona para `/completar-cadastro` (RN-15).
-6d. A tela consulta `GET /api/auth/google/sign-up` e mostra o e-mail e o nome
-do Google.
-7d. A pessoa revisa o nome, informa cidade e UF, aceita os termos e envia
-`POST /api/auth/google/sign-up` (RN-16).
-8d. A API cria a conta, abre a sessão e responde; o frontend leva a pessoa
-para o destino (RN-20).
+cadastro e redireciona para o destino (RN-15, RN-20).
+6d. A área logada consulta `GET /api/auth/google/sign-up` e abre o pop-up
+obrigatório com o primeiro nome e o e-mail do Google (RN-22).
+7d. A pessoa informa UF e cidade, aceita os termos e envia
+`POST /api/auth/google/sign-up` com o nome do Google (RN-16, RN-24).
+8d. A API cria a conta, abre a sessão e responde; o pop-up fecha e a tela do
+destino é montada, com o aviso de conclusão (RN-26).
 
 ### Fluxo E: a pessoa cancela no Google
 
@@ -179,8 +199,9 @@ para `/entrar?google=email-nao-verificado` (RN-08, RN-18).
 ### Fluxo H: cadastro pelo Google expirado
 
 6h. O cookie do cadastro venceu ou não existe: `GET` e `POST` de
-`/api/auth/google/sign-up` respondem `401` `GOOGLE_SIGN_UP_EXPIRED` e a tela
-oferece entrar com o Google de novo (RN-15).
+`/api/auth/google/sign-up` respondem `401` `GOOGLE_SIGN_UP_EXPIRED`. No `GET`,
+a área logada leva para `/entrar`; no `POST`, o pop-up oferece entrar com o
+Google de novo (RN-15, RN-22).
 
 ## Contrato HTTP
 
@@ -223,7 +244,7 @@ Resposta sempre `302` para o frontend (RN-18). Nunca responde em JSON.
 | Situação | `Location` | Cookies |
 |---|---|---|
 | Conta encontrada (RN-11 a RN-13) | `<FRONTEND_URL><destino>` | `bookmatch_session` |
-| Sem conta (RN-15) | `<FRONTEND_URL>/completar-cadastro` | `bookmatch_google_signup` |
+| Sem conta (RN-15) | `<FRONTEND_URL><destino>` | `bookmatch_google_signup` |
 | `error=access_denied` | `<FRONTEND_URL>/entrar?google=cancelado` | — |
 | `email_verified` diferente de `true` (RN-08) | `<FRONTEND_URL>/entrar?google=email-nao-verificado` | — |
 | E-mail vinculado a outro `sub` (RN-14) | `<FRONTEND_URL>/entrar?google=conta-vinculada` | — |
@@ -309,21 +330,19 @@ Sem mudança no contrato. Uma conta sem senha responde `401`
     com a conta Google certa ou use sua senha.";
   - `falhou` ou outro valor: "Não foi possível entrar com o Google. Tente
     novamente."
-- **Nova tela `/completar-cadastro`** (`features/auth/complete-sign-up/`,
-  dentro do `AuthLayout`):
-  - consulta `GET /api/auth/google/sign-up`; mostra o e-mail sem edição e o
-    nome preenchido e editável;
-  - campos nome, cidade, UF e termos, com as mesmas mensagens do cadastro.
-    O schema reaproveita as regras do cadastro, sem e-mail e senha;
+- **Pop-up de cadastro** (`features/auth/complete-sign-up/`, aberto pelo
+  `AuthenticatedLayout`, RN-22 a RN-26):
+  - mostra a foto opcional (só prévia), "Falta pouco, <primeiro nome>!", o
+    e-mail do Google, UF e cidade obrigatórias, os termos e "Sair da conta";
+  - "Concluir cadastro" fica desabilitado até UF, cidade e termos estarem
+    preenchidos;
   - envia `POST /api/auth/google/sign-up`; com sucesso, grava a sessão no
-    cache (como o login) e leva para o `from` da resposta do `GET`;
-  - `GOOGLE_SIGN_UP_EXPIRED` (no `GET` ou no `POST`): mostra que o tempo
-    acabou e um botão para entrar com o Google de novo;
-  - `EMAIL_ALREADY_REGISTERED`: mostra a mensagem e o mesmo botão (RN-17);
-  - erros de campo (`INVALID_NAME`, `INVALID_CITY`, `INVALID_STATE`,
-    `TERMS_NOT_ACCEPTED`) aparecem no campo correspondente.
-- **Rota**: `paths.completeSignUp = '/completar-cadastro'`, carregada sob
-  demanda como as demais.
+    cache (como o login), fecha o pop-up e mostra o aviso de conclusão;
+  - `GOOGLE_SIGN_UP_EXPIRED` ou `EMAIL_ALREADY_REGISTERED` no `POST`: mostra
+    a mensagem e um botão para entrar com o Google de novo (RN-17);
+  - erros de campo (`INVALID_NAME`, `INVALID_CITY`, `TERMS_NOT_ACCEPTED`)
+    aparecem no campo correspondente.
+- A rota `/completar-cadastro` deixa de existir.
 
 ## Configuração
 
@@ -367,7 +386,7 @@ com o JWKS do Google e assina os dois cookies temporários; a troca do `code`
 | CA-12 | Conta `ACTIVE` com o e-mail `ana@gmail.com`, sem `sub` | Conclui o fluxo com o e-mail `Ana@Gmail.com` | A conta é vinculada ao `sub` e entra; a senha continua entrando pelo login por senha | RN-09, RN-12 |
 | CA-13 | Conta `PENDING_VERIFICATION` com o e-mail | Conclui o fluxo | A conta fica `ACTIVE`, vinculada, com a mesma senha, nome, cidade e UF, e entra | RN-13 |
 | CA-14 | Conta com o e-mail vinculada a outro `sub` | Conclui o fluxo | `302` para `/entrar?google=conta-vinculada`; a conta não muda | RN-14 |
-| CA-15 | Nenhuma conta com o `sub` nem com o e-mail | Conclui o fluxo | Nenhum usuário criado; `302` para `/completar-cadastro`; cookie `bookmatch_google_signup` com `Path=/api/auth/google/sign-up` | RN-15 |
+| CA-15 | Nenhuma conta com o `sub` nem com o e-mail | Conclui o fluxo | Nenhum usuário criado; `302` para o destino; cookie `bookmatch_google_signup` com `Path=/api/auth/google/sign-up` | RN-15 |
 | CA-16 | Cookie de cadastro válido | Consulta `GET /api/auth/google/sign-up` | `200` com `email`, `name` e `from`, e `Cache-Control: no-store` | RN-15 |
 | CA-17 | Cookie de cadastro válido | Envia o `POST` com nome, cidade, UF e termos | `200` com o perfil; conta `ACTIVE`, sem senha, vinculada ao `sub`, com o aceite da versão vigente; cookie de sessão gravado e cookie de cadastro apagado | RN-16 |
 | CA-18 | Cookie de cadastro válido | Envia o `POST` com nome de 1 caractere, UF `XX` ou `acceptedTerms: false` | `422` com `INVALID_NAME`, `INVALID_STATE` ou `TERMS_NOT_ACCEPTED`; nada é criado | RN-16 |
@@ -379,7 +398,10 @@ com o JWKS do Google e assina os dois cookies temporários; a troca do `code`
 | CA-24 | Faltam ou são inválidas as variáveis `GOOGLE_*` ou `FRONTEND_URL`, ou `FRONTEND_URL` não está em `CORS_ORIGINS` | A aplicação sobe | A subida falha e lista todos os problemas | Configuração |
 | CA-25 | Frontend em `/entrar?google=conta-vinculada` | A tela abre | Mostra a mensagem do motivo | Frontend |
 | CA-26 | Frontend: primeira entrada pelo Google | Completa o cadastro | Entra no app no destino guardado, com o nome escolhido no cabeçalho | Frontend |
-| CA-27 | Frontend: cadastro expirado | Abre `/completar-cadastro` | Mostra que o tempo acabou e o botão para entrar com o Google | Frontend |
+| CA-27 | Frontend: cadastro expirado | Abre uma rota da área logada sem sessão | Vai para `/entrar` | RN-22 |
+| CA-28 | Frontend: pop-up de cadastro aberto | Aperta Esc ou clica fora | O pop-up continua aberto | RN-23 |
+| CA-29 | Frontend: pop-up de cadastro aberto | Clica em "Sair da conta" | O logout apaga o cookie de cadastro e a pessoa vai para `/entrar`; voltar à área logada leva de novo a `/entrar` | RN-23 |
+| CA-30 | Frontend: pop-up de cadastro | Conclui o cadastro | O pop-up fecha, a tela do destino aparece e o aviso mostra a cidade e a UF | RN-26 |
 
 ## Modelo de dados
 

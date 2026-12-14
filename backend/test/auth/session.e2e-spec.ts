@@ -118,6 +118,22 @@ describe('autenticação por sessão (e2e)', () => {
     expect(out.statusCode).toBe(204);
     expect(cookie(out)).toContain('Max-Age=0');
   });
+  it('apaga no logout o cadastro pelo Google ainda não concluído', async () => {
+    const out = await testApp.request({
+      method: 'POST',
+      url: '/api/auth/sign-out',
+      headers: webClientHeaders,
+    });
+    const cookies = out.headers['set-cookie'] as string[];
+    expect(cookies).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^bookmatch_session=;.*Max-Age=0/),
+        expect.stringMatching(
+          /^bookmatch_google_signup=;.*Max-Age=0.*Path=\/api\/auth\/google\/sign-up/,
+        ),
+      ]),
+    );
+  });
   it('traz a cidade na sessão e a encerra quando a conta é apagada (localidades CA-28, CA-30)', async () => {
     const login = await signIn();
     const before = await session(token(login));

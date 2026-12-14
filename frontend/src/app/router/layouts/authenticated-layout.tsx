@@ -7,7 +7,7 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
   Link,
   NavLink,
@@ -36,17 +36,29 @@ import { UserAvatar } from '@/components/user-avatar'
 import {
   AuthThemeProvider,
   AuthThemeToggle,
+  CompleteSignUpDialog,
+  SignUpDoneToast,
   useAuthTheme,
+  useGoogleSignUp,
   useSession,
   useSignOutMutation,
   type SessionUser,
 } from '@/features/auth'
 import { cn } from '@/lib/utils'
+import { isApiError } from '@/services/api'
 
 interface NavigationItem {
   label: string
   to: string
   icon: LucideIcon
+}
+
+/** Quem aparece no cabeçalho: a conta logada ou o cadastro pelo Google. */
+interface ShellUser {
+  name: string
+  email: string
+  /** Define a cor do avatar de iniciais. */
+  avatarSeed: string
 }
 
 const navigationItems: NavigationItem[] = [
@@ -96,10 +108,27 @@ function ThemedScreen() {
 function SessionGate() {
   const location = useLocation()
   const session = useSession()
+  // Sem sessão, procura um cadastro pelo Google ainda não concluído.
+  const googleSignUp = useGoogleSignUp({ enabled: session.data === null })
+  const [welcomeUser, setWelcomeUser] = useState<SessionUser | null>(null)
+  const dismissWelcome = useCallback(() => setWelcomeUser(null), [])
 
   // Uma falha ao revalidar em segundo plano mantém a sessão já conhecida.
   if (session.data) {
-    return <AuthenticatedShell user={session.data} />
+    return (
+      <AuthenticatedShell
+        user={{
+          name: session.data.name,
+          email: session.data.email,
+          avatarSeed: session.data.id,
+        }}
+        overlay={
+          welcomeUser ? (
+            <SignUpDoneToast user={welcomeUser} onDismiss={dismissWelcome} />
+          ) : null
+        }
+      />
+    )
   }
 
   if (session.isPending) {
@@ -108,20 +137,50 @@ function SessionGate() {
 
   if (session.isError) {
     return (
-      <main className="flex min-h-svh items-center justify-center bg-muted/30 px-4 py-12">
-        <PagePlaceholder
-          eyebrow="Sem conexão"
-          title="Não foi possível verificar sua sessão"
-          description={session.error.message}
-        >
-          <Button
-            onClick={() => session.refetch()}
-            disabled={session.isFetching}
-          >
-            {session.isFetching ? 'Tentando…' : 'Tentar novamente'}
-          </Button>
-        </PagePlaceholder>
-      </main>
+      <ConnectionError
+        description={session.error.message}
+        retrying={session.isFetching}
+        onRetry={() => session.refetch()}
+      />
+    )
+  }
+
+  // Cadastro pelo Google em andamento: a área logada abre com o pop-up
+  // obrigatório por cima. Sem sessão, as telas não são montadas, porque as
+  // chamadas delas à API responderiam 401.
+  if (googleSignUp.data) {
+    return (
+      <AuthenticatedShell
+        user={{
+          name: googleSignUp.data.name,
+          email: googleSignUp.data.email,
+          avatarSeed: googleSignUp.data.email,
+        }}
+        content={<ContentSkeleton />}
+        overlay={
+          <CompleteSignUpDialog
+            signUp={googleSignUp.data}
+            onComplete={setWelcomeUser}
+          />
+        }
+      />
+    )
+  }
+
+  if (googleSignUp.isPending) {
+    return <ShellSkeleton />
+  }
+
+  if (
+    !isApiError(googleSignUp.error) ||
+    googleSignUp.error.code !== 'GOOGLE_SIGN_UP_EXPIRED'
+  ) {
+    return (
+      <ConnectionError
+        description={googleSignUp.error.message}
+        retrying={googleSignUp.isFetching}
+        onRetry={() => googleSignUp.refetch()}
+      />
     )
   }
 
@@ -133,6 +192,30 @@ function SessionGate() {
         from: `${location.pathname}${location.search}${location.hash}`,
       }}
     />
+  )
+}
+
+function ConnectionError({
+  description,
+  retrying,
+  onRetry,
+}: {
+  description: string
+  retrying: boolean
+  onRetry: () => void
+}) {
+  return (
+    <main className="flex min-h-svh items-center justify-center bg-muted/30 px-4 py-12">
+      <PagePlaceholder
+        eyebrow="Sem conexão"
+        title="Não foi possível verificar sua sessão"
+        description={description}
+      >
+        <Button onClick={onRetry} disabled={retrying}>
+          {retrying ? 'Tentando…' : 'Tentar novamente'}
+        </Button>
+      </PagePlaceholder>
+    </main>
   )
 }
 
@@ -150,19 +233,36 @@ function ShellSkeleton() {
           <Skeleton className="size-11 rounded-full" />
         </div>
       </div>
-      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-4 px-4 pb-6">
-        <div className="flex gap-2">
-          <Skeleton className="h-9 w-24 rounded-full" />
-          <Skeleton className="h-9 w-28 rounded-full" />
-          <Skeleton className="h-9 w-24 rounded-full" />
-        </div>
-        <Skeleton className="max-h-150 flex-1 rounded-3xl" />
-      </div>
+      <ContentSkeleton />
     </div>
   )
 }
 
-function AuthenticatedShell({ user }: { user: SessionUser }) {
+/** Esqueleto da tela Descobrir, enquanto o conteúdo não pode ser montado. */
+function ContentSkeleton() {
+  return (
+    <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-4 px-4 pb-6">
+      <div className="flex gap-2">
+        <Skeleton className="h-9 w-24 rounded-full" />
+        <Skeleton className="h-9 w-28 rounded-full" />
+        <Skeleton className="h-9 w-24 rounded-full" />
+      </div>
+      <Skeleton className="max-h-150 flex-1 rounded-3xl" />
+    </div>
+  )
+}
+
+function AuthenticatedShell({
+  user,
+  content,
+  overlay,
+}: {
+  user: ShellUser
+  /** Substitui a tela da rota; sem ele, a rota é montada no `<Outlet />`. */
+  content?: ReactNode
+  /** Pop-up ou aviso exibido por cima da área logada. */
+  overlay?: ReactNode
+}) {
   const signOutMutation = useSignOutMutation()
   const {
     headerActions: HeaderActions,
@@ -170,10 +270,11 @@ function AuthenticatedShell({ user }: { user: SessionUser }) {
     immersive,
   } = findRouteHandle(useMatches())
 
-  if (immersive) {
+  if (immersive && !content) {
     return (
       <main className="flex h-dvh flex-col">
         <Outlet />
+        {overlay}
       </main>
     )
   }
@@ -216,7 +317,7 @@ function AuthenticatedShell({ user }: { user: SessionUser }) {
           </nav>
 
           <div className="flex items-center gap-2">
-            {HeaderActions ? <HeaderActions /> : null}
+            {HeaderActions && !content ? <HeaderActions /> : null}
             <AuthThemeToggle />
             <AccountMenu
               user={user}
@@ -239,13 +340,16 @@ function AuthenticatedShell({ user }: { user: SessionUser }) {
       <main
         className={cn(
           'flex min-h-0 flex-1 flex-col overflow-y-auto',
-          fullHeight ? 'md:pt-4' : 'items-center px-4 py-8 sm:px-6 sm:py-12',
+          fullHeight || content
+            ? 'md:pt-4'
+            : 'items-center px-4 py-8 sm:px-6 sm:py-12',
         )}
       >
-        <Outlet />
+        {content ?? <Outlet />}
       </main>
 
       <BottomNavigation />
+      {overlay}
     </div>
   )
 }
@@ -255,7 +359,7 @@ function AccountMenu({
   isSigningOut,
   onSignOut,
 }: {
-  user: SessionUser
+  user: ShellUser
   isSigningOut: boolean
   onSignOut: () => void
 }) {
@@ -268,7 +372,11 @@ function AccountMenu({
         aria-label="Abrir menu da conta"
         title={user.name}
       >
-        <UserAvatar className="size-11" name={user.name} colorSeed={user.id} />
+        <UserAvatar
+          className="size-11"
+          name={user.name}
+          colorSeed={user.avatarSeed}
+        />
       </DropdownMenuTrigger>
       {/* Sempre abre para baixo: virar para cima jogava o menu para fora da
           tela. Se faltar altura, o próprio menu rola (max-h do conteúdo). */}

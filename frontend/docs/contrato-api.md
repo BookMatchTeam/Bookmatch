@@ -203,8 +203,10 @@ produção. O frontend não recebe tokens Google.
 responde `302` para o frontend. Em caso de sucesso, cria
 `bookmatch_session` e segue para `from`. Na primeira entrada, cria o cookie
 `bookmatch_google_signup` (HttpOnly, SameSite=Lax,
-`Path=/api/auth/google/sign-up`, 30 minutos) e segue para
-`/completar-cadastro`. Sempre apaga `bookmatch_google_oauth`.
+`Path=/api/auth/google/sign-up`, 30 minutos) e também segue para `from`. Lá,
+sem sessão, o `AuthenticatedLayout` consulta o cadastro em andamento e abre o
+pop-up obrigatório que conclui o cadastro. Sempre apaga
+`bookmatch_google_oauth`.
 
 Erros levam a `/entrar?google=` com `cancelado`, `email-nao-verificado`,
 `conta-vinculada` ou `falhou`.
@@ -234,7 +236,7 @@ Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.co
 
 `GET /api/auth/session` lê o cookie e responde `200` com o mesmo perfil e `Cache-Control: no-store`. Após metade da validade, também substitui o cookie. Sem sessão válida ou com usuário inexistente ou inativo, responde `401` `UNAUTHENTICATED`; se a requisição trouxe o cookie, a resposta o apaga.
 
-`POST /api/auth/sign-out` responde `204` e apaga o cookie (`Max-Age=0`), mesmo sem sessão. Os dois endpoints `POST` exigem `X-BookMatch-Client: web` e passam pela checagem de `Origin`; falhas respondem `403` `CSRF_CHECK_FAILED`.
+`POST /api/auth/sign-out` responde `204` e apaga o cookie de sessão e o cookie `bookmatch_google_signup` (`Max-Age=0`), mesmo sem sessão. É a rota do "Sair da conta" do pop-up de cadastro pelo Google. Os dois endpoints `POST` exigem `X-BookMatch-Client: web` e passam pela checagem de `Origin`; falhas respondem `403` `CSRF_CHECK_FAILED`.
 
 ### Livros (`books`)
 

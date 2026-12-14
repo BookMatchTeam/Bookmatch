@@ -21,6 +21,7 @@ import type { ServerResponse } from 'node:http';
 import { UnauthenticatedException } from '../../application/exceptions/unauthenticated.exception.js';
 import { GetSessionUseCase } from '../../application/usecases/get-session/get-session.use-case.js';
 import { SignInUseCase } from '../../application/usecases/sign-in/sign-in.use-case.js';
+import { GoogleOAuthService } from '../google/google-oauth.service.js';
 import { SESSION_COOKIE, SessionCookies } from '../session/session-cookies.js';
 import { SessionTokenService } from '../session/session-token.service.js';
 import { SessionGuard, type SessionRequest } from '../session/session.guard.js';
@@ -37,6 +38,7 @@ export class SessionController {
     private readonly getSession: GetSessionUseCase,
     private readonly tokens: SessionTokenService,
     private readonly cookies: SessionCookies,
+    private readonly oauth: GoogleOAuthService,
   ) {}
 
   @Post('sign-in')
@@ -108,10 +110,15 @@ export class SessionController {
   @Post('sign-out')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Apaga o cookie de sessão, com ou sem sessão válida',
+    summary:
+      'Apaga o cookie de sessão e o do cadastro pelo Google, com ou sem sessão válida',
   })
-  @ApiNoContentResponse({ description: 'Cookie apagado' })
+  @ApiNoContentResponse({ description: 'Cookies apagados' })
   signOut(@Res({ passthrough: true }) response: ServerResponse): void {
-    response.setHeader('Set-Cookie', this.cookies.clear());
+    // "Sair da conta" no pop-up de cadastro pelo Google também usa esta rota.
+    response.setHeader('Set-Cookie', [
+      this.cookies.clear(),
+      this.oauth.clearSignUp(),
+    ]);
   }
 }

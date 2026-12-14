@@ -84,3 +84,27 @@ ambiente e cadastre a URI de retorno no Google Cloud.
 - Configurar `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
   e `FRONTEND_URL` no `.env` de cada ambiente antes do deploy: sem elas a API
   não sobe.
+
+## Atualização: cadastro em pop-up na área logada
+
+O cadastro pelo Google saiu da tela `/completar-cadastro` e virou um pop-up
+obrigatório sobre a área logada (RN-22 a RN-26, CA-27 a CA-30 da spec).
+
+- **Backend**: o callback sem conta redireciona para o destino (`from`), e o
+  `POST /api/auth/sign-out` apaga também o cookie `bookmatch_google_signup`.
+  As rotas `GET` e `POST /api/auth/google/sign-up` não mudaram.
+- **Frontend**: `CompleteSignUpDialog` e `SignUpDoneToast` em
+  `features/auth/complete-sign-up/`, usados pelo `AuthenticatedLayout`. Sem
+  sessão e com cadastro em andamento, o layout mostra o cabeçalho e um
+  esqueleto no lugar da tela da rota, porque as telas chamariam rotas que
+  respondem `401` sem sessão.
+- **Diferenças do mockup**: Estado vem antes de Cidade, porque a busca de
+  cidades depende da UF; o aviso diz "Só a cidade fica pública", porque o
+  bairro não é pedido.
+- **Verificação**: testes e2e do backend para o redirecionamento e o logout;
+  fluxo do frontend conferido no navegador com a API simulada (pop-up vazio e
+  preenchido, Esc e clique fora, conclusão com aviso, "Sair da conta" e
+  cadastro expirado no `GET` e no `POST`), no celular, no desktop e no tema
+  escuro.
+- **Pendência**: a foto do pop-up é só prévia; o envio depende da spec de foto
+  de perfil.

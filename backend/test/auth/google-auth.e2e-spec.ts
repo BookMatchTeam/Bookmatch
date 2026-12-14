@@ -302,7 +302,8 @@ describe('login Google (e2e)', () => {
     async function signUpCookie(from = '/matches') {
       googleReturns({ email: ' Ana@Example.com ' });
       const response = await completeFlow(from);
-      expect(response.headers.location).toBe(`${FRONTEND}/completar-cadastro`);
+      // O cadastro é concluído no pop-up da área logada, no próprio destino.
+      expect(response.headers.location).toBe(`${FRONTEND}${from}`);
       expect(testApp.database.users).toHaveLength(0);
       const signUp = cookieLine(response, 'bookmatch_google_signup');
       expect(signUp).toContain('Max-Age=1800');
