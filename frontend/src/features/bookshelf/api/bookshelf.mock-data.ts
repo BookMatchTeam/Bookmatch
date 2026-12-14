@@ -20,67 +20,11 @@ function nextSaturdayAt14h() {
 }
 
 /**
- * Estante de exemplo enquanto a API não existe. As fotos ficam em
+ * Em andamento e Histórico de exemplo, enquanto as specs de match e
+ * empréstimo não existem. A aba Ofereço já vem da API. As fotos ficam em
  * `public/mock/books`, fora do cache do service worker.
- *
- * É um objeto mutável de propósito: publicar um livro no cadastro o acrescenta
- * aqui, e a Estante passa a mostrá-lo até a página ser recarregada.
  */
-export const mockBookshelf: Bookshelf = {
-  offered: [
-    {
-      id: 'offer-dom-casmurro',
-      title: 'Dom Casmurro',
-      author: 'Machado de Assis',
-      photo: '/mock/books/dom-1.jpg',
-      shareTypes: ['trade'],
-      status: 'matched',
-      likes: 4,
-      matches: 1,
-    },
-    {
-      id: 'offer-capitaes-da-areia',
-      title: 'Capitães da Areia',
-      author: 'Jorge Amado',
-      photo: '/mock/books/capitaes-1.jpg',
-      shareTypes: ['loan'],
-      status: 'lent',
-      likes: 3,
-      matches: 0,
-      note: 'Com João até 20 dez',
-    },
-    {
-      id: 'offer-memorias-postumas',
-      title: 'Memórias póstumas de Brás Cubas',
-      author: 'Machado de Assis',
-      photo: '/mock/books/memorias-1.jpg',
-      shareTypes: ['loan'],
-      status: 'available',
-      likes: 2,
-      matches: 0,
-    },
-    {
-      id: 'offer-grande-sertao',
-      title: 'Grande sertão: veredas',
-      author: 'Guimarães Rosa',
-      photo: '/mock/books/sertao-1.jpg',
-      shareTypes: ['donation'],
-      status: 'arranged',
-      likes: 5,
-      matches: 0,
-      note: 'Paula busca no sábado',
-    },
-    {
-      id: 'offer-paixao-gh',
-      title: 'A paixão segundo G.H.',
-      author: 'Clarice Lispector',
-      photo: '/mock/books/gh-1.jpg',
-      shareTypes: ['trade'],
-      status: 'paused',
-      likes: 1,
-      matches: 0,
-    },
-  ],
+export const mockBookshelf: Omit<Bookshelf, 'offered'> = {
   activities: [
     {
       kind: 'trade-match',

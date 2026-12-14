@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { paths } from '@/app/router/paths'
@@ -49,6 +50,8 @@ function AddBookCard() {
 function OfferedBookCard({ book }: { book: OfferedBook }) {
   const { seal, status, highlighted } = describeOfferedBook(book)
   const [mainType] = book.shareTypes
+  // Foto que não carrega (404): o card fica com o espaço da capa vazio.
+  const [photoFailed, setPhotoFailed] = useState(false)
 
   return (
     <article
@@ -58,12 +61,15 @@ function OfferedBookCard({ book }: { book: OfferedBook }) {
       )}
     >
       <div className="relative h-37.5 overflow-hidden rounded-2xl bg-brand-mint">
-        <img
-          className="size-full object-cover"
-          src={book.photo}
-          alt={`Sua foto de ${book.title}`}
-          loading="lazy"
-        />
+        {book.photo && !photoFailed ? (
+          <img
+            className="size-full object-cover"
+            src={book.photo}
+            alt={`Sua foto de ${book.title}`}
+            loading="lazy"
+            onError={() => setPhotoFailed(true)}
+          />
+        ) : null}
         {mainType ? (
           <span className="absolute top-2 left-2 flex h-6 items-center gap-1.5 rounded-full bg-card px-2.5 text-xs font-semibold text-card-foreground">
             <span

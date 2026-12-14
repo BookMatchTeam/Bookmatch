@@ -1,4 +1,4 @@
-import { Check, Plus, Sparkles } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import {
   Controller,
@@ -12,7 +12,6 @@ import { cn } from '@/lib/utils'
 
 import { shareTypes, type ShareType } from '../../api/bookshelf.types'
 import { shareTypeDotClassNames, shareTypeLabels } from '../../lib/share-type'
-import { mockDeliveryPlaces } from '../add-book.mock-data'
 import {
   bookConditionLabels,
   bookConditions,
@@ -20,8 +19,7 @@ import {
   type AddBookFormInput,
   type AddBookFormValues,
 } from '../add-book.schema'
-import type { BookPhoto } from '../add-book.types'
-import { MAX_PHOTOS } from './camera-step'
+import { photoSlots, type BookPhotos } from '../add-book.types'
 import { StepHeader } from './step-header'
 
 const shareTypeHints: Record<ShareType, string> = {
@@ -30,11 +28,6 @@ const shareTypeHints: Record<ShareType, string> = {
   donation: 'Fica com a pessoa',
 }
 
-const placeOptions = mockDeliveryPlaces.map((place) => ({
-  value: place.id,
-  label: place.label,
-}))
-
 const fieldClassName = 'h-12 rounded-xl px-3.5 text-base md:text-base'
 const labelClassName = 'text-sm font-semibold text-secondary-foreground'
 
@@ -42,7 +35,7 @@ type AddBookForm = UseFormReturn<AddBookFormInput, unknown, AddBookFormValues>
 
 interface DetailsStepProps {
   form: AddBookForm
-  photos: BookPhoto[]
+  photos: BookPhotos
   onBack: () => void
   onAddPhoto: () => void
   onReview: (values: AddBookFormValues) => void
@@ -56,6 +49,10 @@ export function DetailsStep({
   onReview,
 }: DetailsStepProps) {
   const selectedTypes = useWatch({ control: form.control, name: 'shareTypes' })
+  const taken = photoSlots.flatMap((slot) => {
+    const photo = photos[slot]
+    return photo ? [{ slot, photo }] : []
+  })
 
   return (
     <section className="flex h-full flex-col" aria-label="Detalhes do livro">
@@ -68,15 +65,15 @@ export function DetailsStep({
       >
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pt-4.5 pb-6">
           <div className="flex gap-2.5">
-            {photos.map((photo, index) => (
+            {taken.map(({ slot, photo }, index) => (
               <img
                 className="h-20 w-16 rounded-lg object-cover"
-                src={photo.src}
+                src={photo.url}
                 alt={`Foto ${index + 1} do livro`}
-                key={photo.id}
+                key={slot}
               />
             ))}
-            {photos.length < MAX_PHOTOS ? (
+            {taken.length < photoSlots.length ? (
               <button
                 className="flex h-20 w-16 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-brand-teal/40 bg-brand-mint text-xs font-semibold text-secondary-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 type="button"
@@ -87,11 +84,6 @@ export function DetailsStep({
               </button>
             ) : null}
           </div>
-
-          <p className="-mt-1.5 flex items-start gap-2 rounded-lg bg-brand-mint px-3 py-2.5 text-sm leading-snug text-brand-teal">
-            <Sparkles className="mt-0.5 size-4 flex-none" aria-hidden="true" />
-            Reconhecemos o livro pela capa. Confira se está certo.
-          </p>
 
           <div className="flex flex-col gap-3">
             <FormField
@@ -222,16 +214,6 @@ export function DetailsStep({
               />
             </ChoiceGroup>
           ) : null}
-
-          <FormField
-            control={form.control}
-            name="placeId"
-            as="select"
-            label="Onde você pode entregar"
-            labelClassName="text-base font-semibold text-foreground"
-            fieldClassName="h-13 rounded-xl px-3.5 text-base"
-            options={placeOptions}
-          />
         </div>
 
         <div className="flex-none border-t border-muted px-5 pt-3 pb-6">

@@ -16,14 +16,22 @@ export const bookConditionLabels: Record<BookCondition, string> = {
 export const loanDurationsDays = [15, 21, 30] as const
 
 export const addBookSchema = z.object({
-  title: z.string().trim().min(1, 'Informe o título do livro.'),
-  author: z.string().trim().min(1, 'Informe quem escreveu o livro.'),
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Informe o título do livro.')
+    .max(200, 'O título pode ter até 200 caracteres.'),
+  author: z
+    .string()
+    .trim()
+    .min(1, 'Informe quem escreveu o livro.')
+    .max(150, 'O autor pode ter até 150 caracteres.'),
   condition: z.enum(bookConditions),
   shareTypes: z
     .array(z.enum(shareTypes))
     .min(1, 'Escolha pelo menos um jeito de compartilhar.'),
+  /** Só é enviado quando o livro aceita empréstimo (RN-04). */
   loanDays: z.literal(loanDurationsDays),
-  placeId: z.string().min(1, 'Escolha onde você pode entregar.'),
 })
 
 export type AddBookFormInput = z.input<typeof addBookSchema>
