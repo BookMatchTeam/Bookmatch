@@ -1,13 +1,11 @@
 import {
   Bell,
-  Handshake,
   Lock,
   LogOut,
   Mail,
   MapPin,
   Pencil,
   Shield,
-  Target,
   UserRound,
 } from 'lucide-react'
 
@@ -19,7 +17,6 @@ import { useSession, useSignOutMutation } from '@/features/auth'
 import { useMyProfile } from '../api/profile.queries'
 import type { ProfilePreferences } from '../api/profile.types'
 import { ScreenHeader } from '../components/screen-header'
-import { pluralize } from '../lib/profile-format'
 import { AppearanceRow } from './components/appearance-row'
 import { SettingsGroup, SettingsRow } from './components/settings-group'
 
@@ -52,22 +49,6 @@ export function SettingsPage() {
             icon={MapPin}
             label="Cidade e estado"
             value={user && `${user.city.name}, ${user.city.uf}`}
-          />
-        </SettingsGroup>
-
-        <SettingsGroup title="Trocas e entregas">
-          <SettingsRow
-            icon={Target}
-            label="Distância do Descobrir"
-            value={preferences && `Até ${preferences.discoveryRadiusKm} km`}
-          />
-          <SettingsRow
-            icon={Handshake}
-            label="Onde posso entregar"
-            value={
-              preferences &&
-              pluralize(preferences.deliverySpotsCount, 'lugar', 'lugares')
-            }
           />
         </SettingsGroup>
 
