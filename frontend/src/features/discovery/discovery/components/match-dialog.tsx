@@ -9,15 +9,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
-import type { BookFeedItem } from '../discovery.types'
+import type { FeedBook } from '../discovery.types'
 import { getFirstName } from '../feed-item-format'
 import { ShelfScene } from './shelf-scene'
 
 interface MatchDialogProps {
   /** Livro curtido que gerou o match; `null` fecha o modal. */
-  item: BookFeedItem | null
+  item: FeedBook | null
   onClose: () => void
-  onStartChat: (item: BookFeedItem) => void
+  onStartChat: (item: FeedBook) => void
 }
 
 export function MatchDialog({ item, onClose, onStartChat }: MatchDialogProps) {
@@ -39,9 +39,9 @@ function MatchContent({
   mutualLike,
   onStartChat,
 }: {
-  item: BookFeedItem
-  mutualLike: NonNullable<BookFeedItem['mutualLike']>
-  onStartChat: (item: BookFeedItem) => void
+  item: FeedBook
+  mutualLike: NonNullable<FeedBook['mutualLike']>
+  onStartChat: (item: FeedBook) => void
 }) {
   const ownerFirstName = getFirstName(item.owner.name)
 

@@ -3,6 +3,7 @@ import {
   BOOK_PHOTO_STORAGE,
   CREATE_BOOK_GATEWAY,
   GET_BOOK_PHOTO_GATEWAY,
+  LIST_BOOK_FEED_GATEWAY,
   LIST_MY_BOOKS_GATEWAY,
 } from '../../src/books/infra/books.tokens.js';
 import { InMemoryBookPhotoStorage } from '../../src/books/testing/in-memory-book-photo-storage.js';
@@ -28,6 +29,7 @@ export async function createBooksTestApp(): Promise<BooksTestApp> {
       { provide: CREATE_BOOK_GATEWAY, useValue: database },
       { provide: LIST_MY_BOOKS_GATEWAY, useValue: database },
       { provide: GET_BOOK_PHOTO_GATEWAY, useValue: database },
+      { provide: LIST_BOOK_FEED_GATEWAY, useValue: database },
       { provide: BOOK_PHOTO_STORAGE, useValue: storage },
     ],
   });

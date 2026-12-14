@@ -60,14 +60,10 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.discovery,
         lazy: async () => {
-          const [{ DiscoveryPage }, { DiscoveryFilters }] = await Promise.all([
-            import('@/features/discovery/discovery/discovery-page'),
-            import('@/features/discovery/discovery/components/discovery-filters'),
-          ])
-          const handle: AuthenticatedRouteHandle = {
-            headerActions: DiscoveryFilters,
-            fullHeight: true,
-          }
+          const { DiscoveryPage } = await import(
+            '@/features/discovery/discovery/discovery-page'
+          )
+          const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
           return { Component: DiscoveryPage, handle }
         },
