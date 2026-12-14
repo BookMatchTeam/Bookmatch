@@ -266,6 +266,22 @@ os dados das telas. O log `account_name_changed` contém só o `userId`.
 | 422 | `VALIDATION_ERROR` | Nome ausente ou de tipo errado |
 | 422 | `INVALID_NAME` | Nome fora do limite após remover espaços das pontas |
 
+#### `DELETE /api/me`
+
+Exclui de forma permanente a conta da sessão, criada por e-mail ou pelo Google
+(spec `docs/specs/excluir-conta`). Exige sessão, `X-BookMatch-Client: web` e
+`Origin` permitido, sem corpo. O banco apaga junto aceites, códigos, gêneros e
+todos os livros com formas e fotos; a API apaga as pastas do usuário e dos
+livros no Garage. Responde `204`, `Cache-Control: no-store`, e apaga o cookie
+de sessão e o `bookmatch_google_signup` (`Max-Age=0`). O frontend descarta a
+sessão e o cache com `clearSession`, e o `AuthenticatedLayout` leva a pessoa
+para `/entrar`. O log `account_deleted` contém só o `userId`.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sessão ausente, inválida ou conta já excluída (o cookie é apagado) |
+| 403 | `CSRF_CHECK_FAILED` | Header ausente ou `Origin` fora da lista |
+
 `POST /api/auth/sign-out` responde `204` e apaga o cookie de sessão e o cookie `bookmatch_google_signup` (`Max-Age=0`), mesmo sem sessão. É a rota do "Sair da conta" do pop-up de cadastro pelo Google. Os dois endpoints `POST` exigem `X-BookMatch-Client: web` e passam pela checagem de `Origin`; falhas respondem `403` `CSRF_CHECK_FAILED`.
 
 ### Livros (`books`)

@@ -18,4 +18,5 @@ export { useGoogleSignUp } from './complete-sign-up/complete-sign-up.queries'
 export type { CompletedSignUp } from './complete-sign-up/complete-sign-up.queries'
 
 export { useChangeName } from './api/change-name.queries'
+export { useDeleteAccount } from './api/delete-account.queries'
 export { accountFieldsSchema } from './schemas/account-fields.schema'
