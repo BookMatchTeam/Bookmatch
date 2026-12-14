@@ -1,0 +1,64 @@
+# ADR-011: Domínio `profiles` para o perfil do usuário
+
+- **Status:** Proposto
+- **Data:** 2026-12-14
+
+## Contexto
+
+A spec `docs/specs/foto-perfil` grava a primeira informação de perfil do
+BookMatch: a foto, escolhida no pop-up do cadastro pelo Google e guardada no
+Garage (ADR-006). A spec de armazenamento já previa a foto "no domínio de
+perfil do usuário", e a tela de perfil, ainda com dados de exemplo no
+frontend, vai trazer bio, estatísticas e avaliações.
+
+A conta, a sessão e a tabela `users` pertencem ao `auth`. A foto, porém, muda
+por motivos diferentes da conta (a pessoa troca a foto sem mexer no login), é
+vista por outros usuários (matches e mensagens) e precisa de tratamento de
+imagem, que só o `books` fazia, dentro do próprio domínio.
+
+## Decisão
+
+- Criar o domínio **`src/profiles`**, com os casos de uso
+  `change-profile-photo` e `get-profile-photo`, seguindo o `ARCHITECTURE.md`.
+- **Dados:** a foto atual fica na coluna `users.profile_photo_id`. O
+  `profiles` é o único que grava essa coluna. O `auth` a lê, pelo mapper do
+  `User`, só para devolver o endereço da foto nos dados da sessão.
+- **Endereço da foto:** a função `profilePhotoUrl`, em
+  `src/shared/infra/http`, monta o endereço da rota de foto. Ela fica em
+  `shared` porque os dois domínios a usam: o `profiles` na resposta do envio
+  e o `auth` na sessão. Assim o `auth` não importa nada do `profiles`.
+- **Sessão:** como o `books` (ADR-010), o `profiles` usa o `SessionGuard`
+  exportado pelo `AuthModule`, só na camada `infra`.
+- **Tratamento de imagens:** o código com o `sharp` sai de
+  `books/infra/image` para o módulo técnico **`src/image`**
+  (`convertToWebp`), sem regra de negócio. Cada domínio mantém o próprio
+  contrato na `application` e as próprias medidas: fotos de livro cabem em
+  1600 px; a foto de perfil é recortada num quadrado de até 512 px. Cada
+  adaptador traduz o `UnreadableImageError` para a exception do seu domínio.
+- **Armazenamento:** a foto é gravada pelo `ObjectStorageService` por um
+  adaptador próprio (`GarageProfilePhotoStorage`), na chave
+  `storageKeys.profilePhoto`, que já existia.
+
+## Alternativas consideradas
+
+- **Foto dentro de `auth`:** descartada. A foto não é conta nem sessão, e o
+  perfil vai crescer com dados que não têm relação com o login.
+- **Tabela própria `profiles`:** descartada por ora. Com uma coluna só, a
+  tabela nova exigiria criar a linha junto com a conta nos dois cadastros.
+  Pode ser criada quando o perfil tiver mais dados.
+- **`auth` importar o endereço da foto do `profiles`:** descartada. Criaria
+  dependência nos dois sentidos, já que o `profiles` usa o `SessionGuard` do
+  `auth`.
+- **Copiar o código do `sharp` no `profiles`:** descartada. A leitura segura
+  da imagem (formatos, limite de pixels, arquivo truncado, metadados) ficaria
+  em dois lugares.
+
+## Consequências
+
+- `profiles` depende de `auth` (só do `SessionGuard`), de `storage` e de
+  `image`. O `auth` não depende de `profiles`, mas lê a coluna que o
+  `profiles` grava.
+- A tabela `users` passa a ter colunas de dois domínios. Se o perfil crescer,
+  a separação em tabela própria é uma nova decisão.
+- O `books` passa a usar o módulo `image`; o comportamento das fotos de livro
+  não muda.
