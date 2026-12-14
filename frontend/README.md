@@ -18,6 +18,7 @@ cp .env.example .env.local
 npm install
 npm run dev       # servidor de desenvolvimento com HMR
 npm run lint      # oxlint
+npm test          # testes unitarios (Vitest)
 npm run build     # checagem de tipos (tsc -b) + build de producao em dist/
 npm run preview   # serve o dist/ localmente
 ```

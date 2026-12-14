@@ -31,7 +31,7 @@ Frontend (`cd frontend`, Node 24, veja `.nvmrc`):
 
 ```bash
 npm run dev
-npm run lint && npm run build
+npm run lint && npm test && npm run build
 ```
 
 ## Antes de concluir uma tarefa

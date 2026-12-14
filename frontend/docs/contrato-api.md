@@ -650,14 +650,20 @@ vazio. A rota não traz e-mail nem outro dado da conta.
 
 ### `POST /api/me/books/:bookId/loan-requests/seen`
 
-Sem corpo. Marca como vistos os pedidos `PENDING` do livro que já existiam
-na abertura, sem sobrescrever uma leitura anterior.
+```json
+{ "requestIds": ["0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f"] }
+```
+
+`requestIds` traz os pedidos que a tela mostrou, até 500. Marca como vistos
+só os que são pedidos `PENDING` desse livro, sem sobrescrever uma leitura
+anterior. IDs de outro livro, já encerrados ou inexistentes são ignorados, e
+um pedido que chegou depois de a tela carregar continua novo.
 
 Resposta `204`.
 
 | Status | `code` | Quando |
 |---|---|---|
-| 422 | `VALIDATION_ERROR` | `bookId` que não é UUID |
+| 422 | `VALIDATION_ERROR` | `bookId` que não é UUID, ou `requestIds` ausente, que não é lista, com item que não é UUID ou com mais de 500 itens |
 | 404 | `BOOK_NOT_FOUND` | Livro removido ou pertencente a outra pessoa |
 
 ### `POST /api/loan-requests/:requestId/approve`
@@ -837,3 +843,55 @@ Resposta `204`.
 |---|---|---|
 | 422 | `VALIDATION_ERROR` | `conversationId` que não é UUID |
 | 404 | `CONVERSATION_NOT_FOUND` | Conversa inexistente ou usuário fora dos participantes |
+
+## Tempo real (WebSocket)
+
+Mensagens e conversas novas chegam sem recarregar a tela por um WebSocket:
+`wss://api-bookmatch.galpao.tech/api/realtime` (em desenvolvimento,
+`ws://localhost:3000/api/realtime`). A decisão está no
+[ADR-014](../../backend/docs/adr/014-tempo-real-por-websocket.md).
+
+O navegador envia o cookie de sessão no upgrade. A API recusa antes de abrir
+a conexão, com status HTTP e sem corpo JSON:
+
+| Status | Quando |
+|---|---|
+| 404 | Caminho diferente de `/api/realtime` |
+| 403 | `Origin` ausente ou fora da lista do CORS |
+| 401 | Sessão ausente, inválida ou expirada |
+
+O canal só vai do servidor para o cliente: enviar mensagem continua sendo
+`POST /api/conversations/:conversationId/messages`, e o que o cliente
+escreve no socket é ignorado (no máximo 1 KiB por quadro). Os eventos são
+JSON:
+
+```json
+{
+  "type": "message.created",
+  "conversationId": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60",
+  "message": {
+    "id": "0193d1a2-0000-7000-8000-000000000002",
+    "kind": "TEXT",
+    "text": "Oi, Bia! Posso buscar sábado de manhã?",
+    "sentAt": "2026-12-14T16:05:00.000Z",
+    "fromMe": false
+  }
+}
+```
+
+```json
+{ "type": "conversation.created", "conversationId": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60" }
+```
+
+- `message.created` vai para todos os participantes, inclusive para quem
+  enviou (outras abas e aparelhos), com `fromMe` do ponto de vista de quem
+  recebe. `message` tem o formato de `messages` da conversa. O evento não
+  altera a leitura.
+- `conversation.created` vai para os dois participantes quando um empréstimo
+  é aprovado.
+- Tipos desconhecidos devem ser ignorados.
+- O servidor manda `ping` a cada 30 segundos e fecha a conexão que não
+  responder. Quando a sessão expira, fecha com o código `4401`; o cliente
+  confere a sessão em vez de reconectar.
+- Eventos emitidos com a conexão caída não são reenviados. Ao conectar ou
+  reconectar, o cliente busca de novo as conversas.

@@ -46,7 +46,6 @@ sobre esse livro, com o aviso "Empréstimo aprovado", e podem trocar mensagens.
 | Avaliações, nota, livros que circularam, devoluções no prazo, distância em km, selo "Melhor nota" e ordenação "Melhor avaliação" | Esses dados não existem no banco. A tela de quem pediu mostra só o que existe (RN-16) |
 | Perfil público completo de outra pessoa | "Ver perfil" abre um resumo dentro da própria tela de quem pediu (RN-17) |
 | Notificações push ou por e-mail | O aviso para quem pediu é o status na aba Enviados e a conversa nova em Mensagens (RN-26) |
-| Mensagens em tempo real (WebSocket) | A conversa aberta busca mensagens novas de tempos em tempos (RN-35) |
 | Paginação de pedidos, conversas e mensagens | O volume atual é pequeno. As rotas devolvem tudo |
 | Atalhos "Sugerir um local", "Sugerir um horário" e "Obrigada" da conversa | Não são necessários para combinar a entrega. O campo de mensagem basta |
 | Botão "Ver" do card do livro na conversa | Continua sem ação, como hoje. Depende da tela de detalhes do empréstimo |
@@ -120,15 +119,15 @@ sobre esse livro, com o aviso "Empréstimo aprovado", e podem trocar mensagens.
     sem avaliações", o selo "Nova" quando a conta foi criada há menos de
     30 dias, "Pediu <tempo>" e os botões "Ver perfil" e "Emprestar".
 
-  O tempo segue o formato: "agora" (menos de 1 minuto), "há N min", "há N h"
-  (no mesmo dia de calendário), "ontem" (no dia anterior) e "há N dias"
+  O tempo segue o formato: "agora" (menos de 1 minuto), "há N min" (menos de
+  1 hora), "há N h" (no mesmo dia de calendário), "ontem" (no dia anterior) e "há N dias"
   (antes disso).
 - **RN-17**: "Ver perfil" abre um painel com a foto (ou as iniciais), o nome,
   a cidade com a UF, "Na BookMatch desde <mês> de <ano>", o "Sobre mim" e os
   gêneros favoritos. Sem "Sobre mim" nem gêneros, cada parte some do painel.
-- **RN-18**: Abrir a tela de quem pediu marca como vistos todos os pedidos
-  `PENDING` daquele livro. Isso vale para os pedidos que já existiam quando a
-  tela foi aberta. Um pedido marcado como visto continua visto.
+- **RN-18**: Abrir a tela de quem pediu marca como vistos os pedidos
+  `PENDING` daquele livro que a tela mostrou. Um pedido que chega depois de a
+  tela carregar continua novo. Um pedido marcado como visto continua visto.
 - **RN-19**: Só o dono vê os pedidos de um livro. Para outra pessoa, ou para um
   livro removido, a rota responde `404` `BOOK_NOT_FOUND`. Um livro do dono sem
   pedidos pendentes, inclusive um livro já emprestado, mostra a lista vazia,
@@ -222,10 +221,13 @@ sobre esse livro, com o aviso "Empréstimo aprovado", e podem trocar mensagens.
     título e "N dias a partir da entrega";
   - na lista, a prévia "Empréstimo aprovado" enquanto a única mensagem for a
     automática.
-- **RN-35**: Com uma conversa real aberta, o frontend busca as mensagens a cada
-  10 segundos. A lista de conversas é buscada ao abrir a tela e ao voltar o
-  foco para a janela. Uma mensagem enviada aparece na hora, sem esperar a
-  busca seguinte.
+- **RN-35**: Mensagens e conversas novas chegam em tempo real por WebSocket,
+  sem busca periódica e sem a pessoa precisar recarregar o app. Uma mensagem
+  enviada aparece na hora para quem enviou e, na conversa aberta e na lista,
+  para a outra pessoa assim que a API a grava. A conversa criada por uma
+  aprovação aparece na lista dos dois. Ao conectar, ao reconectar depois de
+  uma queda e ao voltar o app para o primeiro plano ou a rede, o frontend
+  busca de novo as conversas, para recuperar o que chegou nesse intervalo.
 - **RN-36**: Se a lista de conversas reais falhar, a tela de Mensagens mostra
   as conversas de exemplo e o aviso "Não foi possível carregar suas conversas"
   com o botão "Tentar novamente".
@@ -262,7 +264,7 @@ contas do mesmo dono do projeto, com a mesma cidade.
 14. Clara abre a conversa e vê a tela 5: "Bia aprovou seu pedido de Torto
     arado…" (RN-29). A conversa passa a lida (RN-32).
 15. Clara escreve uma mensagem. Ela aparece na hora (RN-30, RN-35), e Bia a
-    recebe na conversa aberta em até 10 segundos (RN-35).
+    recebe na conversa aberta em tempo real, sem recarregar (RN-35).
 
 2a. O livro não tem `LOAN`: a curtida fica na memória da tela, sem chamar a
 API (RN-02).
@@ -408,13 +410,19 @@ vazio. A rota não traz e-mail nem outro dado da conta.
 
 ### `POST /api/me/books/:bookId/loan-requests/seen`
 
-Sem corpo. Marca como vistos os pedidos `PENDING` do livro (RN-18).
+```json
+{ "requestIds": ["0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f"] }
+```
+
+`requestIds` traz os pedidos que a tela mostrou, até 500. Marca como vistos
+só os pedidos `PENDING` do livro entre eles (RN-18). Os outros IDs são
+ignorados.
 
 Resposta `204`.
 
 | Status | `code` | Quando |
 |---|---|---|
-| 422 | `VALIDATION_ERROR` | `bookId` que não é UUID |
+| 422 | `VALIDATION_ERROR` | `bookId` que não é UUID, ou `requestIds` ausente, que não é lista de UUIDs ou com mais de 500 itens |
 | 404 | `BOOK_NOT_FOUND` | RN-19 |
 
 ### `POST /api/loan-requests/:requestId/approve`
@@ -587,6 +595,20 @@ Resposta `204`.
 | 422 | `VALIDATION_ERROR` | `conversationId` que não é UUID |
 | 404 | `CONVERSATION_NOT_FOUND` | RN-28 |
 
+### Tempo real (`/api/realtime`)
+
+WebSocket no mesmo servidor da API (RN-35), detalhado no ADR-014 e no
+`frontend/docs/contrato-api.md`:
+
+- o upgrade exige o cookie de sessão (`401`) e um `Origin` permitido (`403`);
+- o canal só vai do servidor para o cliente. O envio continua pelo
+  `POST /api/conversations/:conversationId/messages`;
+- `message.created` (com a mensagem no formato de `messages` e o `fromMe` de
+  quem recebe) vai para os participantes da conversa, e
+  `conversation.created` vai para os dois participantes na aprovação;
+- o servidor manda `ping` a cada 30 segundos e fecha com `4401` quando a
+  sessão expira.
+
 ### Rotas existentes que mudam
 
 - `GET /api/books/feed`: deixa de trazer os livros já pedidos pelo usuário da
@@ -595,8 +617,8 @@ Resposta `204`.
 
 ### Documentação a atualizar
 
-- `frontend/docs/contrato-api.md`: as seções novas "Empréstimos (`loans`)" e
-  "Conversas (`chat`)", com as rotas acima, a exclusão no feed e o `LENT` em
+- `frontend/docs/contrato-api.md`: as seções novas "Empréstimos (`loans`)",
+  "Conversas (`chat`)" e "Tempo real (WebSocket)", com as rotas acima, a exclusão no feed e o `LENT` em
   `GET /api/me/books`.
 - Swagger: as rotas novas, com as tags `loans` e `chat`, e os formatos das
   respostas.
@@ -607,7 +629,9 @@ Resposta `204`.
   criada pela aprovação e a mensagem automática.
 - `backend/docs/adr/010-dominio-books.md`: uma atualização com o status `LENT`,
   gravado pelo `loans`, e a leitura de `loan_requests` no feed.
-- `backend/docs/adr/README.md`: os ADRs 012 e 013 no índice.
+- `backend/docs/adr/014-tempo-real-por-websocket.md` (novo): o WebSocket de
+  conversas e mensagens (RN-35).
+- `backend/docs/adr/README.md`: os ADRs 012, 013 e 014 no índice.
 - `docs/modelos-tabelas.md`: as tabelas, relações e estados novos.
 
 ## Critérios de aceite
@@ -659,7 +683,7 @@ Resposta `204`.
 | CA-43 | Uma conversa real e as de exemplo | Clara abre Mensagens | A real aparece junto com as de exemplo, na ordem da última mensagem, e a busca encontra as duas | RN-33 |
 | CA-44 | Uma conversa de exemplo | Clara envia uma mensagem nela | Nenhuma chamada à API de conversas | RN-33 |
 | CA-45 | Conversa real só com a mensagem automática | Clara vê a lista e abre a conversa | A prévia é "Empréstimo aprovado". O cabeçalho mostra "Bia Martins" e "Empréstimo · Torto arado", e o card mostra "Empréstimo", "Aprovado" e "30 dias a partir da entrega" | RN-34 |
-| CA-46 | A conversa aberta por Bia | Clara envia uma mensagem | A mensagem aparece para Clara na hora, e para Bia em até 10 segundos | RN-35 |
+| CA-46 | A conversa aberta por Bia | Clara envia uma mensagem | A mensagem aparece para Clara na hora, e para Bia em tempo real, sem recarregar | RN-35 |
 | CA-47 | `GET /api/conversations` falha | Clara abre Mensagens | As conversas de exemplo aparecem, com "Não foi possível carregar suas conversas" e "Tentar novamente" | RN-36 |
 
 ## Modelo de dados
@@ -780,7 +804,10 @@ A migration é criada com
     do usuário da sessão em `loan_requests` (RN-09).
   - As rotas usam o `SessionGuard` exportado pelo `AuthModule`, como `books`
     e `profiles`.
-  - Nenhuma dependência nova.
+  - O WebSocket (ADR-014) usa o pacote `ws` (dependência nova), ligado ao
+    servidor HTTP do Nest. O `RealtimeHub` fica em `shared/infra/realtime`, e
+    `send-message` e `approve-loan-request` avisam pelas portas
+    `MessageSentNotifier` e `LoanApprovedNotifier`.
 - Frontend:
   - O contexto `matches` ganha `api/` com as chamadas de pedido, Pedidos,
     quem pediu, `seen`, aprovação e Enviados, e as telas `matches`
@@ -798,4 +825,9 @@ A migration é criada com
     exporta a chave das queries de conversa, para a aprovação atualizar a
     lista.
   - A Estante mostra `LENT` com o selo "Emprestado".
+  - O hook `useChatRealtime`, exportado pelo `chat` e chamado no layout
+    autenticado, mantém o WebSocket aberto e atualiza o cache das conversas
+    com os eventos. O WebSocket nativo do navegador basta.
+  - Os testes unitários do frontend usam o Vitest (dependência nova de
+    desenvolvimento), rodado no CI.
   - Nenhuma dependência nova.
