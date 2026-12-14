@@ -7,9 +7,9 @@
 
 A spec `docs/specs/cadastro-livro` grava os primeiros livros do BookMatch:
 título, autor, conservação, formas de compartilhamento, prazo de empréstimo e
-de duas a três fotos guardadas no Garage (ADR-006). Até aqui o backend só tinha
-o domínio `auth` e os módulos técnicos `storage`, `email`, `prisma` e
-`health`.
+de duas a três fotos guardadas no Garage (ADR-006). Até aqui o backend tinha
+os domínios `auth` e `locations` e os módulos técnicos `storage`, `email`,
+`prisma` e `health`.
 
 Livros têm vocabulário próprio (conservação, empréstimo, troca, doação,
 capa), regras próprias (RN-01 a RN-12 da spec) e um ciclo de vida que não
