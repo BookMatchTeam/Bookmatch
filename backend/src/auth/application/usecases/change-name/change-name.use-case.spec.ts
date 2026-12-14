@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+
 import { InMemoryAuthDatabase } from '../../../testing/in-memory-auth-database.js';
 import { ChangeNameUseCase } from './change-name.use-case.js';
+
 describe('ChangeNameUseCase', () => {
   function setup() {
     const gateway = new InMemoryAuthDatabase();
@@ -11,8 +13,10 @@ describe('ChangeNameUseCase', () => {
       googleSubject: 'google-ana',
       passwordHash: null,
     });
+
     return { gateway, useCase: new ChangeNameUseCase(gateway) };
   }
+
   it('troca o nome de uma conta Google e devolve a sessão', async () => {
     const { gateway, useCase } = setup();
     const result = await useCase.execute({
@@ -35,6 +39,7 @@ describe('ChangeNameUseCase', () => {
       expect((await gateway.findUserById('ana'))?.name.value).toBe('Ana Souza');
     },
   );
+
   it('recusa conta que não existe', async () => {
     await expect(
       setup().useCase.execute({ userId: 'outra', name: 'Ana Lima' }),

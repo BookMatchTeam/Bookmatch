@@ -14,6 +14,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+
 import { SESSION_COOKIE } from '../../../auth/infra/session/session-cookies.js';
 import {
   SessionGuard,
@@ -30,6 +31,7 @@ import { ProfileRequestDto } from './dto/profile.request.dto.js';
 @Controller('me/profile')
 export class UpdateProfileController {
   constructor(private readonly useCase: UpdateProfileUseCase) {}
+
   @Put()
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')

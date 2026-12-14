@@ -4,16 +4,20 @@ import { resetDatabase } from '../../../../../test/support/test-database.js';
 import { PrismaProfileGateway } from './prisma-profile.gateway.js';
 import { PrismaSessionGateway } from '../../../../auth/infra/persistence/prisma/prisma-session.gateway.js';
 import { PersonName } from '../../../../auth/application/entities/vo/person-name.vo.js';
+
 const now = new Date('2026-12-14T12:00:00Z');
+
 describe('Perfil e sessão (integração)', () => {
   let prisma: PrismaService;
   let gateway: PrismaProfileGateway;
   let auth: PrismaSessionGateway;
+
   beforeAll(() => {
     prisma = new PrismaService(validateEnvironment(process.env));
     gateway = new PrismaProfileGateway(prisma);
     auth = new PrismaSessionGateway(prisma);
   });
+
   beforeEach(async () => {
     await resetDatabase(prisma);
     await prisma.user.create({
@@ -29,9 +33,11 @@ describe('Perfil e sessão (integração)', () => {
       },
     });
   });
+
   afterAll(async () => {
     await prisma.$disconnect();
   });
+
   it('a migration cria os 12 gêneros esperados em ordem alfabética', async () => {
     expect(await gateway.listGenres()).toEqual([
       { id: 'autoajuda', name: 'Autoajuda' },
@@ -48,6 +54,7 @@ describe('Perfil e sessão (integração)', () => {
       { id: 'terror', name: 'Terror' },
     ]);
   });
+
   it('lê, substitui, ordena e limpa o perfil persistido', async () => {
     expect(await gateway.findProfile('ana')).toEqual({ bio: null, genres: [] });
     const result = await gateway.replaceProfile('ana', 'Leio sempre', [
@@ -65,6 +72,13 @@ describe('Perfil e sessão (integração)', () => {
     await gateway.replaceProfile('ana', null, []);
     expect(await gateway.findProfile('ana')).toEqual({ bio: null, genres: [] });
   });
+
+  it('persiste 300 caracteres Unicode sem truncar emojis', async () => {
+    const bio = '📚'.repeat(300);
+    await gateway.replaceProfile('ana', bio, []);
+    expect(await gateway.findProfile('ana')).toEqual({ bio, genres: [] });
+  });
+
   it('gênero inválido não altera texto nem escolhas existentes', async () => {
     await gateway.replaceProfile('ana', 'antes', ['poesia']);
     await expect(
@@ -75,6 +89,7 @@ describe('Perfil e sessão (integração)', () => {
       genres: [{ id: 'poesia', name: 'Poesia' }],
     });
   });
+
   it('duas gravações concorrentes substituem integralmente, sem misturar gêneros', async () => {
     await Promise.all([
       gateway.replaceProfile('ana', 'primeira', ['poesia']),
@@ -86,6 +101,7 @@ describe('Perfil e sessão (integração)', () => {
       { bio: 'segunda', genres: [{ id: 'romance', name: 'Romance' }] },
     ]).toContainEqual(profile);
   });
+
   it('conta existente tem convite pendente e avisos preservam a primeira data', async () => {
     expect((await auth.findUserById('ana'))?.profilePromptPending).toBe(true);
     await gateway.markProfilePromptSeen('ana', now);
@@ -99,6 +115,7 @@ describe('Perfil e sessão (integração)', () => {
       (await auth.findUserByEmail('ana@example.com'))?.profilePromptPending,
     ).toBe(false);
   });
+
   it('avisos concorrentes só gravam a primeira data', async () => {
     await Promise.all([
       gateway.markProfilePromptSeen('ana', now),
@@ -109,17 +126,20 @@ describe('Perfil e sessão (integração)', () => {
         .profilePromptSeenAt,
     ).toEqual(now);
   });
+
   it('troca o nome de conta Google e o mantém na consulta seguinte', async () => {
     const user = (await auth.findUserById('ana'))!;
     user.changeName(PersonName.create('Ana Lima'));
     expect(await auth.changeName(user)).toBe(true);
     expect((await auth.findUserById('ana'))?.name.value).toBe('Ana Lima');
   });
+
   it('conta removida não é recriada pelas gravações', async () => {
     expect(await gateway.findProfile('removida')).toBeNull();
     expect(await gateway.replaceProfile('removida', null, [])).toBeNull();
     expect(await gateway.markProfilePromptSeen('removida', now)).toBe(false);
   });
+
   it('excluir usuário apaga as associações sem apagar o catálogo', async () => {
     await gateway.replaceProfile('ana', null, ['poesia']);
     await prisma.user.delete({ where: { id: 'ana' } });

@@ -12,6 +12,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+
 import { SESSION_COOKIE } from '../../../auth/infra/session/session-cookies.js';
 import { SessionGuard } from '../../../auth/infra/session/session.guard.js';
 import { ApiErrorResponses } from '../../../shared/infra/http/api-error-responses.js';
@@ -24,6 +25,7 @@ import { GenreResponseDto } from './dto/profile.response.dto.js';
 @Controller('genres')
 export class ListGenresController {
   constructor(private readonly useCase: ListGenresUseCase) {}
+
   @Get()
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')

@@ -13,6 +13,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+
 import { SESSION_COOKIE } from '../../../auth/infra/session/session-cookies.js';
 import {
   SessionGuard,
@@ -27,6 +28,7 @@ import { MarkProfilePromptSeenUseCase } from '../../application/usecases/mark-pr
 @Controller('me/profile-prompt/seen')
 export class MarkProfilePromptSeenController {
   constructor(private readonly useCase: MarkProfilePromptSeenUseCase) {}
+
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Header('Cache-Control', 'no-store')

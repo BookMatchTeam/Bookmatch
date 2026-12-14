@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+
 import { FixedClock } from '../../../../shared/testing/fixed-clock.js';
 import { InMemoryProfilesDatabase } from '../../../testing/in-memory-profiles-database.js';
 import { MarkProfilePromptSeenUseCase } from './mark-profile-prompt-seen.use-case.js';
+
 describe('MarkProfilePromptSeenUseCase', () => {
   it('preserva a primeira data ao receber o aviso novamente', async () => {
     const gateway = new InMemoryProfilesDatabase();
@@ -14,6 +16,7 @@ describe('MarkProfilePromptSeenUseCase', () => {
     await useCase.execute({ userId: 'ana' });
     expect(gateway.promptSeenAt.get('ana')).toEqual(now);
   });
+
   it('recusa conta removida', async () => {
     const useCase = new MarkProfilePromptSeenUseCase(
       new InMemoryProfilesDatabase(),

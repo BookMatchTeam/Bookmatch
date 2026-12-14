@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+
 import { GenreSelection } from './genre-selection.vo.js';
+
 describe('GenreSelection', () => {
   it('aceita de zero a cinco gêneros', () => {
     expect(GenreSelection.create([]).ids).toEqual([]);
@@ -15,6 +17,7 @@ describe('GenreSelection', () => {
       expect.objectContaining({ code: 'VALIDATION_ERROR' }),
     );
   });
+
   it('não mantém uma referência mutável à lista recebida', () => {
     const ids = ['a'];
     const selection = GenreSelection.create(ids);

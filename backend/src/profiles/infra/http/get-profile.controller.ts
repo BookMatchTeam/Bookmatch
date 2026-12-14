@@ -13,6 +13,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+
 import { SESSION_COOKIE } from '../../../auth/infra/session/session-cookies.js';
 import {
   SessionGuard,
@@ -28,6 +29,7 @@ import { ProfileResponseDto } from './dto/profile.response.dto.js';
 @Controller('me/profile')
 export class GetProfileController {
   constructor(private readonly useCase: GetProfileUseCase) {}
+
   @Get()
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')

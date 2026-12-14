@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '../../../../prisma/prisma.service.js';
 import type { GetProfileGateway } from '../../../application/usecases/get-profile/get-profile.gateway.js';
 import type { UpdateProfileGateway } from '../../../application/usecases/update-profile/update-profile.gateway.js';
@@ -13,12 +14,14 @@ const profileSelect = {
     orderBy: { genre: { name: 'asc' as const } },
   },
 };
+
 function toProfile(row: {
   bio: string | null;
   genres: { genre: { id: string; name: string } }[];
 }) {
   return { bio: row.bio, genres: row.genres.map(({ genre }) => genre) };
 }
+
 @Injectable()
 export class PrismaProfileGateway
   implements
@@ -28,16 +31,20 @@ export class PrismaProfileGateway
     MarkProfilePromptSeenGateway
 {
   constructor(private readonly prisma: PrismaService) {}
+
   listGenres() {
     return this.prisma.genre.findMany({ orderBy: { name: 'asc' } });
   }
+
   async findProfile(userId: string) {
     const row = await this.prisma.user.findUnique({
       where: { id: userId },
       select: profileSelect,
     });
+
     return row === null ? null : toProfile(row);
   }
+
   replaceProfile(
     userId: string,
     bio: string | null,
@@ -62,15 +69,18 @@ export class PrismaProfileGateway
         },
         select: profileSelect,
       });
+
       return toProfile(row);
     });
   }
+
   async markProfilePromptSeen(userId: string, seenAt: Date) {
     // A condição preserva a primeira data mesmo em avisos simultâneos.
     const result = await this.prisma.user.updateMany({
       where: { id: userId, profilePromptSeenAt: null },
       data: { profilePromptSeenAt: seenAt },
     });
+
     return (
       result.count > 0 ||
       (await this.prisma.user.count({ where: { id: userId } })) > 0

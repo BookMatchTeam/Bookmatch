@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import {
   createProfilesTestApp,
   type ProfilesTestApp,
 } from '../support/profiles-test-app.js';
+
 describe('Sobre mim, gêneros e convite (HTTP)', () => {
   let context: ProfilesTestApp;
   let cookie: string;
@@ -10,6 +12,7 @@ describe('Sobre mim, gêneros e convite (HTTP)', () => {
     origin: 'http://localhost:5173',
     'x-bookmatch-client': 'web',
   };
+
   beforeEach(async () => {
     context = await createProfilesTestApp();
     context.database.insertUser('ana');
@@ -19,9 +22,11 @@ describe('Sobre mim, gêneros e convite (HTTP)', () => {
     );
     cookie = await context.sessionCookie('ana');
   });
+
   afterEach(async () => {
     await context.app.close();
   });
+
   it('consulta catálogo ordenado e perfil vazio sem cache', async () => {
     const genres = await context.request({
       method: 'GET',
@@ -42,6 +47,7 @@ describe('Sobre mim, gêneros e convite (HTTP)', () => {
     expect(profile.headers['cache-control']).toBe('no-store');
     expect(profile.json()).toEqual({ bio: null, genres: [] });
   });
+
   it('substitui, normaliza e permite limpar o perfil', async () => {
     const response = await context.request({
       method: 'PUT',
@@ -86,6 +92,34 @@ describe('Sobre mim, gêneros e convite (HTTP)', () => {
       genres: [],
     });
   });
+
+  it('aceita 300 caracteres Unicode depois de tirar espaços das pontas', async () => {
+    const bio = '📚'.repeat(300);
+    const response = await context.request({
+      method: 'PUT',
+      url: '/api/me/profile',
+      headers: { ...headers, cookie },
+      payload: { bio: `  ${bio}  `, genreIds: [] },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().bio).toBe(bio);
+  });
+
+  it('recusa 301 caracteres Unicode sem alterar o perfil', async () => {
+    const response = await context.request({
+      method: 'PUT',
+      url: '/api/me/profile',
+      headers: { ...headers, cookie },
+      payload: { bio: '📚'.repeat(301), genreIds: [] },
+    });
+    expect(response.statusCode).toBe(422);
+    expect(response.json().code).toBe('VALIDATION_ERROR');
+    expect(await context.database.findProfile('ana')).toEqual({
+      bio: null,
+      genres: [],
+    });
+  });
+
   it('gênero inexistente mantém o perfil anterior', async () => {
     await context.database.replaceProfile('ana', 'antes', ['poesia']);
     const response = await context.request({
@@ -135,6 +169,7 @@ describe('Sobre mim, gêneros e convite (HTTP)', () => {
     });
     expect(response.statusCode).toBe(401);
   });
+
   it('avisa duas vezes sem alterar a primeira data', async () => {
     for (let i = 0; i < 2; i++) {
       const result = await context.request({

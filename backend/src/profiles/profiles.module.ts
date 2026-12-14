@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+
 import type { Clock } from '../shared/application/clock.js';
 import { PrismaProfileGateway } from './infra/persistence/prisma/prisma-profile.gateway.js';
 import type { GetProfileGateway } from './application/usecases/get-profile/get-profile.gateway.js';

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
+
 import { SessionTokenService } from '../../src/auth/infra/session/session-token.service.js';
 import {
   createAuthTestApp,
   type AuthTestApp,
 } from '../support/auth-test-app.js';
+
 describe('Troca de nome (HTTP)', () => {
   let context: AuthTestApp;
   let cookie: string;
@@ -12,6 +14,7 @@ describe('Troca de nome (HTTP)', () => {
     origin: 'http://localhost:5173',
     'x-bookmatch-client': 'web',
   };
+
   beforeEach(async () => {
     context = await createAuthTestApp();
     context.database.insertUser({
@@ -23,10 +26,12 @@ describe('Troca de nome (HTTP)', () => {
       'bookmatch_session=' +
       (await context.app.get(SessionTokenService).issue('ana'));
   });
+
   afterEach(async () => {
     vi.restoreAllMocks();
     await context.app.close();
   });
+
   it('normaliza o nome, devolve a sessão e registra só o id no log', async () => {
     const log = vi.spyOn(Logger.prototype, 'log');
     const response = await context.request({
@@ -61,6 +66,7 @@ describe('Troca de nome (HTTP)', () => {
       );
     },
   );
+
   it('exige sessão e proteção CSRF', async () => {
     expect(
       (
