@@ -9,6 +9,7 @@ datasource db {
 
 // Convencoes (detalhes em docs/modelos-tabelas.md):
 // - IDs UUID v7 gerados pela aplicacao (IdGenerator), sem @default no banco.
+//   Excecao: estados e cidades usam os codigos do IBGE (ADR-008).
 // - Datas de criacao e de eventos vem da aplicacao (Clock), sem @default(now()).
 // - Tabelas e colunas em snake_case via @@map e @map.
 
@@ -23,16 +24,16 @@ enum VerificationPurpose {
 }
 
 model User {
-  id           String     @id @db.Char(36)
-  name         String     @db.VarChar(100)
-  email        String     @unique @db.VarChar(254)
-  passwordHash String?    @map("password_hash") @db.VarChar(255)
-  googleSubject String?   @unique @map("google_subject") @db.VarChar(255)
-  city         String     @db.VarChar(100)
-  state        String     @db.Char(2)
-  status       UserStatus
-  createdAt    DateTime   @map("created_at") @db.DateTime(3)
-  updatedAt    DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+  id            String     @id @db.Char(36)
+  name          String     @db.VarChar(100)
+  email         String     @unique @db.VarChar(254)
+  passwordHash  String?    @map("password_hash") @db.VarChar(255)
+  googleSubject String?    @unique @map("google_subject") @db.VarChar(255)
+  city          String     @db.VarChar(100)
+  state         String     @db.Char(2)
+  status        UserStatus
+  createdAt     DateTime   @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
 
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
@@ -67,4 +68,26 @@ model VerificationCode {
 
   @@index([userId, purpose, createdAt])
   @@map("verification_codes")
+}
+
+// Estados e municipios do IBGE, populados pela migration gerada por
+// scripts/ibge/generate-locations-migration.ts (ADR-008).
+model State {
+  id     Int    @id @db.UnsignedTinyInt
+  uf     String @unique @db.Char(2)
+  name   String @db.VarChar(50)
+  cities City[]
+
+  @@map("states")
+}
+
+model City {
+  id      Int    @id @db.UnsignedInt
+  name    String @db.VarChar(100)
+  stateId Int    @map("state_id") @db.UnsignedTinyInt
+
+  state State @relation(fields: [stateId], references: [id])
+
+  @@index([stateId, name])
+  @@map("cities")
 }

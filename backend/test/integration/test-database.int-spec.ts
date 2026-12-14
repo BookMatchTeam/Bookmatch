@@ -86,4 +86,13 @@ describe('resetDatabase (integração)', () => {
 
     expect(Number(total)).toBe(1);
   });
+
+  it('preserva os estados e as cidades gravados pelas migrations', async () => {
+    const before = [await count('states'), await count('cities')];
+
+    await resetDatabase(prisma);
+
+    expect([await count('states'), await count('cities')]).toEqual(before);
+    expect(before[0]).toBe(27);
+  });
 });

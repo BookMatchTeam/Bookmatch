@@ -64,8 +64,15 @@ export function assertTestDatabase(databaseName: string | null | undefined) {
 }
 
 /**
+ * Tabelas de referencia populadas pelas migrations (estados e cidades do
+ * IBGE, ADR-008). Os testes leem esses dados e nunca os apagam.
+ */
+const REFERENCE_TABLES = ['_prisma_migrations', 'states', 'cities'];
+
+/**
  * Apaga os dados de todas as tabelas do banco de teste, preservando o
- * historico de migrations. Chamado entre os testes para isola-los.
+ * historico de migrations e as tabelas de referencia. Chamado entre os
+ * testes para isola-los.
  */
 export async function resetDatabase(prisma: PrismaClient): Promise<void> {
   const [{ name: databaseName }] = await prisma.$queryRaw<
@@ -78,10 +85,12 @@ export async function resetDatabase(prisma: PrismaClient): Promise<void> {
     FROM information_schema.tables
     WHERE table_schema = DATABASE()
       AND table_type = 'BASE TABLE'
-      AND table_name <> '_prisma_migrations'
   `;
+  const tablesToClear = tables.filter(
+    ({ name }) => !REFERENCE_TABLES.includes(name),
+  );
 
-  if (tables.length === 0) {
+  if (tablesToClear.length === 0) {
     return;
   }
 
@@ -90,7 +99,7 @@ export async function resetDatabase(prisma: PrismaClient): Promise<void> {
   await prisma.$transaction(async (transaction) => {
     await transaction.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
 
-    for (const { name } of tables) {
+    for (const { name } of tablesToClear) {
       await transaction.$executeRawUnsafe(
         `DELETE FROM \`${name.replaceAll('`', '``')}\``,
       );
