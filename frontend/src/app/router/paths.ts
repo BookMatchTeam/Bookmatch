@@ -8,6 +8,7 @@ export const paths = {
   addBook: '/estante/adicionar-livro',
   matches: '/matches',
   messages: '/mensagens',
+  conversation: '/mensagens/:conversationId',
   profile: '/perfil',
   settings: '/perfil/ajustes',
 } as const

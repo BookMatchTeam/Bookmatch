@@ -85,6 +85,18 @@ npm run lint && npm run build
   Correções ligadas a esse trabalho vão nessa mesma branch, sem criar outra.
 - Quando o trabalho estiver pronto, abra um PR da branch para a `main`. As
   GitHub Actions rodam no PR, e o merge só acontece com elas passando.
+- Abra o PR com a credencial do git (`credential.helper store`), pela API do
+  GitHub, e não pelo `gh`. Leia o token com `git credential fill`, sem
+  exibi-lo, salvá-lo em arquivo ou colocá-lo na URL:
+
+  ```bash
+  TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill | sed -n 's/^password=//p')
+  jq -n --arg title "<título>" --arg head "<branch>" --rawfile body <arquivo-da-descricao> \
+    '{title: $title, head: $head, base: "main", body: $body}' |
+    curl -sS -X POST https://api.github.com/repos/BookMatchTeam/Bookmatch/pulls \
+      -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+      --data @- | jq -r '.html_url // .message'
+  ```
 - Commits no padrão Conventional Commits, em português, com escopo quando a
   mudança é de uma parte só: `feat(backend): ...`, `fix(frontend): ...`,
   `docs: ...`.

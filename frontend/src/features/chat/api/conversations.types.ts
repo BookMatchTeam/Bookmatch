@@ -1,0 +1,66 @@
+export type DealType = 'trade' | 'loan' | 'donation'
+
+export interface ChatBook {
+  title: string
+  photo: string
+}
+
+export interface ChatPartner {
+  id: string
+  name: string
+}
+
+/** Negociação que originou a conversa, fixada no topo do chat. */
+export interface Deal {
+  type: DealType
+  /** Etapa atual, por exemplo "Combinando a entrega". */
+  status: string
+  /** Livro do match. */
+  book: ChatBook
+  /** Livro do usuário oferecido em troca, só nas trocas. */
+  offeredBook?: ChatBook
+  /** Linha de apoio do card, por exemplo "pelo seu Memórias póstumas". */
+  detail: string
+}
+
+export type ChatMessage =
+  | {
+      id: string
+      kind: 'text'
+      text: string
+      /** Data e hora em ISO 8601. */
+      sentAt: string
+      fromMe: boolean
+    }
+  | {
+      id: string
+      /** Aviso do sistema de que as duas pessoas deram match. */
+      kind: 'match'
+      sentAt: string
+    }
+
+export interface Conversation {
+  id: string
+  partner: ChatPartner
+  deal: Deal
+  unreadCount: number
+  messages: ChatMessage[]
+}
+
+export interface ConversationSummary {
+  id: string
+  partner: ChatPartner
+  dealType: DealType
+  book: ChatBook
+  unreadCount: number
+  lastMessage: {
+    text: string
+    sentAt: string
+    fromMe: boolean
+  }
+}
+
+export interface SendMessageInput {
+  conversationId: string
+  text: string
+}

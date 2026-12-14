@@ -88,6 +88,8 @@ body {
   --color-brand-link: var(--brand-link);
   --color-brand-sky: var(--brand-sky);
   --color-brand-gold: var(--brand-gold);
+  --color-brand-pine: var(--brand-pine);
+  --color-soft-foreground: var(--soft-foreground);
   --color-like: var(--like);
   --color-like-foreground: var(--like-foreground);
   --color-notification: var(--notification);
@@ -153,6 +155,10 @@ body {
   --brand-link: #05718f;
   --brand-sky: #5cc8e0;
   --brand-gold: #fccb6f;
+  /* Texto dos selos de negociação e do aviso de match no chat. */
+  --brand-pine: #0b6b5d;
+  /* Texto de apoio mais forte que o muted, como "com Bia · Troca". */
+  --soft-foreground: #35536e;
   --like: #d81b60;
   --like-foreground: #ffffff;
   --notification: #e6867a;
@@ -221,6 +227,8 @@ body {
   --brand-link: #7bd7e5;
   --brand-sky: #5cc8e0;
   --brand-gold: #e0a94a;
+  --brand-pine: #7fd4bd;
+  --soft-foreground: #c3cad0;
   --like: #e8507a;
   --like-foreground: #ffffff;
   --notification: #e6867a;

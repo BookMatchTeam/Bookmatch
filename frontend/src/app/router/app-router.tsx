@@ -106,8 +106,20 @@ export const appRouter = createBrowserRouter([
           const { MessagesPage } = await import(
             '@/features/chat/messages/messages-page'
           )
+          const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
-          return { Component: MessagesPage }
+          return { Component: MessagesPage, handle }
+        },
+      },
+      {
+        path: paths.conversation,
+        lazy: async () => {
+          const { ConversationPage } = await import(
+            '@/features/chat/conversation/conversation-page'
+          )
+          const handle: AuthenticatedRouteHandle = { immersive: true }
+
+          return { Component: ConversationPage, handle }
         },
       },
       {
