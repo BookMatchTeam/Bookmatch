@@ -1,10 +1,15 @@
-import { Check, Image, X } from 'lucide-react'
+import { Camera, Check, Image, X } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 
 import { cn } from '@/lib/utils'
 
-import { resizePhoto, UnreadablePhotoError } from '../../lib/resize-photo'
+import {
+  captureVideoFrame,
+  resizePhoto,
+  UnreadablePhotoError,
+} from '../../lib/resize-photo'
 import { photoSlots, type BookPhotos, type PhotoSlot } from '../add-book.types'
+import { useCameraStream, type CameraStatus } from '../use-camera-stream'
 
 const slotLabels: Record<PhotoSlot, string> = {
   cover: 'Capa',
@@ -20,6 +25,36 @@ const slotHints: Record<PhotoSlot, string> = {
 }
 
 const doneHint = 'Pronto! Toque em Continuar'
+
+/** Aviso no visor quando a câmera não está ao vivo. */
+const cameraMessages: Partial<
+  Record<CameraStatus, { title: string; detail: string; canRetry: boolean }>
+> = {
+  requesting: {
+    title: 'Permita o acesso à câmera',
+    detail: 'Assim você fotografa o livro sem sair do BookMatch.',
+    canRetry: false,
+  },
+  denied: {
+    title: 'A câmera está bloqueada',
+    detail:
+      'Libere a câmera nas permissões do navegador e toque em Tentar de novo, ou escolha uma foto da galeria.',
+    canRetry: true,
+  },
+  'not-found': {
+    title: 'Nenhuma câmera encontrada',
+    detail: 'Escolha uma foto da galeria.',
+    canRetry: true,
+  },
+  busy: {
+    title: 'Não foi possível abrir a câmera',
+    detail: 'Ela pode estar em uso por outro app. Feche-o e tente de novo.',
+    canRetry: true,
+  },
+}
+
+/** Tempo do clarão que confirma a foto tirada. */
+const FLASH_MS = 150
 
 interface CameraStepProps {
   photos: BookPhotos
@@ -42,7 +77,16 @@ export function CameraStep({
   const galleryInputRef = useRef<HTMLInputElement>(null)
   const [isReading, setIsReading] = useState(false)
   const [readError, setReadError] = useState<string | null>(null)
-  const activePhoto = activeSlot ? photos[activeSlot] : undefined
+  const [isFlashing, setIsFlashing] = useState(false)
+  const {
+    videoRef,
+    status: cameraStatus,
+    retry: retryCamera,
+  } = useCameraStream()
+  const isLive = cameraStatus === 'live'
+  const cameraMessage = cameraMessages[cameraStatus]
+  // Todos os espaços preenchidos: o visor mostra a última foto tirada.
+  const lastPhoto = activeSlot ? undefined : photos.detail
   const canShoot = activeSlot !== null && !isReading
   // Capa e páginas são obrigatórias; o detalhe é opcional (RN-23).
   const canContinue = Boolean(photos.cover && photos.pages) && !isReading
@@ -52,13 +96,32 @@ export function CameraStep({
 
     event.target.value = ''
 
-    if (!file) return
+    if (file) await keepPhoto(() => resizePhoto(file))
+  }
 
+  /**
+   * Com a câmera ao vivo, captura o quadro do visor. Sem ela (permissão
+   * negada ou navegador sem suporte), abre a câmera nativa do aparelho.
+   */
+  async function shoot() {
+    const video = videoRef.current
+
+    if (!isLive || !video) {
+      cameraInputRef.current?.click()
+      return
+    }
+
+    setIsFlashing(true)
+    window.setTimeout(() => setIsFlashing(false), FLASH_MS)
+    await keepPhoto(() => captureVideoFrame(video))
+  }
+
+  async function keepPhoto(read: () => Promise<Blob>) {
     setIsReading(true)
     setReadError(null)
 
     try {
-      onPhoto(await resizePhoto(file))
+      onPhoto(await read())
     } catch (error) {
       setReadError(
         error instanceof UnreadablePhotoError
@@ -76,14 +139,52 @@ export function CameraStep({
       aria-label="Fotos do livro"
     >
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        {activePhoto ? (
+        <video
+          ref={videoRef}
+          className={cn(
+            'absolute inset-0 size-full object-cover',
+            (!isLive || lastPhoto) && 'invisible',
+          )}
+          autoPlay
+          muted
+          playsInline
+          aria-label="Visor da câmera"
+        />
+        {lastPhoto ? (
           <img
             className="absolute inset-0 size-full object-cover"
-            src={activePhoto.url}
-            alt={`Foto atual: ${activeSlot ? slotLabels[activeSlot] : ''}`}
+            src={lastPhoto.url}
+            alt="Última foto tirada"
           />
         ) : null}
         <div className="absolute inset-0 bg-linear-to-b from-camera/55 via-transparent via-25% to-camera/60" />
+        <div
+          className={cn(
+            'pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-150',
+            isFlashing && 'opacity-70',
+          )}
+          aria-hidden="true"
+        />
+
+        {cameraMessage && !lastPhoto ? (
+          <div
+            className="absolute inset-x-14 top-1/2 flex -translate-y-1/2 flex-col items-center gap-2 text-center"
+            role={cameraStatus === 'requesting' ? 'status' : 'alert'}
+          >
+            <Camera className="size-8 text-white/80" aria-hidden="true" />
+            <p className="text-base font-semibold">{cameraMessage.title}</p>
+            <p className="text-sm text-white/75">{cameraMessage.detail}</p>
+            {cameraMessage.canRetry ? (
+              <button
+                className="mt-1 h-10 rounded-full bg-white/15 px-4 text-sm font-semibold transition-colors hover:bg-white/25 active:bg-white/35 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none"
+                type="button"
+                onClick={retryCamera}
+              >
+                Tentar de novo
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         <div
           className="absolute inset-x-11 top-27.5 bottom-24"
@@ -97,7 +198,7 @@ export function CameraStep({
 
         <div className="absolute inset-x-0 top-0 grid grid-cols-[2.75rem_1fr_2.75rem] items-start px-4 pt-3.5">
           <button
-            className="flex size-11 items-center justify-center rounded-full bg-white/15 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none"
+            className="flex size-11 items-center justify-center rounded-full bg-white/15 transition-colors duration-150 hover:bg-white/25 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none active:bg-destructive/35 active:text-red-100"
             type="button"
             onClick={onClose}
             aria-label="Fechar e voltar para a estante"
@@ -204,15 +305,15 @@ export function CameraStep({
             onChange={handleFileChange}
           />
           <button
-            className="size-19 justify-self-center rounded-full border-4 border-white p-1 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none disabled:opacity-40"
+            className="group size-19 justify-self-center rounded-full border-4 border-white p-1 transition-transform duration-100 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none active:scale-90 disabled:opacity-40 disabled:active:scale-100"
             type="button"
-            onClick={() => cameraInputRef.current?.click()}
+            onClick={shoot}
             disabled={!canShoot}
             aria-label="Tirar foto"
           >
-            <span className="block size-full rounded-full bg-white" />
+            <span className="block size-full rounded-full bg-white transition-colors duration-100 group-active:bg-white/60 group-disabled:bg-white" />
           </button>
-          {/* Câmera do aparelho, com a lente traseira (RN-24). */}
+          {/* Alternativa sem o visor: câmera nativa do aparelho (RN-24). */}
           <input
             ref={cameraInputRef}
             className="sr-only"
