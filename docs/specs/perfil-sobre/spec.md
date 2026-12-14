@@ -75,8 +75,8 @@ momento em Ajustes.
 
 **Sobre mim**
 - **RN-05**: "Sobre mim" é um texto livre de até 300 caracteres, contados
-  depois de tirar os espaços do começo e do fim. Quebras de linha são
-  aceitas.
+  depois de tirar os espaços do começo e do fim, por ponto de código Unicode
+  (como no nome: `📚` conta como um caractere). Quebras de linha são aceitas.
 - **RN-06**: Um texto vazio ou só com espaços é guardado como "não
   preenchido" (`NULL`).
 
@@ -104,7 +104,9 @@ momento em Ajustes.
 - **RN-14**: O pop-up só abre com o cadastro concluído. No cadastro pelo
   Google, ele aparece depois do pop-up obrigatório.
 - **RN-15**: O pop-up tem foto, "Sobre mim" e gêneros, todos opcionais. Ele
-  fecha pelo botão "Agora não", pelo X, por Esc e por clique fora.
+  fecha pelo botão "Agora não", pelo X, por Esc e por clique fora. Enquanto
+  mostra "Salvando…", essas formas de fechamento ficam bloqueadas até o
+  envio terminar; se falhar, a pessoa pode corrigir, tentar novamente ou fechar.
 - **RN-16**: O botão "Salvar" só fica ativo com pelo menos uma das três
   coisas preenchida. Ao salvar, o frontend envia a foto, se houver
   (`PUT /api/me/profile-photo`, foto-perfil), e depois "Sobre mim" e gêneros,
@@ -383,7 +385,7 @@ dados da conta (RN-12):
 | CA-14 | Usuário que ainda não viu o pop-up | Envia `POST /api/me/profile-prompt/seen` duas vezes | `204` nas duas; a data gravada é a da primeira; a sessão passa a trazer `profilePromptPending: false` | RN-12, RN-13 |
 | CA-15 | Frontend: sessão com `profilePromptPending: true` | A área logada aparece | O pop-up "Complete seu perfil" abre e o frontend envia o aviso de visto | RN-11, RN-13 |
 | CA-16 | Frontend: cadastro pelo Google em andamento | O pop-up obrigatório aparece | Ele não tem foto; o pop-up opcional só abre depois de concluir o cadastro | RN-14, RN-19 |
-| CA-17 | Frontend: pop-up opcional aberto | A pessoa toca em "Agora não", no X, aperta Esc ou clica fora | O pop-up fecha e não volta ao recarregar a página nem ao entrar de novo | RN-11, RN-13, RN-15 |
+| CA-17 | Frontend: pop-up opcional aberto, sem envio em andamento | A pessoa toca em "Agora não", no X, aperta Esc ou clica fora | O pop-up fecha e não volta ao recarregar a página nem ao entrar de novo | RN-11, RN-13, RN-15 |
 | CA-18 | Frontend: pop-up opcional sem nada preenchido | Aparece | "Salvar" fica desativado | RN-16 |
 | CA-19 | Frontend: pop-up com foto, texto e gêneros | A pessoa salva | O frontend envia a foto e depois o perfil; o pop-up fecha; o avatar mostra a foto e a aba Sobre mostra texto e gêneros | RN-16, RN-20 |
 | CA-20 | Frontend: pop-up com foto e texto, e a API recusa a foto | A pessoa salva | O pop-up continua aberto com a mensagem de erro e com o que foi preenchido | RN-17 |
@@ -399,6 +401,7 @@ dados da conta (RN-12):
 | CA-30 | Conta criada pelo Google | Troca o nome | `200` e o nome novo vale nas próximas sessões | RN-25 |
 | CA-31 | Frontend: tela "Foto e nome" | A pessoa só muda o nome e salva | Só `PUT /api/me/name` é enviado; o cabeçalho, as iniciais e o perfil mostram o nome novo | RN-22, RN-26 |
 | CA-32 | Frontend: tela "Foto e nome" sem mudanças | Aparece | "Salvar" fica desativado | RN-22 |
+| CA-33 | Frontend: pop-up mostrando "Salvando…" | A pessoa tenta fechar pelo botão, X, Esc ou clique fora | Permanece aberto até terminar; se falhar, exibe o erro e permite tentar novamente ou fechar | RN-15, RN-17 |
 
 ## Modelo de dados
 

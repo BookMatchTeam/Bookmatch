@@ -9,7 +9,7 @@
 
 Perfil persiste bio e até cinco gêneros; a sessão controla o convite opcional.
 Ajustes permite editar foto, nome e Sobre, com atualização do cache e retomada após falha parcial.
-Validação: lint, tipos e build nas duas partes; 542 testes unitários, 206 HTTP e 69 de integração no backend. Frontend validado com Playwright em Chromium, em 390 e 1440 px, com API simulada; build também com Node 24.
+Validação: lint, tipos e build nas duas partes; 544 testes unitários, 208 HTTP e 70 de integração no backend. Frontend validado com Playwright em Chromium, em 390 e 1440 px, com API simulada; build também com Node 24.
 
 ## Desvios da spec
 
@@ -57,10 +57,11 @@ Referências backend: `backend/test/profiles/profile.e2e-spec.ts` (HTTP perfil),
 | CA-30 | coberto | Integração › troca o nome de conta Google e o mantém na consulta seguinte |
 | CA-31 | coberto | Navegador › trocar só nome não envia foto e atualiza o perfil |
 | CA-32 | coberto | Navegador › Foto e nome sem mudanças desativa Salvar |
+| CA-33 | coberto | Navegador › fechamento bloqueado durante foto e perfil, erro visível e fechamento liberado após falha |
 
 ## Para quem integra
 
-Sessão agora exige `profilePromptPending`. Marcar visto ocorre na abertura, é idempotente e sua falha não bloqueia o convite. Foto é enviada antes do perfil/nome; falhas preservam os campos e não repetem foto já salva. As outras seções do perfil continuam com dados de exemplo.
+Sessão agora exige `profilePromptPending`. O convite bloqueia botão, X, Esc e clique fora durante a gravação; os controles voltam ao estado normal após falha. Bio usa pontos de código Unicode no limite e na contagem. Marcar visto ocorre na abertura, é idempotente e sua falha não bloqueia o convite. Foto é enviada antes do perfil/nome; falhas preservam os campos e não repetem foto já salva. As outras seções do perfil continuam com dados de exemplo.
 
 ## Pendências
 
