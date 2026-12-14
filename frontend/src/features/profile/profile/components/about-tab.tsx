@@ -1,0 +1,117 @@
+import { Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
+
+import { cn } from '@/lib/utils'
+
+import type { MyProfile } from '../../api/profile.types'
+
+interface AboutTabProps {
+  profile: MyProfile
+  onEditGenres: () => void
+}
+
+/** Aba Sobre: bio, gêneros favoritos e a lista Quero ler. */
+export function AboutTab({ profile, onEditGenres }: AboutTabProps) {
+  return (
+    <div className="flex flex-col gap-7 pt-2">
+      <Section title="Sobre mim">
+        <p className="text-base leading-relaxed text-secondary-foreground/85 dark:text-muted-foreground">
+          {profile.bio}
+        </p>
+      </Section>
+
+      <Section
+        title="Gêneros que eu curto"
+        action={<SectionAction onClick={onEditGenres}>Editar</SectionAction>}
+      >
+        <ul className="flex flex-wrap gap-2">
+          {profile.genres.map((genre) => (
+            <li
+              className={cn(
+                'flex h-9 items-center rounded-full border px-3.5 text-sm font-medium',
+                genre.favorite
+                  ? 'border-brand-teal bg-brand-mint'
+                  : 'bg-card',
+              )}
+              key={genre.id}
+            >
+              {genre.name}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section
+        title="Quero ler"
+        // TODO: abrir a lista completa quando a spec de perfil existir.
+        action={<SectionAction>Ver todos</SectionAction>}
+      >
+        <ul className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {profile.wishlist.map((book) => (
+            <li className="flex-none" key={book.id}>
+              <img
+                className="h-22 w-16 rounded-lg bg-brand-mint object-cover"
+                src={book.photo}
+                alt={book.title}
+                title={book.title}
+                loading="lazy"
+              />
+            </li>
+          ))}
+          <li className="flex-none">
+            {/* TODO: buscar um livro para a lista quando a spec existir. */}
+            <button
+              className="flex h-22 w-16 items-center justify-center rounded-lg border-[1.5px] border-dashed border-brand-teal/50 bg-brand-mint/50 text-brand-teal transition-colors hover:bg-brand-mint focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              type="button"
+              aria-label="Adicionar livro ao Quero ler"
+            >
+              <Plus className="size-6" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+        <p className="text-sm text-muted-foreground">
+          Quando alguém perto oferecer um desses, ele aparece primeiro no seu
+          Descobrir.
+        </p>
+      </Section>
+    </div>
+  )
+}
+
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function SectionAction({
+  onClick,
+  children,
+}: {
+  onClick?: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      className="rounded-md text-sm font-semibold text-brand-link hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      type="button"
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  )
+}

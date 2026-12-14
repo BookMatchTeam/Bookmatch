@@ -9,4 +9,5 @@ export const paths = {
   matches: '/matches',
   messages: '/mensagens',
   profile: '/perfil',
+  settings: '/perfil/ajustes',
 } as const
