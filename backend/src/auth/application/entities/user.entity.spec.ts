@@ -3,10 +3,9 @@ import { EmailAlreadyVerifiedException } from '../exceptions/email-already-verif
 import { EmailNotVerifiedException } from '../exceptions/email-not-verified.exception.js';
 import { GoogleAccountLinkedException } from '../exceptions/google-account-linked.exception.js';
 import { User } from './user.entity.js';
-import { BrazilianState } from './vo/brazilian-state.vo.js';
-import { City } from './vo/city.vo.js';
 import { Email } from './vo/email.vo.js';
 import { PersonName } from './vo/person-name.vo.js';
+import { SAO_PAULO, RECIFE } from '../../testing/cities.js';
 
 const now = new Date('2026-11-16T10:00:00.000Z');
 
@@ -16,8 +15,7 @@ function createPendingUser(): User {
     name: PersonName.create('Ana Souza'),
     email: Email.create('ana@exemplo.com'),
     passwordHash: 'hash-1',
-    city: City.create('São Paulo'),
-    state: BrazilianState.create('SP'),
+    city: SAO_PAULO,
     termsVersion: '1',
     now,
   });
@@ -32,8 +30,7 @@ describe('User', () => {
       expect(user.name.value).toBe('Ana Souza');
       expect(user.email.value).toBe('ana@exemplo.com');
       expect(user.passwordHash).toBe('hash-1');
-      expect(user.city.value).toBe('São Paulo');
-      expect(user.state.value).toBe('SP');
+      expect(user.city).toBe(SAO_PAULO);
       expect(user.status).toBe('PENDING_VERIFICATION');
       expect(user.createdAt).toEqual(now);
     });
@@ -51,15 +48,13 @@ describe('User', () => {
       user.redoSignUp({
         name: PersonName.create('Ana Lima'),
         passwordHash: 'hash-2',
-        city: City.create('Recife'),
-        state: BrazilianState.create('PE'),
+        city: RECIFE,
         termsVersion: '2',
       });
 
       expect(user.name.value).toBe('Ana Lima');
       expect(user.passwordHash).toBe('hash-2');
-      expect(user.city.value).toBe('Recife');
-      expect(user.state.value).toBe('PE');
+      expect(user.city).toBe(RECIFE);
       expect(user.email.value).toBe('ana@exemplo.com');
       expect(user.status).toBe('PENDING_VERIFICATION');
       expect(user.hasAcceptedTerms('1')).toBe(true);
@@ -74,8 +69,7 @@ describe('User', () => {
         user.redoSignUp({
           name: PersonName.create('Outra Pessoa'),
           passwordHash: 'hash-2',
-          city: City.create('Recife'),
-          state: BrazilianState.create('PE'),
+          city: RECIFE,
           termsVersion: '1',
         }),
       ).toThrow(EmailAlreadyRegisteredException);
@@ -123,8 +117,7 @@ describe('User', () => {
       name: PersonName.create('Ana Souza'),
       email: Email.create('ana@exemplo.com'),
       passwordHash: 'hash-1',
-      city: City.create('São Paulo'),
-      state: BrazilianState.create('SP'),
+      city: SAO_PAULO,
       status: 'ACTIVE',
       createdAt: now,
       acceptedTermsVersions: ['1'],
@@ -141,8 +134,7 @@ describe('User', () => {
         name: PersonName.create('Ana Souza'),
         email: Email.create('ana@exemplo.com'),
         googleSubject: 'google-sub-1',
-        city: City.create('Recife'),
-        state: BrazilianState.create('PE'),
+        city: RECIFE,
         createdAt: now,
         acceptedTermsVersions: ['1'],
       });

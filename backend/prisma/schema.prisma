@@ -29,12 +29,12 @@ model User {
   email         String     @unique @db.VarChar(254)
   passwordHash  String?    @map("password_hash") @db.VarChar(255)
   googleSubject String?    @unique @map("google_subject") @db.VarChar(255)
-  city          String     @db.VarChar(100)
-  state         String     @db.Char(2)
+  cityId        Int        @map("city_id") @db.UnsignedInt
   status        UserStatus
   createdAt     DateTime   @map("created_at") @db.DateTime(3)
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
 
+  city              City               @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
 
@@ -86,7 +86,8 @@ model City {
   name    String @db.VarChar(100)
   stateId Int    @map("state_id") @db.UnsignedTinyInt
 
-  state State @relation(fields: [stateId], references: [id])
+  state State  @relation(fields: [stateId], references: [id])
+  users User[]
 
   @@index([stateId, name])
   @@map("cities")

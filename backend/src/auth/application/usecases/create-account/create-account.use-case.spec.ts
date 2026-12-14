@@ -10,12 +10,12 @@ import { InvalidCityException } from '../../exceptions/invalid-city.exception.js
 import { InvalidEmailException } from '../../exceptions/invalid-email.exception.js';
 import { InvalidNameException } from '../../exceptions/invalid-name.exception.js';
 import { InvalidPasswordException } from '../../exceptions/invalid-password.exception.js';
-import { InvalidStateException } from '../../exceptions/invalid-state.exception.js';
 import { TermsNotAcceptedException } from '../../exceptions/terms-not-accepted.exception.js';
 import { VerificationCodeResendTooSoonException } from '../../exceptions/verification-code-resend-too-soon.exception.js';
 import { VerificationCodeSendLimitReachedException } from '../../exceptions/verification-code-send-limit-reached.exception.js';
 import type { CreateAccountInput } from './create-account.input.js';
 import { CreateAccountUseCase } from './create-account.use-case.js';
+import { UNKNOWN_CITY_ID } from '../../../testing/cities.js';
 
 const now = new Date('2026-11-16T10:00:00.000Z');
 
@@ -23,8 +23,7 @@ const validInput: CreateAccountInput = {
   name: 'Ana Souza',
   email: 'ana@exemplo.com',
   password: 'Senha@1234',
-  city: 'São Paulo',
-  state: 'SP',
+  cityId: 3550308,
   acceptedTerms: true,
 };
 
@@ -63,8 +62,7 @@ describe('CreateAccountUseCase', () => {
         name: 'Ana Souza',
         email: 'ana@exemplo.com',
         passwordHash: 'hashed:Senha@1234',
-        city: 'São Paulo',
-        state: 'SP',
+        cityId: 3550308,
         status: 'PENDING_VERIFICATION',
         createdAt: now,
       },
@@ -95,23 +93,20 @@ describe('CreateAccountUseCase', () => {
     ]);
   });
 
-  it('normaliza nome, e-mail, cidade e UF (CA-03, CA-07)', async () => {
+  it('normaliza nome e e-mail (CA-03)', async () => {
     const { database, mailer, useCase } = setup();
 
     const output = await useCase.execute({
       ...validInput,
       name: '  Ana Souza ',
       email: '  Ana@Exemplo.COM ',
-      city: ' São Paulo  ',
-      state: 'sp',
     });
 
     expect(output.email).toBe('ana@exemplo.com');
     expect(database.users[0]).toMatchObject({
       name: 'Ana Souza',
       email: 'ana@exemplo.com',
-      city: 'São Paulo',
-      state: 'SP',
+      cityId: 3550308,
     });
     expect(mailer.sent[0].to).toBe('ana@exemplo.com');
   });
@@ -136,8 +131,11 @@ describe('CreateAccountUseCase', () => {
     ['senha sem especial', { password: 'Senha1234' }, InvalidPasswordException],
     ['senha sem número', { password: 'Senha@abcd' }, InvalidPasswordException],
     ['senha curta', { password: 'Sen@1' }, InvalidPasswordException],
-    ['cidade curta', { city: 'X' }, InvalidCityException],
-    ['UF inexistente', { state: 'XX' }, InvalidStateException],
+    [
+      'cidade que não existe (localidades RN-19)',
+      { cityId: UNKNOWN_CITY_ID },
+      InvalidCityException,
+    ],
     ['termos não aceitos', { acceptedTerms: false }, TermsNotAcceptedException],
   ])(
     'recusa %s sem gravar nem enviar nada (CA-02, CA-04 a CA-06, CA-08, CA-09)',
@@ -178,8 +176,7 @@ describe('CreateAccountUseCase', () => {
         email: 'ana@exemplo.com',
         name: 'Nome Antigo',
         passwordHash: 'hash-antigo',
-        city: 'Recife',
-        state: 'PE',
+        cityId: 2611606,
       });
       context.database.insertVerificationCode({
         id: 'code-0',
@@ -202,8 +199,7 @@ describe('CreateAccountUseCase', () => {
           id: 'user-0',
           name: 'Ana Souza',
           passwordHash: 'hashed:Senha@1234',
-          city: 'São Paulo',
-          state: 'SP',
+          cityId: 3550308,
           status: 'PENDING_VERIFICATION',
         }),
       ]);

@@ -4,12 +4,11 @@ import { resetDatabase } from '../../../../../test/support/test-database.js';
 import { TermsAcceptance } from '../../../application/entities/terms-acceptance.entity.js';
 import { User } from '../../../application/entities/user.entity.js';
 import { VerificationCode } from '../../../application/entities/verification-code.entity.js';
-import { BrazilianState } from '../../../application/entities/vo/brazilian-state.vo.js';
-import { City } from '../../../application/entities/vo/city.vo.js';
 import { Email } from '../../../application/entities/vo/email.vo.js';
 import { PersonName } from '../../../application/entities/vo/person-name.vo.js';
 import { PrismaCreateAccountGateway } from './prisma-create-account.gateway.js';
 import { PrismaSessionGateway } from './prisma-session.gateway.js';
+import { SAO_PAULO } from '../../../testing/cities.js';
 
 const now = new Date('2026-11-16T10:00:00.000Z');
 
@@ -36,8 +35,7 @@ describe('PrismaSessionGateway (integração)', () => {
       name: PersonName.create('Ana Souza'),
       email: Email.create('ana@exemplo.com'),
       passwordHash: '$argon2id$hash',
-      city: City.create('São Paulo'),
-      state: BrazilianState.create('SP'),
+      city: SAO_PAULO,
       termsVersion: '1',
       now,
     });
@@ -68,8 +66,7 @@ describe('PrismaSessionGateway (integração)', () => {
     expect(user?.name.value).toBe('Ana Souza');
     expect(user?.email.value).toBe('ana@exemplo.com');
     expect(user?.passwordHash).toBe('$argon2id$hash');
-    expect(user?.city.value).toBe('São Paulo');
-    expect(user?.state.value).toBe('SP');
+    expect(user?.city).toEqual(SAO_PAULO);
     expect(user?.status).toBe('ACTIVE');
   }
 

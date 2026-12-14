@@ -1,20 +1,25 @@
 import { InvalidCityException } from '../../exceptions/invalid-city.exception.js';
 
-const MIN_LENGTH = 2;
-const MAX_LENGTH = 100;
-
-/** Cidade onde a pessoa mora (RN-04). */
+/**
+ * Cidade onde a pessoa mora: um município do IBGE, com a sigla do seu estado
+ * (localidades RN-18).
+ */
 export class City {
-  private constructor(readonly value: string) {}
+  private constructor(
+    readonly id: number,
+    readonly name: string,
+    readonly uf: string,
+  ) {}
 
-  static create(raw: string): City {
-    const value = raw.trim();
-    const length = [...value].length;
-
-    if (length < MIN_LENGTH || length > MAX_LENGTH) {
+  static create(data: { id: number; name: string; uf: string }): City {
+    if (!Number.isInteger(data.id) || !/^\d{7}$/.test(String(data.id))) {
       throw new InvalidCityException();
     }
 
-    return new City(value);
+    return new City(data.id, data.name, data.uf);
+  }
+
+  equals(other: City): boolean {
+    return this.id === other.id;
   }
 }

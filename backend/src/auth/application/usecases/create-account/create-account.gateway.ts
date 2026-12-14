@@ -2,8 +2,9 @@ import type { TermsAcceptance } from '../../entities/terms-acceptance.entity.js'
 import type { User } from '../../entities/user.entity.js';
 import type { VerificationCode } from '../../entities/verification-code.entity.js';
 import type { Email } from '../../entities/vo/email.vo.js';
+import type { CityLookupGateway } from '../../gateways/city-lookup.gateway.js';
 
-export interface CreateAccountGateway {
+export interface CreateAccountGateway extends CityLookupGateway {
   findUserByEmail(email: Email): Promise<User | null>;
 
   /** Datas de criação dos códigos do usuário criados depois de `since`. */

@@ -7,8 +7,6 @@ import {
   MAX_VERIFICATION_ATTEMPTS,
   VerificationCode,
 } from '../../../application/entities/verification-code.entity.js';
-import { BrazilianState } from '../../../application/entities/vo/brazilian-state.vo.js';
-import { City } from '../../../application/entities/vo/city.vo.js';
 import { Email } from '../../../application/entities/vo/email.vo.js';
 import { PersonName } from '../../../application/entities/vo/person-name.vo.js';
 import { EmailAlreadyRegisteredException } from '../../../application/exceptions/email-already-registered.exception.js';
@@ -16,6 +14,7 @@ import { InvalidVerificationCodeException } from '../../../application/exception
 import { PrismaCreateAccountGateway } from './prisma-create-account.gateway.js';
 import { PrismaResendVerificationCodeGateway } from './prisma-resend-verification-code.gateway.js';
 import { PrismaVerifyEmailGateway } from './prisma-verify-email.gateway.js';
+import { SAO_PAULO, RECIFE } from '../../../testing/cities.js';
 
 const now = new Date('2026-11-16T10:00:00.000Z');
 
@@ -29,8 +28,7 @@ function newUser(id = 'user-1', email = 'ana@exemplo.com'): User {
     name: PersonName.create('Ana Souza'),
     email: Email.create(email),
     passwordHash: 'hash',
-    city: City.create('São Paulo'),
-    state: BrazilianState.create('SP'),
+    city: SAO_PAULO,
     termsVersion: '1',
     now,
   });
@@ -109,8 +107,7 @@ describe('Gateways Prisma de auth (integração)', () => {
     user.redoSignUp({
       name: PersonName.create('Ana Lima'),
       passwordHash: 'hash-2',
-      city: City.create('Recife'),
-      state: BrazilianState.create('PE'),
+      city: RECIFE,
       termsVersion: '2',
     });
 
@@ -124,8 +121,7 @@ describe('Gateways Prisma de auth (integração)', () => {
     expect(row).toMatchObject({
       name: 'Ana Lima',
       passwordHash: 'hash-2',
-      city: 'Recife',
-      state: 'PE',
+      cityId: 2611606,
     });
     const codes = await prisma.verificationCode.findMany({
       orderBy: { createdAt: 'asc' },

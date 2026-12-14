@@ -58,8 +58,7 @@ describe('GoogleSignInUseCase', () => {
       email: 'ana@example.com',
       name: 'Ana Pendente',
       passwordHash: 'hash:Senha@1234',
-      city: 'Recife',
-      state: 'PE',
+      cityId: 2611606,
       status: 'PENDING_VERIFICATION',
     });
 
@@ -71,8 +70,7 @@ describe('GoogleSignInUseCase', () => {
       status: 'ACTIVE',
       name: 'Ana Pendente',
       passwordHash: 'hash:Senha@1234',
-      city: 'Recife',
-      state: 'PE',
+      cityId: 2611606,
     });
   });
 

@@ -24,8 +24,7 @@ function input(
     subject: 'sub-1',
     email: 'ana@example.com',
     name: 'Ana Souza',
-    city: 'São Paulo',
-    state: 'SP',
+    cityId: 3550308,
     acceptedTerms: true,
     ...overrides,
   };
@@ -41,8 +40,7 @@ describe('CompleteGoogleSignUpUseCase', () => {
       id: 'user-1',
       name: 'Ana Souza',
       email: 'ana@example.com',
-      city: 'São Paulo',
-      state: 'SP',
+      city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
     });
     expect(db.userByEmail('ana@example.com')).toMatchObject({
       passwordHash: null,
@@ -72,8 +70,7 @@ describe('CompleteGoogleSignUpUseCase', () => {
 
   it.each([
     ['nome', { name: 'A' }, 'INVALID_NAME'],
-    ['cidade', { city: 'X' }, 'INVALID_CITY'],
-    ['UF', { state: 'XX' }, 'INVALID_STATE'],
+    ['cidade', { cityId: 9999999 }, 'INVALID_CITY'],
     ['termos', { acceptedTerms: false }, 'TERMS_NOT_ACCEPTED'],
   ] as const)(
     'recusa %s inválido sem criar conta (CA-18)',

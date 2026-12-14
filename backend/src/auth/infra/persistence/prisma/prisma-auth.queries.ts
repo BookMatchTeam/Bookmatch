@@ -2,10 +2,13 @@ import type { Prisma } from '../../../../generated/prisma/client.js';
 import type { User } from '../../../application/entities/user.entity.js';
 import type { VerificationCode } from '../../../application/entities/verification-code.entity.js';
 import type { PrismaService } from '../../../../prisma/prisma.service.js';
+import type { City } from '../../../application/entities/vo/city.vo.js';
 import {
+  citySelect,
+  toCity,
   toUser,
   toVerificationCodeRow,
-  withAcceptedTermsVersions,
+  userRelations,
 } from './prisma-auth.mapper.js';
 
 /** Consultas e gravações repetidas entre os gateways Prisma de `auth`. */
@@ -16,10 +19,25 @@ export async function findUserByEmail(
 ): Promise<User | null> {
   const row = await prisma.user.findUnique({
     where: { email },
-    include: withAcceptedTermsVersions,
+    include: userRelations,
   });
 
   return row === null ? null : toUser(row);
+}
+
+/**
+ * Lê o município na tabela `cities`, do domínio `locations` (ADR-009).
+ */
+export async function findCityById(
+  prisma: PrismaService,
+  id: number,
+): Promise<City | null> {
+  const row = await prisma.city.findUnique({
+    where: { id },
+    select: citySelect,
+  });
+
+  return row === null ? null : toCity(row);
 }
 
 /**

@@ -17,8 +17,7 @@ const body = {
   name: 'Ana Souza',
   email: '  Ana@Exemplo.COM ',
   password: 'Senha@1234',
-  city: 'São Paulo',
-  state: 'sp',
+  cityId: 3550308,
   acceptedTerms: true,
 };
 
@@ -70,8 +69,7 @@ describe('Cadastro e verificação com banco (integração)', () => {
     const code = mailer.lastCodeSentTo('ana@exemplo.com') ?? '';
     expect(user).toMatchObject({
       name: 'Ana Souza',
-      city: 'São Paulo',
-      state: 'SP',
+      cityId: 3550308,
       status: 'PENDING_VERIFICATION',
     });
     expect(user.passwordHash).toMatch(/^\$argon2id\$/);
@@ -155,5 +153,16 @@ describe('Cadastro e verificação com banco (integração)', () => {
       code: 'INVALID_VERIFICATION_CODE',
     });
     expect((await prisma.verificationCode.findFirstOrThrow()).attempts).toBe(1);
+  });
+
+  it('recusa uma cidade que não está em cities sem gravar nada (localidades CA-25)', async () => {
+    const response = await post('/api/auth/sign-up', {
+      ...body,
+      cityId: 9999999,
+    });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toMatchObject({ code: 'INVALID_CITY' });
+    expect(await prisma.user.count()).toBe(0);
   });
 });

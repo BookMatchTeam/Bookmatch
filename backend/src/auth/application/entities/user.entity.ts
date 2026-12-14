@@ -2,7 +2,6 @@ import { EmailAlreadyRegisteredException } from '../exceptions/email-already-reg
 import { EmailAlreadyVerifiedException } from '../exceptions/email-already-verified.exception.js';
 import { EmailNotVerifiedException } from '../exceptions/email-not-verified.exception.js';
 import { GoogleAccountLinkedException } from '../exceptions/google-account-linked.exception.js';
-import type { BrazilianState } from './vo/brazilian-state.vo.js';
 import type { City } from './vo/city.vo.js';
 import type { Email } from './vo/email.vo.js';
 import type { PersonName } from './vo/person-name.vo.js';
@@ -20,7 +19,6 @@ export interface UserProps {
   readonly passwordHash: string | null;
   readonly googleSubject?: string | null;
   readonly city: City;
-  readonly state: BrazilianState;
   readonly status: UserStatus;
   readonly createdAt: Date;
   readonly acceptedTermsVersions: readonly string[];
@@ -30,7 +28,6 @@ interface SignUpData {
   readonly name: PersonName;
   readonly passwordHash: string;
   readonly city: City;
-  readonly state: BrazilianState;
   readonly termsVersion: string;
 }
 
@@ -54,7 +51,6 @@ export class User {
       email: data.email,
       passwordHash: data.passwordHash,
       city: data.city,
-      state: data.state,
       status: 'PENDING_VERIFICATION',
       createdAt: data.now,
       acceptedTermsVersions: [data.termsVersion],
@@ -97,10 +93,6 @@ export class User {
     return this.props.city;
   }
 
-  get state(): BrazilianState {
-    return this.props.state;
-  }
-
   get status(): UserStatus {
     return this.props.status;
   }
@@ -127,7 +119,6 @@ export class User {
       name: data.name,
       passwordHash: data.passwordHash,
       city: data.city,
-      state: data.state,
       acceptedTermsVersions: this.hasAcceptedTerms(data.termsVersion)
         ? this.props.acceptedTermsVersions
         : [...this.props.acceptedTermsVersions, data.termsVersion],

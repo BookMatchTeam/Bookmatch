@@ -3,6 +3,10 @@ export interface CompleteGoogleSignUpOutput {
   readonly id: string;
   readonly name: string;
   readonly email: string;
-  readonly city: string;
-  readonly state: string;
+  /** Município do IBGE onde a pessoa mora (localidades RN-20). */
+  readonly city: {
+    readonly id: number;
+    readonly name: string;
+    readonly uf: string;
+  };
 }
