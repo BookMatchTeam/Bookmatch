@@ -89,10 +89,14 @@ npm run lint && npm run build
   mudança é de uma parte só: `feat(backend): ...`, `fix(frontend): ...`,
   `docs: ...`.
 - Um commit por mudança lógica. Não misture backend e frontend no mesmo commit.
+- Toda branch nova, com ou sem worktree, sai da `main` atualizada do remoto.
+  Rode `git fetch origin` antes e crie a partir de `origin/main`, nunca de outra
+  branch nem de uma `main` local desatualizada.
 - Worktrees ficam em `.worktrees/` na raiz do repositório, que o `.gitignore`
-  já ignora, com o nome da branch sem o prefixo:
-  `git worktree add .worktrees/<assunto> <tipo>/<assunto>`. Não crie worktrees
-  fora dessa pasta.
+  já ignora, com o nome da branch sem o prefixo. Crie a branch e a worktree
+  juntas, a partir da `main`:
+  `git fetch origin && git worktree add -b <tipo>/<assunto> .worktrees/<assunto> origin/main`.
+  Não crie worktrees fora dessa pasta.
 - O merge na `main` dispara deploy automático em produção. Não rode os scripts
   de `deploy/` nem os workflows de CD manualmente sem pedido explícito.
 
