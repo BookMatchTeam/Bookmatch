@@ -29,7 +29,7 @@ src/
 |-- app/                # montagem: providers, router, layouts, PWA
 |-- components/         # componentes comuns, fora de qualquer contexto
 |   |-- ui/             # somente componentes gerados pelo shadcn
-|   `-- form/           # FormField (input e select) e useZodForm
+|   `-- form/           # FormField (input, select e combobox) e useZodForm
 |-- config/             # leitura e validacao de variaveis de ambiente
 |-- features/           # um contexto do produto por pasta
 |-- lib/                # utilitarios genericos, sem regra de produto (cn)
@@ -140,7 +140,8 @@ proprio.
   necessario;
 - `components/<grupo>`: componentes comuns do produto, fora de qualquer
   contexto, agrupados por assunto. Exemplo: `components/form` contem o
-  `FormField`, que renderiza input e select, e o `useZodForm`;
+  `FormField`, que renderiza input, select e campo com busca (combobox), e o
+  `useZodForm`;
 - `features/<contexto>/components`: componentes usados por mais de uma tela do
   contexto;
 - `features/<contexto>/<tela>/components`: componentes usados por uma unica
