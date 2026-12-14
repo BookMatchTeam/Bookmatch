@@ -54,6 +54,14 @@ describe('PrismaLocationsGateway (integração)', () => {
     expect(cities).toContainEqual({ id: 3550308, name: 'São Paulo', uf: 'SP' });
   });
 
+  it('devolve o código do IBGE como number, que vira JSON (CA-15)', async () => {
+    const cities = await gateway.findCitiesContaining('recife', 'PE');
+
+    expect(cities).toEqual([{ id: 2611606, name: 'Recife', uf: 'PE' }]);
+    expect(typeof cities[0].id).toBe('number');
+    expect(() => JSON.stringify(cities)).not.toThrow();
+  });
+
   it('filtra pelo estado (CA-18)', async () => {
     const cities = await gateway.findCitiesContaining('bom jesus', 'RS');
 
