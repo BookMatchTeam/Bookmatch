@@ -13,9 +13,12 @@ function getFirstName(name: string) {
 /** Aviso de que o cadastro pelo Google terminou, com a cidade escolhida. */
 export function SignUpDoneToast({
   user,
+  photoFailed = false,
   onDismiss,
 }: {
   user: SessionUser
+  /** A foto escolhida não foi salva (foto-perfil RN-22). */
+  photoFailed?: boolean
   onDismiss: () => void
 }) {
   useEffect(() => {
@@ -39,6 +42,11 @@ export function SignUpDoneToast({
         <span className="text-[13px] text-primary-foreground/80">
           Mostrando livros perto de {user.city.name}, {user.city.uf}.
         </span>
+        {photoFailed ? (
+          <span className="text-[13px] text-primary-foreground/80">
+            Não foi possível salvar sua foto.
+          </span>
+        ) : null}
       </span>
     </div>
   )

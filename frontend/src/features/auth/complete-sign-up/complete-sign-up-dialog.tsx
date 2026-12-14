@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dialog'
 import { startGoogleSignIn } from '@/features/auth/api/google-sign-in'
 import { useSignOutMutation } from '@/features/auth/api/session.queries'
-import type { SessionUser } from '@/features/auth/api/session.types'
 import { AuthButton } from '@/features/auth/components/auth-button'
 import {
   authFieldClassName,
@@ -27,7 +26,10 @@ import { cn } from '@/lib/utils'
 import { isApiError } from '@/services/api'
 
 import type { GoogleSignUpState } from './complete-sign-up.api'
-import { useCompleteGoogleSignUp } from './complete-sign-up.queries'
+import {
+  useCompleteGoogleSignUp,
+  type CompletedSignUp,
+} from './complete-sign-up.queries'
 import {
   completeSignUpSchema,
   type CompleteSignUpData,
@@ -57,7 +59,7 @@ function getFirstName(name: string) {
 
 interface CompleteSignUpDialogProps {
   signUp: GoogleSignUpState
-  onComplete: (user: SessionUser) => void
+  onComplete: (result: CompletedSignUp) => void
 }
 
 /**
@@ -95,7 +97,7 @@ export function CompleteSignUpDialog({
     setFlowError(null)
     form.clearErrors()
     try {
-      onComplete(await complete.mutateAsync(data))
+      onComplete(await complete.mutateAsync({ data, photo: photo.file }))
     } catch (error) {
       const code = isApiError(error) ? error.code : undefined
       if (code && code in flowMessages) {
@@ -116,6 +118,8 @@ export function CompleteSignUpDialog({
 
   const pending =
     form.formState.isSubmitting || complete.isPending || signOut.isPending
+  // A foto ainda sendo reduzida não pode ficar de fora do envio.
+  const submitDisabled = pending || photo.resizing || !form.formState.isValid
   const firstName = getFirstName(signUp.name)
 
   return (
@@ -153,6 +157,11 @@ export function CompleteSignUpDialog({
               </label>{' '}
               · opcional
             </p>
+            {photo.error ? (
+              <p className="m-0 mt-0.5 text-xs text-auth-danger" role="alert">
+                {photo.error}
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -249,7 +258,7 @@ export function CompleteSignUpDialog({
               className="disabled:bg-auth-divider disabled:text-auth-muted disabled:opacity-100"
               type="submit"
               size="comfortable"
-              disabled={pending || !form.formState.isValid}
+              disabled={submitDisabled}
             >
               {complete.isPending ? 'Concluindo…' : 'Concluir cadastro'}
             </AuthButton>

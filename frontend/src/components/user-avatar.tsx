@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { cn } from '@/lib/utils'
 
 const backgroundClassNames = [
@@ -42,21 +44,41 @@ interface UserAvatarProps {
   name: string
   /** Define a cor de fundo. Use um valor estável, como o id do usuário. */
   colorSeed: string
+  /** Endereço absoluto da foto. Sem ela, ou se não carregar, usa as iniciais. */
+  photoUrl?: string | null
   className?: string
 }
 
-/** Avatar com as iniciais do usuário sobre um fundo colorido. */
-export function UserAvatar({ name, colorSeed, className }: UserAvatarProps) {
+/** Avatar com a foto do usuário ou as iniciais sobre um fundo colorido. */
+export function UserAvatar({
+  name,
+  colorSeed,
+  photoUrl,
+  className,
+}: UserAvatarProps) {
+  // Guarda o endereço que falhou: uma foto nova tenta carregar de novo.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const photo = photoUrl && photoUrl !== failedUrl ? photoUrl : null
+
   return (
     <span
       className={cn(
-        'inline-flex size-9 flex-none items-center justify-center rounded-full text-sm font-semibold text-avatar-foreground select-none',
+        'inline-flex size-9 flex-none items-center justify-center overflow-hidden rounded-full text-sm font-semibold text-avatar-foreground select-none',
         pickBackground(colorSeed),
         className,
       )}
       aria-hidden="true"
     >
-      {getInitials(name)}
+      {photo ? (
+        <img
+          className="size-full object-cover"
+          src={photo}
+          alt=""
+          onError={() => setFailedUrl(photo)}
+        />
+      ) : (
+        getInitials(name)
+      )}
     </span>
   )
 }

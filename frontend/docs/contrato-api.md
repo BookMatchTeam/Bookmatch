@@ -51,11 +51,13 @@ O backend deve incluir `X-BookMatch-Client` em `Access-Control-Allow-Headers`. C
 
 Respostas com conteúdo devem usar JSON e o header `Content-Type: application/json`. Operações concluídas sem conteúdo podem retornar `204 No Content`.
 
-Requisições com corpo também usam JSON, com uma exceção: `POST /api/books`
-envia `multipart/form-data`, porque leva as fotos do livro. O cliente HTTP
-passa o `FormData` sem definir o `Content-Type`, que o navegador monta com o
-`boundary`. A rota de foto (`GET /api/books/:bookId/photos/:photoId`) responde
-o arquivo WebP, e não JSON.
+Requisições com corpo também usam JSON, com duas exceções: `POST /api/books`
+e `PUT /api/me/profile-photo` enviam `multipart/form-data`, porque levam
+fotos. O cliente HTTP (`post` e `put`) passa o `FormData` sem definir o
+`Content-Type`, que o navegador monta com o `boundary`. As rotas de foto
+(`GET /api/books/:bookId/photos/:photoId` e
+`GET /api/users/:userId/profile-photo/:photoId`) respondem o arquivo WebP, e
+não JSON.
 
 Toda resposta de erro da API tem o mesmo formato, definido no ADR-003 do
 backend (`backend/docs/adr/003-formato-unico-de-erro.md`):
@@ -226,7 +228,7 @@ senha, o cookie de sessão e o cookie de cadastro apagado. Também usa
 Contas sem senha respondem `401` `INVALID_CREDENTIALS` no login por senha.
 
 `POST /api/auth/sign-in` recebe `{ "email": "ana@exemplo.com", "password": "Senha@1234" }`.
-Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.com", "city": { "id": 3550308, "name": "São Paulo", "uf": "SP" } }`, `Cache-Control: no-store` e o cookie `bookmatch_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`; `Secure` em produção). Não inclui o JWT no corpo.
+Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.com", "city": { "id": 3550308, "name": "São Paulo", "uf": "SP" }, "photoUrl": null }`, `Cache-Control: no-store` e o cookie `bookmatch_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800`; `Secure` em produção). Não inclui o JWT no corpo.
 
 | Status | `code` | Quando |
 |---|---|---|
@@ -235,6 +237,12 @@ Responde `200` com `{ "id": "...", "name": "Ana Souza", "email": "ana@exemplo.co
 | 403 | `EMAIL_NOT_VERIFIED` | Credenciais certas, mas conta pendente |
 
 `GET /api/auth/session` lê o cookie e responde `200` com o mesmo perfil e `Cache-Control: no-store`. Após metade da validade, também substitui o cookie. Sem sessão válida ou com usuário inexistente ou inativo, responde `401` `UNAUTHENTICATED`; se a requisição trouxe o cookie, a resposta o apaga.
+
+`photoUrl` é o endereço da foto de perfil atual, relativo à raiz da API
+(`/api/users/<id>/profile-photo/<photoId>`), ou `null` sem foto. Vale para o
+login, a sessão e a conclusão do cadastro pelo Google (que responde sempre
+`null`). O frontend o usa no `<img>` do avatar prefixado com `VITE_API_URL`,
+como as fotos de livro.
 
 `POST /api/auth/sign-out` responde `204` e apaga o cookie de sessão e o cookie `bookmatch_google_signup` (`Max-Age=0`), mesmo sem sessão. É a rota do "Sair da conta" do pop-up de cadastro pelo Google. Os dois endpoints `POST` exigem `X-BookMatch-Client: web` e passam pela checagem de `Origin`; falhas respondem `403` `CSRF_CHECK_FAILED`.
 
@@ -321,6 +329,53 @@ foto de qualquer livro não removido.
 |---|---|---|
 | 401 | `UNAUTHENTICATED` | Sem sessão válida |
 | 404 | `BOOK_PHOTO_NOT_FOUND` | Id fora do formato UUID, foto inexistente, de outro livro, de livro removido ou sem arquivo |
+
+### Perfil (`profiles`)
+
+Spec `docs/specs/foto-perfil`. As duas rotas exigem o cookie de sessão e
+respondem `401` `UNAUTHENTICATED` sem ele.
+
+#### `PUT /api/me/profile-photo`
+
+Envia ou troca a foto de perfil do usuário da sessão. Exige
+`X-BookMatch-Client: web`. Corpo `multipart/form-data` com um único campo,
+sem campos de texto:
+
+| Campo | Tipo | Obrigatório | Regra |
+|---|---|---|---|
+| `photo` | arquivo | Sim | JPEG, PNG ou WebP, até 10 MB e 40 megapixels |
+
+A API gira a foto pelo EXIF, recorta o centro num quadrado, reduz para no
+máximo 512 × 512 px, converte para WebP e remove todos os metadados. A foto
+anterior é apagada. Responde `200` com
+`{ "photoUrl": "/api/users/<id>/profile-photo/<photoId>" }` e
+`Cache-Control: no-store`.
+
+O pop-up de cadastro pelo Google chama esta rota logo depois de
+`POST /api/auth/google/sign-up`, com a foto já reduzida no navegador para
+caber em 1024 × 1024 px. Se ela falhar, o cadastro continua concluído e o
+aviso de conclusão diz que a foto não foi salva.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sem sessão válida ou conta que não existe mais |
+| 403 | `CSRF_CHECK_FAILED` | Sem `X-BookMatch-Client: web` ou `Origin` fora da lista |
+| 413 | `PHOTO_TOO_LARGE` | Arquivo com mais de 10 MB |
+| 422 | `VALIDATION_ERROR` | Sem `photo`, arquivo em outro campo, mais de um arquivo ou campo de texto |
+| 422 | `INVALID_PHOTO` | Arquivo que não é JPEG, PNG ou WebP, corrompido ou com mais de 40 megapixels |
+| 500 | `INTERNAL_ERROR` | Falha ao gravar. A foto atual não muda |
+
+#### `GET /api/users/:userId/profile-photo/:photoId`
+
+Responde `200` com o arquivo, `Content-Type: image/webp` e
+`Cache-Control: private, max-age=31536000, immutable`: trocar a foto gera
+outro id e outro endereço. Qualquer usuário com sessão vê a foto atual de
+qualquer usuário.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sem sessão válida |
+| 404 | `PROFILE_PHOTO_NOT_FOUND` | Id fora do formato UUID, usuário inexistente, foto que não é a atual ou sem arquivo |
 
 ## Tratamento no frontend
 

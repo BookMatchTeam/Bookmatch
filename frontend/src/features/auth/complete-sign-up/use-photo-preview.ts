@@ -1,25 +1,66 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+import { resizePhoto, UnreadablePhotoError } from '@/lib/resize-photo'
+
+/** Lado máximo da foto de perfil enviada à API (foto-perfil RN-19). */
+const PROFILE_PHOTO_MAX_SIDE = 1024
+
+interface ChosenPhoto {
+  /** Foto reduzida, em JPEG, que vai para a API. */
+  file: Blob
+  /** Endereço local da prévia (`URL.createObjectURL`). */
+  previewUrl: string
+}
 
 /**
- * Prévia da foto de perfil escolhida. Por enquanto a foto não é enviada: a
- * API de foto de perfil ainda não existe e terá spec própria.
+ * Foto de perfil escolhida no pop-up: reduzida no navegador e mostrada como
+ * prévia. O envio acontece depois do cadastro (foto-perfil RN-19 a RN-21).
  */
 export function usePhotoPreview() {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<ChosenPhoto | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [resizing, setResizing] = useState(false)
+  // Só a escolha mais recente vale, se a pessoa trocar antes de terminar.
+  const lastChoice = useRef(0)
 
   // Libera a prévia anterior ao trocar a foto e ao fechar o pop-up.
   useEffect(() => {
-    if (!previewUrl) return
+    if (!photo) return
 
-    return () => URL.revokeObjectURL(previewUrl)
-  }, [previewUrl])
+    return () => URL.revokeObjectURL(photo.previewUrl)
+  }, [photo])
+
+  async function choose(file: File | undefined) {
+    if (!file) return
+
+    const choice = ++lastChoice.current
+    setError(null)
+    setResizing(true)
+
+    try {
+      const resized = await resizePhoto(file, {
+        maxSide: PROFILE_PHOTO_MAX_SIDE,
+      })
+      if (choice !== lastChoice.current) return
+      setPhoto({ file: resized, previewUrl: URL.createObjectURL(resized) })
+    } catch (cause) {
+      if (choice !== lastChoice.current) return
+      // Uma foto que o navegador não lê não troca a prévia (RN-20).
+      setError(
+        cause instanceof UnreadablePhotoError
+          ? cause.message
+          : new UnreadablePhotoError().message,
+      )
+    } finally {
+      if (choice === lastChoice.current) setResizing(false)
+    }
+  }
 
   return {
-    previewUrl,
-    choose: (file: File | undefined) => {
-      if (file?.type.startsWith('image/')) {
-        setPreviewUrl(URL.createObjectURL(file))
-      }
-    },
+    file: photo?.file ?? null,
+    previewUrl: photo?.previewUrl ?? null,
+    error,
+    resizing,
+    choose,
   }
 }
