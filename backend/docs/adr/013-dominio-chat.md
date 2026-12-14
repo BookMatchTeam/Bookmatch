@@ -32,18 +32,22 @@ atender outras negociações no futuro.
 - `GET` nunca altera leitura. `POST .../read` e o envio de texto avançam o
   marcador sem recuá-lo. Mensagem e leitura do remetente são gravadas na mesma
   transação. A linha da conversa serializa os envios e a última mensagem
-  nunca recua na lista.
+  nunca recua na lista. A trava da conversa é o primeiro comando da
+  transação: com o snapshot isolation do MariaDB 11.8, travar depois de uma
+  leitura comum falha (erro 1020) quando outra mensagem acabou de atualizar a
+  conversa.
+- A lista de conversas usa três consultas fixas: as participações do usuário,
+  a última mensagem de cada conversa (pelo `last_message_at`) e a contagem de
+  não lidas no banco. O histórico só é carregado ao abrir uma conversa.
 - O frontend reúne as conversas reais e as de exemplo, reservando os IDs dos
-  exemplos para a simulação. As reais são consultadas a cada 10 segundos
-  quando abertas. Uma falha ao listar as reais mantém os exemplos e permite
-  tentar novamente; `401` segue o tratamento global de sessão.
+  exemplos para a simulação. Mensagens e conversas novas chegam em tempo real
+  pelo WebSocket do ADR-014. Uma falha ao listar as reais mantém os exemplos e
+  permite tentar novamente; `401` segue o tratamento global de sessão.
 
 ## Alternativas consideradas
 
 - **Mensagens dentro de `loans`:** acoplaria comunicação à concessão de um
   empréstimo, embora possuam ciclos de vida diferentes.
-- **WebSocket:** aumenta a infraestrutura e não é necessário para o intervalo
-  de atualização definido nesta spec.
 - **Guardar não lidas em um contador:** exigiria sincronizar o contador em
   cada envio e leitura. Neste volume, calcular pelos horários é suficiente.
 
@@ -51,5 +55,6 @@ atender outras negociações no futuro.
 
 A criação da conversa depende da transação de aprovação, e a unicidade de
 `loan_request_id` impede uma segunda conversa do mesmo pedido. A suíte de
-integração cobre acesso de terceiros, mensagens Unicode e contagem de não
-lidas. Não há dependências novas.
+integração cobre acesso de terceiros, mensagens Unicode, envios simultâneos,
+a lista com várias conversas e a contagem de não lidas. A entrega em tempo
+real, com a dependência `ws`, está no ADR-014.

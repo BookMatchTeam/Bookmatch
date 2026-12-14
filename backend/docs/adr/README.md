@@ -24,6 +24,7 @@ Os ADRs contam como se chegou a ela.
 | [011](011-dominio-profiles.md) | Domínio `profiles` e o módulo técnico `image` | Proposto |
 | [012](012-dominio-loans.md) | Domínio `loans` e aprovação transacional de empréstimos | Proposto |
 | [013](013-dominio-chat.md) | Domínio `chat`, participantes, mensagens e leitura | Proposto |
+| [014](014-tempo-real-por-websocket.md) | Conversas e mensagens em tempo real por WebSocket | Proposto |
 
 ## Quando escrever um ADR
 
