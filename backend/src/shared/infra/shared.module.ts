@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { RealtimeHub } from './realtime/realtime-hub.js';
 import { SystemClock } from './system-clock.js';
 import { UuidV7IdGenerator } from './uuid-v7-id-generator.js';
 
@@ -17,7 +18,8 @@ export const CLOCK = Symbol('CLOCK');
   providers: [
     { provide: ID_GENERATOR, useClass: UuidV7IdGenerator },
     { provide: CLOCK, useClass: SystemClock },
+    { provide: RealtimeHub, useFactory: () => new RealtimeHub() },
   ],
-  exports: [ID_GENERATOR, CLOCK],
+  exports: [ID_GENERATOR, CLOCK, RealtimeHub],
 })
 export class SharedModule {}
