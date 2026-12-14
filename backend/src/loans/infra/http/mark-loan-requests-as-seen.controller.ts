@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   HttpCode,
+  Body,
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
@@ -23,6 +24,8 @@ import { SESSION_COOKIE } from '../../../auth/infra/session/session-cookies.js';
 import { ApiErrorResponses } from '../../../shared/infra/http/api-error-responses.js';
 import { MarkLoanRequestsAsSeenUseCase } from '../../application/usecases/mark-loan-requests-as-seen/mark-loan-requests-as-seen.use-case.js';
 
+import { MarkLoanRequestsAsSeenRequestDto } from './dto/mark-loan-requests-as-seen.request.dto.js';
+
 @ApiTags('loans')
 @ApiCookieAuth(SESSION_COOKIE)
 @UseGuards(SessionGuard)
@@ -33,7 +36,7 @@ export class MarkLoanRequestsAsSeenController {
   @UseGuards(RequireOriginGuard)
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Marca como vistos pedidos pendentes de um livro' })
+  @ApiOperation({ summary: 'Marca como vistos os pedidos pendentes mostrados na abertura' })
   @ApiResponse({ status: 204 })
   @ApiErrorResponses({
     '401': ['UNAUTHENTICATED'],
@@ -45,10 +48,12 @@ export class MarkLoanRequestsAsSeenController {
     @Req() request: SessionRequest,
     @Param('bookId', new ParseUUIDPipe({ errorHttpStatusCode: 422 }))
     bookId: string,
+    @Body() body: MarkLoanRequestsAsSeenRequestDto,
   ) {
     return this.useCase.execute({
       userId: request.sessionClaims!.sub,
       bookId: bookId,
+      requestIds: body.requestIds,
     });
   }
 }

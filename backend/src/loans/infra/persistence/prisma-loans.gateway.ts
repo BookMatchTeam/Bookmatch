@@ -13,8 +13,14 @@ import type {
   RequesterView,
   SentLoansView,
 } from '../../application/gateways/loan-views.js';
-import type { RequestLoanGateway } from '../../application/usecases/request-loan/request-loan.gateway.js';
-import type { ApproveLoanRequestGateway } from '../../application/usecases/approve-loan-request/approve-loan-request.gateway.js';
+import type {
+  RequestLoanGateway,
+  RequestLoanSnapshot,
+} from '../../application/usecases/request-loan/request-loan.gateway.js';
+import type {
+  ApprovalSnapshot,
+  ApproveLoanRequestGateway,
+} from '../../application/usecases/approve-loan-request/approve-loan-request.gateway.js';
 import type { ListReceivedLoanRequestsGateway } from '../../application/usecases/list-received-loan-requests/list-received-loan-requests.gateway.js';
 import type { ListBookLoanRequestsGateway } from '../../application/usecases/list-book-loan-requests/list-book-loan-requests.gateway.js';
 import type { ListSentLoanRequestsGateway } from '../../application/usecases/list-sent-loan-requests/list-sent-loan-requests.gateway.js';
@@ -55,12 +61,19 @@ function requesterView(user: {
 function loanBook(book: {
   id: string;
   ownerId: string;
-  status: string;
+  status: LoanBook['status'];
   deletedAt: Date | null;
   loanDays: number | null;
-  shareTypes: { shareType: string }[];
+  shareTypes: { shareType: LoanBook['shareTypes'][number] }[];
 }): LoanBook {
-  return { ...book, shareTypes: book.shareTypes.map((x) => x.shareType) };
+  return {
+    id: book.id,
+    ownerId: book.ownerId,
+    status: book.status,
+    deletedAt: book.deletedAt,
+    loanDays: book.loanDays,
+    shareTypes: book.shareTypes.map((x) => x.shareType),
+  };
 }
 
 /** Contratos de tabelas entre loans, books, auth e chat: ADR-012. */
@@ -75,49 +88,30 @@ export class PrismaLoansGateway
     MarkLoanRequestsAsSeenGateway
 {
   constructor(private readonly prisma: PrismaService) {}
-  async hasRequested(bookId: string, requesterId: string): Promise<boolean> {
-    return (
-      (await this.prisma.loanRequest.findUnique({
-        where: { bookId_requesterId: { bookId, requesterId } },
-        select: { id: true },
-      })) !== null
-    );
-  }
-  async findBook(bookId: string): Promise<LoanBook | null> {
-    const book = await this.prisma.book.findUnique({
-      where: { id: bookId },
-      include: { shareTypes: true },
-    });
-    return book ? loanBook(book) : null;
-  }
-  async createRequest(request: LoanRequest): Promise<void> {
-    const props = request.snapshot;
+  async requestWithLockedBook(
+    bookId: string,
+    requesterId: string,
+    decide: (snapshot: RequestLoanSnapshot) => LoanRequest,
+  ): Promise<LoanRequest> {
     try {
-      await this.prisma.$transaction(async (tx) => {
-        // Serializa pedidos e aprovações do mesmo livro, sem alterar o anúncio.
-        await tx.$queryRaw`SELECT id FROM books WHERE id = ${props.bookId} FOR UPDATE`;
+      return await this.prisma.$transaction(async (tx) => {
+        // Serializa pedidos e aprovações do mesmo livro (ADR-012). A trava é o
+        // primeiro comando da transação (veja `approveWithLockedBook`).
+        await tx.$queryRaw`SELECT id FROM books WHERE id = ${bookId} FOR UPDATE`;
         const book = await tx.book.findUnique({
-          where: { id: props.bookId },
+          where: { id: bookId },
           include: { shareTypes: true },
         });
-        if (!book) throw new LoanException('BOOK_NOT_AVAILABLE');
         const existing = await tx.loanRequest.findUnique({
-          where: {
-            bookId_requesterId: {
-              bookId: props.bookId,
-              requesterId: props.requesterId,
-            },
-          },
+          where: { bookId_requesterId: { bookId, requesterId } },
           select: { id: true },
         });
-        if (existing) throw new LoanException('LOAN_ALREADY_REQUESTED');
-        LoanRequest.request({
-          id: props.id,
-          requesterId: props.requesterId,
-          book: loanBook(book),
-          now: props.createdAt,
+        const request = decide({
+          book: book ? loanBook(book) : null,
+          alreadyRequested: existing !== null,
         });
-        await tx.loanRequest.create({ data: props });
+        await tx.loanRequest.create({ data: request.snapshot });
+        return request;
       });
     } catch (error) {
       if (
@@ -128,61 +122,78 @@ export class PrismaLoansGateway
       throw error;
     }
   }
-  async findApproval(requestId: string, ownerId: string) {
-    const row = await this.prisma.loanRequest.findFirst({
-      where: { id: requestId, book: { ownerId } },
-      include: { book: { include: { shareTypes: true } } },
-    });
-    return row
-      ? { request: LoanRequest.restore(row), book: loanBook(row.book) }
-      : null;
-  }
-  async approveRequest(
-    input: Parameters<ApproveLoanRequestGateway['approveRequest']>[0],
+
+  async approveWithLockedBook(
+    input: Parameters<ApproveLoanRequestGateway['approveWithLockedBook']>[0],
+    decide: (snapshot: ApprovalSnapshot | null) => LoanRequest,
   ): Promise<void> {
-    const props = input.request.snapshot;
+    // O livro de um pedido nunca muda: pode ser lido antes da transação.
+    const target = await this.prisma.loanRequest.findFirst({
+      where: { id: input.requestId, book: { ownerId: input.ownerId } },
+      select: { bookId: true },
+    });
     await this.prisma.$transaction(async (tx) => {
-      const changed = await tx.book.updateMany({
+      // Só o livro é travado, e como primeiro comando da transação: com o
+      // snapshot isolation do MariaDB, travar depois de uma leitura comum
+      // falha (erro 1020) se outra aprovação mudou o livro nesse meio-tempo,
+      // e travar também o pedido criaria deadlock com a aprovação que encerra
+      // os outros pedidos.
+      const locked = target
+        ? await tx.$queryRaw<{ id: string }[]>`
+            SELECT id FROM books
+            WHERE id = ${target.bookId} AND owner_id = ${input.ownerId}
+            FOR UPDATE`
+        : [];
+      // Lido depois da trava: outra aprovação do livro pode ter terminado.
+      const row =
+        locked.length > 0
+          ? await tx.loanRequest.findUniqueOrThrow({
+              where: { id: input.requestId },
+              include: { book: { include: { shareTypes: true } } },
+            })
+          : null;
+      const approved = decide(
+        row
+          ? { request: LoanRequest.restore(row), book: loanBook(row.book) }
+          : null,
+      ).snapshot;
+
+      // Guardas da RN-24: só gravam a partir dos estados esperados.
+      const lent = await tx.book.updateMany({
         where: {
-          id: props.bookId,
+          id: approved.bookId,
           ownerId: input.ownerId,
           status: 'AVAILABLE',
           deletedAt: null,
         },
         data: { status: 'LENT' },
       });
-      if (changed.count !== 1)
+      if (lent.count !== 1)
         throw new LoanException('BOOK_NOT_AVAILABLE', 'conflict');
-      // O prazo é o do anúncio no momento em que a escrita obtém o lock.
-      const book = await tx.book.findUniqueOrThrow({
-        where: { id: props.bookId },
-      });
-      if (book.loanDays === null)
-        throw new LoanException('BOOK_NOT_AVAILABLE', 'conflict');
-      const approved = await tx.loanRequest.updateMany({
-        where: { id: props.id, status: 'PENDING' },
+      const updated = await tx.loanRequest.updateMany({
+        where: { id: approved.id, status: 'PENDING' },
         data: {
-          status: 'APPROVED',
-          approvedAt: input.now,
-          loanDays: book.loanDays,
+          status: approved.status,
+          approvedAt: approved.approvedAt,
+          loanDays: approved.loanDays,
         },
       });
-      if (approved.count !== 1)
+      if (updated.count !== 1)
         throw new LoanException('LOAN_REQUEST_NOT_PENDING');
       await tx.loanRequest.updateMany({
-        where: { bookId: props.bookId, status: 'PENDING' },
+        where: { bookId: approved.bookId, status: 'PENDING' },
         data: { status: 'CLOSED', closedAt: input.now },
       });
       await tx.conversation.create({
         data: {
           id: input.conversationId,
-          loanRequestId: props.id,
+          loanRequestId: approved.id,
           createdAt: input.now,
           lastMessageAt: input.now,
           participants: {
             create: [
               { userId: input.ownerId, lastReadAt: input.now },
-              { userId: props.requesterId, lastReadAt: null },
+              { userId: approved.requesterId, lastReadAt: null },
             ],
           },
           messages: {
@@ -273,21 +284,27 @@ export class PrismaLoansGateway
       })),
     };
   }
-  async markSeen(userId: string, bookId: string, now: Date): Promise<boolean> {
+  async markSeen(
+    userId: string,
+    bookId: string,
+    requestIds: readonly string[],
+    now: Date,
+  ): Promise<boolean> {
     const book = await this.prisma.book.findFirst({
       where: { id: bookId, ownerId: userId, deletedAt: null },
       select: { id: true },
     });
     if (!book) return false;
-    await this.prisma.loanRequest.updateMany({
-      where: {
-        bookId,
-        status: 'PENDING',
-        seenAt: null,
-        createdAt: { lte: now },
-      },
-      data: { seenAt: now },
-    });
+    if (requestIds.length > 0)
+      await this.prisma.loanRequest.updateMany({
+        where: {
+          id: { in: [...requestIds] },
+          bookId,
+          status: 'PENDING',
+          seenAt: null,
+        },
+        data: { seenAt: now },
+      });
     return true;
   }
   async listSent(userId: string): Promise<SentLoansView> {

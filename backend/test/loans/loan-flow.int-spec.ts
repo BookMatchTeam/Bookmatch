@@ -24,8 +24,18 @@ describe('Empréstimos e conversas (integração)', () => {
     loans = new PrismaLoansGateway(prisma);
     chat = new PrismaChatGateway(prisma);
     request = new RequestLoanUseCase(loans, ids, clock);
-    approve = new ApproveLoanRequestUseCase(loans, ids, clock);
-    send = new SendMessageUseCase(chat, ids, clock);
+    approve = new ApproveLoanRequestUseCase(
+      loans,
+      { conversationOpened: () => undefined },
+      ids,
+      clock,
+    );
+    send = new SendMessageUseCase(
+      chat,
+      { messageSent: () => undefined },
+      ids,
+      clock,
+    );
   });
   afterAll(async () => {
     await prisma.$disconnect();
@@ -165,30 +175,62 @@ describe('Empréstimos e conversas (integração)', () => {
     ]);
     expect(view.items[1]).toMatchObject({ pendingCount: 5, newCount: 5 });
   });
-  it('marca só pedidos existentes na abertura e preserva a primeira leitura', async () => {
+  it('marca só os pedidos mostrados na abertura e preserva a primeira leitura (RN-18)', async () => {
     const first = await ask();
     const openedAt = clock.now();
     clock.advance({ seconds: 1 });
-    await ask('rafael');
-    expect(await loans.markSeen('owner', 'book', openedAt)).toBe(true);
+    // Chega depois que a tela carregou: não foi mostrado e continua novo.
+    const late = await ask('rafael');
+    expect(await loans.markSeen('owner', 'book', [first.id], openedAt)).toBe(
+      true,
+    );
     expect((await loans.listReceived('owner')).newCount).toBe(1);
     clock.advance({ seconds: 1 });
-    await loans.markSeen('owner', 'book', clock.now());
+    await loans.markSeen('owner', 'book', [first.id, late.id], clock.now());
     expect(
       (await prisma.loanRequest.findUniqueOrThrow({ where: { id: first.id } }))
         .seenAt,
     ).toEqual(openedAt);
+    expect((await loans.listReceived('owner')).newCount).toBe(0);
+  });
+  it('ignora IDs de outro livro ou de pedidos que já não estão pendentes (RN-18)', async () => {
+    await prisma.book.create({
+      data: {
+        id: 'other-book',
+        ownerId: 'rafael',
+        title: 'Vidas secas',
+        author: 'Graciliano Ramos',
+        condition: 'GOOD',
+        loanDays: 15,
+        status: 'AVAILABLE',
+        createdAt: clock.now(),
+        shareTypes: { create: [{ shareType: 'LOAN' }] },
+      },
+    });
+    const elsewhere = await request.execute({
+      userId: 'clara',
+      bookId: 'other-book',
+    });
+    const mine = await ask('joao');
+    expect(
+      await loans.markSeen('owner', 'book', [elsewhere.id, mine.id], clock.now()),
+    ).toBe(true);
+    expect(
+      (await prisma.loanRequest.findUniqueOrThrow({ where: { id: elsewhere.id } }))
+        .seenAt,
+    ).toBeNull();
+    expect(await loans.markSeen('owner', 'book', [], clock.now())).toBe(true);
   });
   it('restringe a lista e a leitura ao dono, inclusive livro removido', async () => {
     await ask();
     expect(await loans.listBookRequests('clara', 'book')).toBeNull();
-    expect(await loans.markSeen('clara', 'book', clock.now())).toBe(false);
+    expect(await loans.markSeen('clara', 'book', [], clock.now())).toBe(false);
     await prisma.book.update({
       where: { id: 'book' },
       data: { deletedAt: clock.now() },
     });
     expect(await loans.listBookRequests('owner', 'book')).toBeNull();
-    expect(await loans.markSeen('owner', 'book', clock.now())).toBe(false);
+    expect(await loans.markSeen('owner', 'book', [], clock.now())).toBe(false);
   });
   it('aprova em uma transação, fecha outros, fixa prazo e inicializa a conversa e os não lidos', async () => {
     const first = await ask();
@@ -277,16 +319,9 @@ describe('Empréstimos e conversas (integração)', () => {
         loanDays: null,
       },
     });
-    const found = await loans.findApproval(a.id, 'owner');
-    found!.request.approve(found!.book, clock.now());
+    // A conversa do pedido já existe: a nova aprovação viola a unicidade.
     await expect(
-      loans.approveRequest({
-        request: found!.request,
-        ownerId: 'owner',
-        conversationId: ids.generate(),
-        messageId: ids.generate(),
-        now: clock.now(),
-      }),
+      approve.execute({ userId: 'owner', requestId: a.id }),
     ).rejects.toBeDefined();
     expect(
       (await prisma.book.findUniqueOrThrow({ where: { id: 'book' } })).status,
@@ -342,5 +377,85 @@ describe('Empréstimos e conversas (integração)', () => {
       (await chat.getConversation('clara', conversationId))?.messages,
     ).toHaveLength(3);
     expect((await chat.listConversations('clara'))[0].unreadCount).toBe(1);
+  });
+  it('aceita mensagens simultâneas na mesma conversa sem erro de trava', async () => {
+    const { conversationId } = await approved();
+    clock.advance({ seconds: 1 });
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, (_, index) =>
+        send.execute({
+          userId: index % 2 === 0 ? 'clara' : 'owner',
+          conversationId,
+          text: `Mensagem ${index}`,
+        }),
+      ),
+    );
+    expect(results.filter((r) => r.status === 'rejected')).toEqual([]);
+    expect(await prisma.message.count({ where: { conversationId } })).toBe(7);
+  });
+  it('lista várias conversas pela última mensagem, com prévia e não lidas de cada uma', async () => {
+    await prisma.book.create({
+      data: {
+        id: 'second-book',
+        ownerId: 'owner',
+        title: 'Vidas secas',
+        author: 'Graciliano Ramos',
+        condition: 'GOOD',
+        loanDays: 15,
+        status: 'AVAILABLE',
+        createdAt: clock.now(),
+        shareTypes: { create: [{ shareType: 'LOAN' }] },
+      },
+    });
+    const first = await approved();
+    clock.advance({ minutes: 1 });
+    const pending = await request.execute({
+      userId: 'rafael',
+      bookId: 'second-book',
+    });
+    const second = await approve.execute({
+      userId: 'owner',
+      requestId: pending.id,
+    });
+    clock.advance({ minutes: 1 });
+    await send.execute({
+      userId: 'clara',
+      conversationId: first.conversationId,
+      text: 'Posso buscar sábado?',
+    });
+    clock.advance({ minutes: 1 });
+    await send.execute({
+      userId: 'clara',
+      conversationId: first.conversationId,
+      text: 'De manhã',
+    });
+
+    const owner = await chat.listConversations('owner');
+    expect(owner.map((c) => c.id)).toEqual([
+      first.conversationId,
+      second.conversationId,
+    ]);
+    expect(owner[0]).toMatchObject({
+      partner: { id: 'clara' },
+      book: { title: 'Torto arado', coverUrl: '/api/books/book/photos/cover' },
+      unreadCount: 2,
+      lastMessage: { kind: 'TEXT', text: 'De manhã', fromMe: false },
+    });
+    expect(owner[1]).toMatchObject({
+      partner: { id: 'rafael' },
+      book: { title: 'Vidas secas' },
+      unreadCount: 0,
+      lastMessage: { kind: 'LOAN_APPROVED', text: null, fromMe: false },
+    });
+    expect(await chat.listConversations('rafael')).toEqual([
+      expect.objectContaining({ id: second.conversationId, unreadCount: 1 }),
+    ]);
+    expect(await chat.listConversations('joao')).toEqual([]);
+  });
+  it('recusa pedido de livro que acabou de ser emprestado (RN-22)', async () => {
+    await approved();
+    await expect(ask('rafael')).rejects.toMatchObject({
+      code: 'BOOK_NOT_AVAILABLE',
+    });
   });
 });

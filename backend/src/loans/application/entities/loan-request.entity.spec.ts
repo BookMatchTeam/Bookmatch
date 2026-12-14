@@ -33,7 +33,7 @@ describe('LoanRequest', () => {
       createdAt: now,
     });
   });
-  it.each(['PAUSED', 'LENT'])('recusa livro %s', (status) => {
+  it.each(['PAUSED', 'LENT'] as const)('recusa livro %s', (status) => {
     expect(() => request({ status })).toThrow(
       expect.objectContaining({
         code: 'BOOK_NOT_AVAILABLE',

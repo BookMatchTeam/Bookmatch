@@ -1,18 +1,24 @@
 import { LoanException } from '../exceptions/loan.exception.js';
 
+/** Status do anúncio, gravado em `books.status` (contrato do ADR-012). */
+export type LoanBookStatus = 'AVAILABLE' | 'PAUSED' | 'LENT';
+export type LoanShareType = 'LOAN' | 'TRADE' | 'DONATION';
+export type LoanRequestStatus = 'PENDING' | 'APPROVED' | 'CLOSED';
+
+/** Livro como o domínio `loans` o lê de `books` (ADR-012). */
 export interface LoanBook {
   id: string;
   ownerId: string;
-  status: string;
+  status: LoanBookStatus;
   deletedAt: Date | null;
-  shareTypes: string[];
+  shareTypes: readonly LoanShareType[];
   loanDays: number | null;
 }
 export interface LoanRequestProps {
   id: string;
   bookId: string;
   requesterId: string;
-  status: 'PENDING' | 'APPROVED' | 'CLOSED';
+  status: LoanRequestStatus;
   loanDays: number | null;
   seenAt: Date | null;
   approvedAt: Date | null;

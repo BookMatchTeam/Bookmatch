@@ -14,15 +14,20 @@ describe('Rotas de empréstimo e conversa (e2e)', () => {
   let app: TestApp;
   let cookie: string;
   const loans = {
-    hasRequested: vi.fn(),
-    findBook: vi.fn(),
-    createRequest: vi.fn(),
+    requestWithLockedBook: vi.fn(),
+    approveWithLockedBook: vi.fn(),
     listReceived: vi.fn(),
     listBookRequests: vi.fn(),
     markSeen: vi.fn(),
-    findApproval: vi.fn(),
-    approveRequest: vi.fn(),
     listSent: vi.fn(),
+  };
+  const book = {
+    id: bookId,
+    ownerId: 'owner',
+    status: 'AVAILABLE',
+    deletedAt: null,
+    shareTypes: ['LOAN'],
+    loanDays: 30,
   };
   const chat = {
     listConversations: vi.fn(),
@@ -60,14 +65,10 @@ describe('Rotas de empréstimo e conversa (e2e)', () => {
     expect(res.json().code).toBe('UNAUTHENTICATED');
   });
   it('cria pedido com UUID válido, cookie e CSRF, sem cache', async () => {
-    loans.findBook.mockResolvedValue({
-      id: bookId,
-      ownerId: 'owner',
-      status: 'AVAILABLE',
-      deletedAt: null,
-      shareTypes: ['LOAN'],
-      loanDays: 30,
-    });
+    loans.requestWithLockedBook.mockImplementation(
+      async (_bookId, _requesterId, decide) =>
+        decide({ book, alreadyRequested: false }),
+    );
     const res = await app.request({
       method: 'POST',
       url: '/api/loan-requests',
@@ -140,21 +141,105 @@ describe('Rotas de empréstimo e conversa (e2e)', () => {
     expect(res.json()).toEqual({ newCount: 0, items: [] });
     expect(loans.listReceived).toHaveBeenCalledWith('clara');
   });
-  it('marca vistos e lidos sem corpo na resposta', async () => {
+  it('marca vistos os pedidos mostrados e a conversa lida, sem corpo na resposta', async () => {
     loans.markSeen.mockResolvedValue(true);
     chat.markRead.mockResolvedValue(true);
-    for (const url of [
-      `/api/me/books/${bookId}/loan-requests/seen`,
-      `/api/conversations/${conversationId}/read`,
-    ]) {
+    for (const [url, payload] of [
+      [`/api/me/books/${bookId}/loan-requests/seen`, { requestIds: [requestId] }],
+      [`/api/conversations/${conversationId}/read`, undefined],
+    ] as const) {
       const res = await app.request({
         method: 'POST',
         url,
+        payload,
         headers: { cookie, ...webClientHeaders },
       });
       expect(res.statusCode).toBe(204);
       expect(res.body).toBe('');
     }
+    expect(loans.markSeen).toHaveBeenCalledWith(
+      'clara',
+      bookId,
+      [requestId],
+      expect.any(Date),
+    );
+  });
+  it.each([
+    undefined,
+    {},
+    { requestIds: 'x' },
+    { requestIds: ['invalid'] },
+    { requestIds: Array.from({ length: 501 }, () => requestId) },
+  ])('valida a lista de pedidos vistos: %j', async (payload) => {
+    const res = await app.request({
+      method: 'POST',
+      url: `/api/me/books/${bookId}/loan-requests/seen`,
+      payload,
+      headers: { cookie, ...webClientHeaders },
+    });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().code).toBe('VALIDATION_ERROR');
+    expect(loans.markSeen).not.toHaveBeenCalled();
+  });
+  it('aprova o pedido e devolve a conversa aberta', async () => {
+    loans.approveWithLockedBook.mockImplementation(async (_input, decide) => {
+      const { LoanRequest } = await import(
+        '../../src/loans/application/entities/loan-request.entity.js'
+      );
+      decide({
+        request: LoanRequest.request({
+          id: requestId,
+          requesterId: 'joao',
+          book: { ...book, ownerId: 'clara' },
+          now: new Date(),
+        }),
+        book: { ...book, ownerId: 'clara' },
+      });
+    });
+    const res = await app.request({
+      method: 'POST',
+      url: `/api/loan-requests/${requestId}/approve`,
+      headers: { cookie, ...webClientHeaders },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ conversationId: expect.any(String) });
+  });
+  it('responde 404 ao aprovar pedido que não é do dono da sessão', async () => {
+    loans.approveWithLockedBook.mockImplementation(async (_input, decide) =>
+      decide(null),
+    );
+    const res = await app.request({
+      method: 'POST',
+      url: `/api/loan-requests/${requestId}/approve`,
+      headers: { cookie, ...webClientHeaders },
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json().code).toBe('LOAN_REQUEST_NOT_FOUND');
+  });
+  it('envia mensagem e devolve o formato de messages', async () => {
+    chat.sendMessage.mockImplementation(async (input) => ({
+      message: {
+        id: input.id,
+        text: input.text,
+        sentAt: input.now,
+        senderId: input.userId,
+      },
+      participantIds: ['clara', 'bia'],
+    }));
+    const res = await app.request({
+      method: 'POST',
+      url: `/api/conversations/${conversationId}/messages`,
+      headers: { cookie, ...webClientHeaders },
+      payload: { text: '  Oi  ' },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toEqual({
+      id: expect.any(String),
+      kind: 'TEXT',
+      text: 'Oi',
+      sentAt: expect.any(String),
+      fromMe: true,
+    });
   });
   it('valida o tipo e o limite Unicode das mensagens', async () => {
     for (const [payload, code] of [

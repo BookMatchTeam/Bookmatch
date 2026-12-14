@@ -3,6 +3,8 @@ import { AuthModule } from '../auth/auth.module.js';
 import type { Clock } from '../shared/application/clock.js';
 import type { IdGenerator } from '../shared/application/id-generator.js';
 import { CLOCK, ID_GENERATOR } from '../shared/infra/shared.module.js';
+import { RealtimeHub } from '../shared/infra/realtime/realtime-hub.js';
+import { RealtimeLoanApprovedNotifier } from './infra/realtime/realtime-loan-approved.notifier.js';
 import { PrismaLoansGateway } from './infra/persistence/prisma-loans.gateway.js';
 import { LOANS_GATEWAY } from './infra/loans.tokens.js';
 import { RequestLoanUseCase } from './application/usecases/request-loan/request-loan.use-case.js';
@@ -67,10 +69,17 @@ import { ListSentLoanRequestsController } from './infra/http/list-sent-loan-requ
       provide: ApproveLoanRequestUseCase,
       useFactory: (
         gateway: ApproveLoanRequestGateway,
+        hub: RealtimeHub,
         ids: IdGenerator,
         clock: Clock,
-      ) => new ApproveLoanRequestUseCase(gateway, ids, clock),
-      inject: [LOANS_GATEWAY, ID_GENERATOR, CLOCK],
+      ) =>
+        new ApproveLoanRequestUseCase(
+          gateway,
+          new RealtimeLoanApprovedNotifier(hub),
+          ids,
+          clock,
+        ),
+      inject: [LOANS_GATEWAY, RealtimeHub, ID_GENERATOR, CLOCK],
     },
     {
       provide: ListSentLoanRequestsUseCase,

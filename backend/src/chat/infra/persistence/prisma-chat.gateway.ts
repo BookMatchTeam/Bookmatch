@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type {
+  ChatBookView,
+  ChatPartnerView,
   ConversationSummaryView,
   ConversationView,
   MessageView,
@@ -43,6 +45,44 @@ function messageView(
     fromMe: row.senderId === userId,
   };
 }
+function partnerView(user: {
+  id: string;
+  name: string;
+  profilePhotoId: string | null;
+}): ChatPartnerView {
+  return {
+    id: user.id,
+    name: user.name,
+    photoUrl: user.profilePhotoId
+      ? `/api/users/${user.id}/profile-photo/${user.profilePhotoId}`
+      : null,
+  };
+}
+function bookView(book: {
+  id: string;
+  title: string;
+  photos: { id: string }[];
+}): ChatBookView {
+  return {
+    id: book.id,
+    title: book.title,
+    coverUrl: book.photos[0]
+      ? `/api/books/${book.id}/photos/${book.photos[0].id}`
+      : '',
+  };
+}
+/** Mensagens que contam como não lidas para `userId` (RN-31). */
+function unreadWhere(
+  userId: string,
+  conversationId: string,
+  lastReadAt: Date | null,
+): Prisma.MessageWhereInput {
+  return {
+    conversationId,
+    OR: [{ senderId: null }, { senderId: { not: userId } }],
+    ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {}),
+  };
+}
 function conversationView(
   row: ConversationRow,
   userId: string,
@@ -59,23 +99,11 @@ function conversationView(
     id: row.id,
     type: 'LOAN',
     myRole: book.ownerId === userId ? 'LENDER' : 'BORROWER',
-    partner: {
-      id: partner.id,
-      name: partner.name,
-      photoUrl: partner.profilePhotoId
-        ? `/api/users/${partner.id}/profile-photo/${partner.profilePhotoId}`
-        : null,
-    },
+    partner: partnerView(partner),
     loan: {
       status: 'APPROVED',
       loanDays: row.loanRequest.loanDays!,
-      book: {
-        id: book.id,
-        title: book.title,
-        coverUrl: book.photos[0]
-          ? `/api/books/${book.id}/photos/${book.photos[0].id}`
-          : '',
-      },
+      book: bookView(book),
     },
     unreadCount,
     messages: row.messages.map((m) => messageView(m, userId)),
@@ -91,28 +119,99 @@ export class PrismaChatGateway
     MarkConversationAsReadGateway
 {
   constructor(private readonly prisma: PrismaService) {}
+  /**
+   * Três consultas, qualquer que seja o tamanho do histórico: as conversas do
+   * usuário, a última mensagem de cada uma (pelo `last_message_at`, no índice
+   * `(conversation_id, created_at)`) e a contagem de não lidas no banco.
+   */
   async listConversations(userId: string): Promise<ConversationSummaryView[]> {
-    const rows = await this.prisma.conversation.findMany({
-      where: { participants: { some: { userId } } },
-      include,
-      orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
-    });
-    return rows.map((row) => {
-      const view = conversationView(row, userId),
-        last = view.messages.at(-1)!;
-      return {
-        id: view.id,
-        type: 'LOAN',
-        partner: view.partner,
-        book: view.loan.book,
-        unreadCount: view.unreadCount,
-        lastMessage: {
-          kind: last.kind,
-          text: last.text,
-          sentAt: last.sentAt,
-          fromMe: last.fromMe,
+    const participations = await this.prisma.conversationParticipant.findMany({
+      where: { userId },
+      select: {
+        lastReadAt: true,
+        conversation: {
+          select: {
+            id: true,
+            lastMessageAt: true,
+            loanRequest: {
+              select: {
+                book: {
+                  select: {
+                    id: true,
+                    title: true,
+                    photos: {
+                      where: { role: 'COVER' },
+                      select: { id: true },
+                    },
+                  },
+                },
+              },
+            },
+            participants: {
+              where: { userId: { not: userId } },
+              select: {
+                user: {
+                  select: { id: true, name: true, profilePhotoId: true },
+                },
+              },
+            },
+          },
         },
-      };
+      },
+      orderBy: [
+        { conversation: { lastMessageAt: 'desc' } },
+        { conversationId: 'desc' },
+      ],
+    });
+    if (participations.length === 0) return [];
+
+    const [lastMessages, unread] = await Promise.all([
+      this.prisma.message.findMany({
+        where: {
+          OR: participations.map(({ conversation }) => ({
+            conversationId: conversation.id,
+            createdAt: conversation.lastMessageAt,
+          })),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+      this.prisma.message.groupBy({
+        by: ['conversationId'],
+        where: {
+          OR: participations.map(({ conversation, lastReadAt }) =>
+            unreadWhere(userId, conversation.id, lastReadAt),
+          ),
+        },
+        _count: { _all: true },
+      }),
+    ]);
+    const lastByConversation = new Map<string, (typeof lastMessages)[number]>();
+    for (const message of lastMessages)
+      if (!lastByConversation.has(message.conversationId))
+        lastByConversation.set(message.conversationId, message);
+    const unreadByConversation = new Map(
+      unread.map((row) => [row.conversationId, row._count._all]),
+    );
+
+    return participations.flatMap(({ conversation }) => {
+      const last = lastByConversation.get(conversation.id);
+      const partner = conversation.participants[0]?.user;
+      if (!last || !partner) return [];
+      return [
+        {
+          id: conversation.id,
+          type: 'LOAN' as const,
+          partner: partnerView(partner),
+          book: bookView(conversation.loanRequest.book),
+          unreadCount: unreadByConversation.get(conversation.id) ?? 0,
+          lastMessage: {
+            kind: last.kind,
+            text: last.body,
+            sentAt: last.createdAt.toISOString(),
+            fromMe: last.senderId === userId,
+          },
+        },
+      ];
     });
   }
   async getConversation(
@@ -127,8 +226,13 @@ export class PrismaChatGateway
   }
   async sendMessage(
     input: Parameters<SendMessageGateway['sendMessage']>[0],
-  ): Promise<MessageView | null> {
+  ): ReturnType<SendMessageGateway['sendMessage']> {
     return this.prisma.$transaction(async (tx) => {
+      // Ordena escritas da conversa e evita que uma leitura antiga recue o
+      // marcador. A trava vem antes de qualquer leitura: com o snapshot
+      // isolation do MariaDB, travar depois falha (erro 1020) quando outra
+      // mensagem acabou de atualizar a conversa.
+      await tx.$queryRaw`SELECT id FROM conversations WHERE id = ${input.conversationId} FOR UPDATE`;
       const participant = await tx.conversationParticipant.findUnique({
         where: {
           conversationId_userId: {
@@ -138,8 +242,6 @@ export class PrismaChatGateway
         },
       });
       if (!participant) return null;
-      // Ordena escritas da conversa e evita que uma leitura antiga recue o marcador.
-      await tx.$queryRaw`SELECT id FROM conversations WHERE id = ${input.conversationId} FOR UPDATE`;
       const message = await tx.message.create({
         data: {
           id: input.id,
@@ -162,7 +264,19 @@ export class PrismaChatGateway
         },
         data: { lastReadAt: input.now },
       });
-      return messageView(message, input.userId);
+      const participants = await tx.conversationParticipant.findMany({
+        where: { conversationId: input.conversationId },
+        select: { userId: true },
+      });
+      return {
+        message: {
+          id: message.id,
+          text: message.body ?? '',
+          sentAt: message.createdAt,
+          senderId: input.userId,
+        },
+        participantIds: participants.map((p) => p.userId),
+      };
     });
   }
   async markRead(

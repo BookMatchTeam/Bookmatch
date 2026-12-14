@@ -3,6 +3,9 @@ import { AuthModule } from '../auth/auth.module.js';
 import type { Clock } from '../shared/application/clock.js';
 import type { IdGenerator } from '../shared/application/id-generator.js';
 import { CLOCK, ID_GENERATOR } from '../shared/infra/shared.module.js';
+import { RealtimeHub } from '../shared/infra/realtime/realtime-hub.js';
+import { ChatRealtimeServer } from './infra/realtime/chat-realtime.server.js';
+import { RealtimeMessageSentNotifier } from './infra/realtime/realtime-message-sent.notifier.js';
 import { PrismaChatGateway } from './infra/persistence/prisma-chat.gateway.js';
 import { CHAT_GATEWAY } from './infra/chat.tokens.js';
 import { ListConversationsUseCase } from './application/usecases/list-conversations/list-conversations.use-case.js';
@@ -28,6 +31,7 @@ import { MarkConversationAsReadController } from './infra/http/mark-conversation
   ],
   providers: [
     { provide: CHAT_GATEWAY, useClass: PrismaChatGateway },
+    ChatRealtimeServer,
     {
       provide: ListConversationsUseCase,
       useFactory: (gateway: ListConversationsGateway) =>
@@ -44,10 +48,17 @@ import { MarkConversationAsReadController } from './infra/http/mark-conversation
       provide: SendMessageUseCase,
       useFactory: (
         gateway: SendMessageGateway,
+        hub: RealtimeHub,
         ids: IdGenerator,
         clock: Clock,
-      ) => new SendMessageUseCase(gateway, ids, clock),
-      inject: [CHAT_GATEWAY, ID_GENERATOR, CLOCK],
+      ) =>
+        new SendMessageUseCase(
+          gateway,
+          new RealtimeMessageSentNotifier(hub),
+          ids,
+          clock,
+        ),
+      inject: [CHAT_GATEWAY, RealtimeHub, ID_GENERATOR, CLOCK],
     },
     {
       provide: MarkConversationAsReadUseCase,
