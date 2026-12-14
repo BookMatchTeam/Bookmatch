@@ -52,6 +52,7 @@ describe('SignInUseCase', () => {
       name: 'Ana Souza',
       email: 'ana@exemplo.com',
       city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
+      profilePhotoId: null,
     });
   });
 

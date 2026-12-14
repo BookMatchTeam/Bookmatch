@@ -44,6 +44,7 @@ export function toUser(row: UserRowWithRelations): User {
     email: Email.create(row.email),
     passwordHash: row.passwordHash,
     googleSubject: row.googleSubject,
+    profilePhotoId: row.profilePhotoId,
     city: toCity(row.city),
     status: row.status,
     createdAt: row.createdAt,

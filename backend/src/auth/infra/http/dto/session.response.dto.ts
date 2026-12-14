@@ -25,4 +25,14 @@ export class SessionResponseDto {
 
   @ApiProperty({ type: SessionCityResponseDto })
   readonly city!: SessionCityResponseDto;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example:
+      '/api/users/0193a3b2-7c4e-7a1d-9f00-2b6c1d8e4f10/profile-photo/0193a3b2-9d10-7c2e-8f11-3c7d2e9f5a21',
+    description:
+      'Endereço da foto de perfil atual, relativo à raiz da API, ou null sem foto',
+  })
+  readonly photoUrl!: string | null;
 }

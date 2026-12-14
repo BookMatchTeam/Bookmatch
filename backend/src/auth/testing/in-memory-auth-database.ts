@@ -25,6 +25,7 @@ export interface UserRecord {
   email: string;
   passwordHash: string | null;
   googleSubject?: string | null;
+  profilePhotoId?: string | null;
   cityId: number;
   status: UserStatus;
   createdAt: Date;
@@ -333,6 +334,7 @@ export class InMemoryAuthDatabase
       email: Email.create(record.email),
       passwordHash: record.passwordHash,
       googleSubject: record.googleSubject ?? null,
+      profilePhotoId: record.profilePhotoId ?? null,
       city: this.cityOf(record),
       status: record.status,
       createdAt: record.createdAt,
@@ -350,6 +352,7 @@ function toUserRecord(user: User): UserRecord {
     email: user.email.value,
     passwordHash: user.passwordHash,
     ...(user.googleSubject ? { googleSubject: user.googleSubject } : {}),
+    ...(user.profilePhotoId ? { profilePhotoId: user.profilePhotoId } : {}),
     cityId: user.city.id,
     status: user.status,
     createdAt: user.createdAt,

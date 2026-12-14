@@ -18,6 +18,11 @@ export interface UserProps {
   readonly email: Email;
   readonly passwordHash: string | null;
   readonly googleSubject?: string | null;
+  /**
+   * Foto de perfil atual. Gravada pelo domínio `profiles`; o `auth` só a lê
+   * para os dados da sessão (foto-perfil RN-01, RN-15).
+   */
+  readonly profilePhotoId?: string | null;
   readonly city: City;
   readonly status: UserStatus;
   readonly createdAt: Date;
@@ -87,6 +92,10 @@ export class User {
 
   get googleSubject(): string | null {
     return this.props.googleSubject ?? null;
+  }
+
+  get profilePhotoId(): string | null {
+    return this.props.profilePhotoId ?? null;
   }
 
   get city(): City {

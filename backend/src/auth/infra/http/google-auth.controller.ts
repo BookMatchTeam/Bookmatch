@@ -36,6 +36,7 @@ import {
 } from './dto/google-sign-up.request.dto.js';
 import { ApiErrorResponses } from '../../../shared/infra/http/api-error-responses.js';
 import { SessionResponseDto } from './dto/session.response.dto.js';
+import { toSessionResponse } from './session-response.js';
 
 @ApiTags('auth')
 @Controller('auth/google')
@@ -211,7 +212,7 @@ export class GoogleAuthController {
       this.oauth.clearSignUp(),
       this.sessions.issue(await this.tokens.issue(account.id)),
     ]);
-    return account;
+    return toSessionResponse(account);
   }
 }
 
