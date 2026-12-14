@@ -12,10 +12,16 @@ export type ApiRequestOptions = Omit<
   'body' | 'credentials'
 > & {
   json?: unknown
+  /**
+   * Corpo `multipart/form-data`. O `content-type` não é definido aqui: o
+   * navegador o monta com o `boundary`.
+   */
+  form?: FormData
   timeoutMs?: number
 }
 
-function buildApiUrl(path: string) {
+/** Endereço absoluto de um caminho da API, por exemplo o `url` de uma foto. */
+export function buildApiUrl(path: string) {
   if (/^[a-z][a-z\d+.-]*:/i.test(path)) {
     throw new Error('O cliente da API aceita apenas caminhos relativos.')
   }
@@ -87,6 +93,7 @@ export async function apiRequest<TResponse>(
   const {
     headers: initialHeaders,
     json,
+    form,
     signal: externalSignal,
     timeoutMs = defaultTimeoutMs,
     ...requestOptions
@@ -113,7 +120,7 @@ export async function apiRequest<TResponse>(
   try {
     const response = await fetch(url, {
       ...requestOptions,
-      body: json === undefined ? undefined : JSON.stringify(json),
+      body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
       cache: requestOptions.cache ?? 'no-store',
       credentials: 'include',
       headers,
@@ -134,14 +141,19 @@ export async function apiRequest<TResponse>(
   }
 }
 
-type ApiMethodOptions = Omit<ApiRequestOptions, 'json' | 'method'>
+type ApiMethodOptions = Omit<ApiRequestOptions, 'json' | 'form' | 'method'>
 
 export const apiClient = {
   get<TResponse>(path: string, options?: ApiMethodOptions) {
     return apiRequest<TResponse>(path, { ...options, method: 'GET' })
   },
-  post<TResponse>(path: string, json?: unknown, options?: ApiMethodOptions) {
-    return apiRequest<TResponse>(path, { ...options, json, method: 'POST' })
+  /** Envia `body` como JSON, ou como `multipart/form-data` se for `FormData`. */
+  post<TResponse>(path: string, body?: unknown, options?: ApiMethodOptions) {
+    return apiRequest<TResponse>(path, {
+      ...options,
+      ...(body instanceof FormData ? { form: body } : { json: body }),
+      method: 'POST',
+    })
   },
   put<TResponse>(path: string, json?: unknown, options?: ApiMethodOptions) {
     return apiRequest<TResponse>(path, { ...options, json, method: 'PUT' })

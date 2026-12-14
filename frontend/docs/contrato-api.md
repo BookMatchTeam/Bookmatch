@@ -322,7 +322,7 @@ navegador) passa pela checagem de origem, mas ainda precisa do header.
 
 ### Cliente HTTP
 
-- [ ] Aceitar `FormData` no corpo da requisição, sem definir `content-type` manualmente, para permitir o envio de imagens de perfil e capas.
+- [x] Aceitar `FormData` no corpo da requisição, sem definir `content-type` manualmente, para permitir o envio de imagens de perfil e capas. Feito na spec `docs/specs/cadastro-livro`: `apiClient.post` envia um `FormData` como `multipart/form-data`.
 - [ ] Tratar como `invalid-response` uma resposta bem-sucedida que não seja JSON quando a chamada espera JSON, em vez de devolver o texto como se fosse o tipo esperado.
 - [ ] Classificar o status `413` como um tipo de erro próprio, com mensagem sobre tamanho de arquivo. Outros `4xx` sem tratamento específico, como `405` e `410`, continuam como `unknown`.
 
