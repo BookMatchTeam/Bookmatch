@@ -131,8 +131,9 @@ vez, completa o cadastro antes de entrar.
 - **RN-24**: O nome do Google é enviado sem aparecer para edição. O campo de
   nome só aparece se o nome do Google não passar na regra do cadastro ou se a
   API responder `INVALID_NAME`.
-- **RN-25**: O pop-up mostra a escolha da foto de perfil, opcional, só com a
-  prévia: a foto não é enviada até existir a spec de foto de perfil.
+- **RN-25**: O pop-up mostra a escolha da foto de perfil, opcional. O envio
+  da foto, depois da conclusão do cadastro, segue a spec
+  [`foto-perfil`](../foto-perfil/spec.md) (RN-19 a RN-22).
 - **RN-26**: Ao concluir, o pop-up fecha, a tela da rota é montada e um aviso
   mostra "Tudo pronto, <primeiro nome>!" e a cidade e a UF escolhidas.
 
@@ -335,8 +336,9 @@ Sem mudança no contrato. Uma conta sem senha responde `401`
     novamente."
 - **Pop-up de cadastro** (`features/auth/complete-sign-up/`, aberto pelo
   `AuthenticatedLayout`, RN-22 a RN-26):
-  - mostra a foto opcional (só prévia), "Falta pouco, <primeiro nome>!", o
-    e-mail do Google, UF e cidade obrigatórias, os termos e "Sair da conta";
+  - mostra a foto opcional (enviada conforme a spec `foto-perfil`), "Falta
+    pouco, <primeiro nome>!", o e-mail do Google, UF e cidade obrigatórias,
+    os termos e "Sair da conta";
   - "Concluir cadastro" fica desabilitado até UF, cidade e termos estarem
     preenchidos;
   - envia `POST /api/auth/google/sign-up`; com sucesso, grava a sessão no

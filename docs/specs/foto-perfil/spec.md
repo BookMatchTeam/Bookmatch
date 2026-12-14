@@ -94,8 +94,9 @@ depois de recarregar a página ou entrar de novo.
   `profile_photo_cleanup_failed` com o `userId` e a chave que ficou.
 - **RN-12**: Ao trocar a foto, a API registra no log `profile_photo_changed`
   com o `userId` e o `photoId`. O conteúdo da foto não vai para o log.
-- **RN-13**: A conta da sessão precisa existir. Se ela não existir mais, nada
-  é gravado e a resposta é `401` `UNAUTHENTICATED`.
+- **RN-13**: A conta da sessão precisa existir. Se ela não existir mais, a
+  API apaga do Garage a foto que acabou de gravar, nada muda no banco e a
+  resposta é `401` `UNAUTHENTICATED`.
 
 **Leitura**
 - **RN-14**: A rota de foto entrega o WebP guardado, com
@@ -282,7 +283,7 @@ Resposta `200`: o arquivo WebP, com `Content-Type: image/webp` e
 | CA-09 | A gravação no Garage falha | Envia uma foto | `500` `INTERNAL_ERROR` e o banco não muda | RN-10 |
 | CA-10 | A troca no banco falha | Envia uma foto | `500` `INTERNAL_ERROR` e a foto nova é apagada do Garage | RN-10 |
 | CA-11 | Uma foto trocada | A troca termina | O log registra `profile_photo_changed` com `userId` e `photoId` | RN-12 |
-| CA-12 | Sessão de uma conta que não existe mais | Envia uma foto | `401` `UNAUTHENTICATED` e nada é gravado | RN-13 |
+| CA-12 | Sessão de uma conta que não existe mais | Envia uma foto | `401` `UNAUTHENTICATED` e nenhuma foto fica no Garage | RN-13 |
 | CA-13 | Sem sessão | Envia uma foto ou pede uma foto | `401` `UNAUTHENTICATED` | RN-16, RN-18 |
 | CA-14 | Com sessão, sem `X-BookMatch-Client` | Envia uma foto | `403` `CSRF_CHECK_FAILED` | RN-18 |
 | CA-15 | Outro usuário com sessão | Pede a foto atual de um usuário | `200`, `image/webp`, com o `Cache-Control` da RN-14 | RN-14, RN-16 |

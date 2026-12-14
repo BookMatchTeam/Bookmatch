@@ -22,6 +22,7 @@ erDiagram
     string email UK
     string password_hash "opcional"
     string google_subject UK "opcional"
+    string profile_photo_id "opcional"
     int city_id FK
     enum status
     datetime created_at
@@ -94,6 +95,8 @@ erDiagram
   reenvio gera um código novo.
 - Uma conta tem senha, vínculo Google ou ambos. Pelo menos um é obrigatório.
 - Todo usuário tem uma cidade (`city_id`). O estado do usuário é o da cidade.
+- Um usuário tem **zero ou uma** foto de perfil (`profile_photo_id`). Só a
+  atual é guardada: a anterior é apagada do Garage na troca.
 - Um estado tem **um ou mais** municípios.
 - Um usuário tem **zero ou mais** livros. Um livro tem **de 1 a 3** formas de
   compartilhamento e **de 2 a 3** fotos, no máximo uma por papel. Os mínimos
@@ -128,6 +131,7 @@ model User {
   email        String     @unique @db.VarChar(254)
   passwordHash String?    @map("password_hash") @db.VarChar(255)
   googleSubject String?   @unique @map("google_subject") @db.VarChar(255)
+  profilePhotoId String?  @map("profile_photo_id") @db.Char(36)
   cityId       Int        @map("city_id") @db.UnsignedInt
   status       UserStatus
   createdAt    DateTime   @map("created_at") @db.DateTime(3)
@@ -272,6 +276,7 @@ model City {
 | `email` | `VARCHAR(254)` | Único. Salvo em minúsculas e sem espaços |
 | `password_hash` | `VARCHAR(255) NULL` | Hash opcional; contas criadas pelo Google não têm senha |
 | `google_subject` | `VARCHAR(255) NULL` | Identificador único da conta Google; não muda com o e-mail |
+| `profile_photo_id` | `CHAR(36) NULL` | UUID v7 da foto de perfil atual, gravada pelo domínio `profiles`. O arquivo fica no Garage em `users/<id>/profile-photo/<profile_photo_id>.webp`. `NULL` sem foto (spec `foto-perfil`) |
 | `city_id` | `INT UNSIGNED` | FK para `cities`. Cidade onde a pessoa mora |
 | `status` | enum | Ver [estados do usuário](#estados-do-usuário) |
 | `created_at` | `DATETIME(3)` | |
