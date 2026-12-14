@@ -25,12 +25,13 @@ As próximas specs só usam essa base.
 | Item | Motivo |
 |---|---|
 | Foto de perfil (envio, troca, remoção, leitura e tratamento da imagem) | Terá spec própria, no domínio de perfil do usuário |
-| Fotos de livros | Terão spec própria |
 | Rotas HTTP | Nenhuma funcionalidade usa o armazenamento ainda |
-| Tratamento de imagens (formato, tamanho, metadados) e a dependência `sharp` | Entra com a primeira spec que recebe imagens |
 | Acesso público às imagens, CDN ou subdomínio de arquivos | As imagens serão entregues pela API, com sessão (ADR-006) |
 | Listar ou apagar uma pasta inteira | Entra quando houver exclusão de conta ou de livro |
 | Backup do volume do Garage | Será tratado na operação da VPS, fora do código |
+
+As fotos de livros, com o tratamento das imagens e a dependência `sharp`,
+estão na spec [`cadastro-livro`](../cadastro-livro/spec.md).
 
 ## Regras de negócio
 
