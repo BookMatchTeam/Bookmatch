@@ -187,7 +187,12 @@ import { SessionGuard } from './infra/session/session.guard.js';
           idGenerator,
           termsVersion: config.terms.version,
         }),
-      inject: [COMPLETE_GOOGLE_SIGN_UP_GATEWAY, CLOCK, ID_GENERATOR, APP_CONFIG],
+      inject: [
+        COMPLETE_GOOGLE_SIGN_UP_GATEWAY,
+        CLOCK,
+        ID_GENERATOR,
+        APP_CONFIG,
+      ],
     },
     {
       provide: GoogleOAuthService,
@@ -229,5 +234,7 @@ import { SessionGuard } from './infra/session/session.guard.js';
       inject: [GET_SESSION_GATEWAY],
     },
   ],
+  // Rotas de outros domínios exigem a sessão com o mesmo guard (ADR-010).
+  exports: [SessionGuard, SessionTokenService, SessionCookies],
 })
 export class AuthModule {}
