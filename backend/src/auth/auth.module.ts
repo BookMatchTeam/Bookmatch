@@ -13,6 +13,11 @@ import { CLOCK, ID_GENERATOR } from '../shared/infra/shared.module.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { EmailModule } from '../email/email.module.js';
 import { EmailService } from '../email/email.service.js';
+import { ObjectStorageService } from '../storage/object-storage.service.js';
+import { StorageModule } from '../storage/storage.module.js';
+import type { AccountFilesStorage } from './application/usecases/delete-account/account-files-storage.gateway.js';
+import type { DeleteAccountGateway } from './application/usecases/delete-account/delete-account.gateway.js';
+import { DeleteAccountUseCase } from './application/usecases/delete-account/delete-account.use-case.js';
 import type { VerificationCodeGenerator } from './application/gateways/verification-code-generator.gateway.js';
 import type { VerificationCodeHasher } from './application/gateways/verification-code-hasher.gateway.js';
 import type { VerificationCodeMailer } from './application/gateways/verification-code-mailer.gateway.js';
@@ -31,7 +36,9 @@ import { SignInUseCase } from './application/usecases/sign-in/sign-in.use-case.j
 import type { VerifyEmailGateway } from './application/usecases/verify-email/verify-email.gateway.js';
 import { VerifyEmailUseCase } from './application/usecases/verify-email/verify-email.use-case.js';
 import {
+  ACCOUNT_FILES_STORAGE,
   CHANGE_NAME_GATEWAY,
+  DELETE_ACCOUNT_GATEWAY,
   CREATE_ACCOUNT_GATEWAY,
   GET_SESSION_GATEWAY,
   COMPLETE_GOOGLE_SIGN_UP_GATEWAY,
@@ -52,22 +59,26 @@ import { HmacVerificationCodeHasher } from './infra/crypto/hmac-verification-cod
 import { RandomVerificationCodeGenerator } from './infra/crypto/random-verification-code-generator.js';
 import { ChangeNameController } from './infra/http/change-name.controller.js';
 import { CreateAccountController } from './infra/http/create-account.controller.js';
+import { DeleteAccountController } from './infra/http/delete-account.controller.js';
 import { ResendVerificationCodeController } from './infra/http/resend-verification-code.controller.js';
 import { SessionController } from './infra/http/session.controller.js';
 import { VerifyEmailController } from './infra/http/verify-email.controller.js';
 import { VerificationCodeEmailMailer } from './infra/mail/verification-code-email-mailer.js';
 import { PrismaCreateAccountGateway } from './infra/persistence/prisma/prisma-create-account.gateway.js';
+import { PrismaDeleteAccountGateway } from './infra/persistence/prisma/prisma-delete-account.gateway.js';
 import { PrismaResendVerificationCodeGateway } from './infra/persistence/prisma/prisma-resend-verification-code.gateway.js';
 import { PrismaSessionGateway } from './infra/persistence/prisma/prisma-session.gateway.js';
 import { PrismaVerifyEmailGateway } from './infra/persistence/prisma/prisma-verify-email.gateway.js';
 import { SessionCookies } from './infra/session/session-cookies.js';
 import { SessionTokenService } from './infra/session/session-token.service.js';
 import { SessionGuard } from './infra/session/session.guard.js';
+import { GarageAccountFilesStorage } from './infra/storage/garage-account-files-storage.js';
 
 @Module({
-  imports: [EmailModule],
+  imports: [EmailModule, StorageModule],
   controllers: [
     ChangeNameController,
+    DeleteAccountController,
     CreateAccountController,
     VerifyEmailController,
     ResendVerificationCodeController,
@@ -81,6 +92,19 @@ import { SessionGuard } from './infra/session/session.guard.js';
       useFactory: (gateway: ChangeNameGateway) =>
         new ChangeNameUseCase(gateway),
       inject: [CHANGE_NAME_GATEWAY],
+    },
+    { provide: DELETE_ACCOUNT_GATEWAY, useClass: PrismaDeleteAccountGateway },
+    {
+      provide: ACCOUNT_FILES_STORAGE,
+      useFactory: (objects: ObjectStorageService) =>
+        new GarageAccountFilesStorage(objects),
+      inject: [ObjectStorageService],
+    },
+    {
+      provide: DeleteAccountUseCase,
+      useFactory: (gateway: DeleteAccountGateway, files: AccountFilesStorage) =>
+        new DeleteAccountUseCase(gateway, files),
+      inject: [DELETE_ACCOUNT_GATEWAY, ACCOUNT_FILES_STORAGE],
     },
     { provide: CREATE_ACCOUNT_GATEWAY, useClass: PrismaCreateAccountGateway },
     { provide: VERIFY_EMAIL_GATEWAY, useClass: PrismaVerifyEmailGateway },

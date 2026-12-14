@@ -17,6 +17,10 @@ import type { SignInGateway } from '../application/usecases/sign-in/sign-in.gate
 import type { GetSessionGateway } from '../application/usecases/get-session/get-session.gateway.js';
 import type { GoogleSignInGateway } from '../application/usecases/google-sign-in/google-sign-in.gateway.js';
 import type { CompleteGoogleSignUpGateway } from '../application/usecases/complete-google-sign-up/complete-google-sign-up.gateway.js';
+import type {
+  DeleteAccountGateway,
+  DeletedAccount,
+} from '../application/usecases/delete-account/delete-account.gateway.js';
 import { RECIFE, SAO_PAULO } from './cities.js';
 
 export interface UserRecord {
@@ -64,13 +68,16 @@ export class InMemoryAuthDatabase
     SignInGateway,
     GetSessionGateway,
     GoogleSignInGateway,
-    CompleteGoogleSignUpGateway
+    CompleteGoogleSignUpGateway,
+    DeleteAccountGateway
 {
   readonly users: UserRecord[] = [];
   readonly termsAcceptances: TermsAcceptanceRecord[] = [];
   readonly verificationCodes: VerificationCodeRecord[] = [];
   /** Municípios existentes, como a tabela `cities`. */
   readonly cities: City[] = [SAO_PAULO, RECIFE];
+  /** Livros dos usuários: só o que a exclusão da conta apaga em cascata. */
+  readonly books: { id: string; ownerId: string }[] = [];
 
   /** Faz a próxima gravação falhar, como uma transação que não completa. */
   failNextWrite = false;
@@ -257,6 +264,21 @@ export class InMemoryAuthDatabase
     return true;
   }
 
+  async deleteAccount(userId: string): Promise<DeletedAccount | null> {
+    this.ensureWriteSucceeds();
+    if (!this.users.some(({ id }) => id === userId)) return null;
+
+    const bookIds = this.books
+      .filter(({ ownerId }) => ownerId === userId)
+      .map(({ id }) => id);
+    removeWhere(this.users, ({ id }) => id === userId);
+    removeWhere(this.termsAcceptances, (record) => record.userId === userId);
+    removeWhere(this.verificationCodes, (record) => record.userId === userId);
+    removeWhere(this.books, ({ ownerId }) => ownerId === userId);
+
+    return { bookIds };
+  }
+
   // Auxiliares para os testes
 
   insertUser(record: Partial<UserRecord> & Pick<UserRecord, 'id' | 'email'>) {
@@ -354,6 +376,12 @@ export class InMemoryAuthDatabase
         .filter((acceptance) => acceptance.userId === record.id)
         .map((acceptance) => acceptance.termsVersion),
     });
+  }
+}
+
+function removeWhere<T>(items: T[], matches: (item: T) => boolean): void {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    if (matches(items[index])) items.splice(index, 1);
   }
 }
 

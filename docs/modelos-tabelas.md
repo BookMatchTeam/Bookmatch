@@ -122,6 +122,10 @@ erDiagram
 - O usuário escolhe de zero a cinco gêneros, substituídos junto com `bio` em
   uma transação. `user_genres` tem chave composta e índice em `genre_id`.
   Excluir a conta apaga suas associações; excluir gênero em uso é recusado.
+- Excluir a conta (spec `excluir-conta`) apaga a linha de `users`, e o banco
+  apaga em cascata aceites, códigos, gêneros escolhidos e livros, com as
+  formas e fotos de cada um. Os arquivos no Garage são apagados pela API
+  (ADR-015).
 - `bio` vazia vira `NULL`; `profile_prompt_seen_at` começa em `NULL` inclusive
   para contas antigas e guarda a primeira exibição do convite, sem sobrescrita.
   Essas colunas e as tabelas de gêneros são gravadas apenas por `profiles`.
@@ -200,7 +204,7 @@ model TermsAcceptance {
   termsVersion String   @map("terms_version") @db.VarChar(20)
   acceptedAt   DateTime @map("accepted_at") @db.DateTime(3)
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, termsVersion])
   @@map("terms_acceptances")
@@ -260,7 +264,7 @@ model Book {
   updatedAt DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
   deletedAt DateTime?     @map("deleted_at") @db.DateTime(3)
 
-  owner        User            @relation(fields: [ownerId], references: [id])
+  owner        User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   shareTypes   BookShareType[]
   photos       BookPhoto[]
   loanRequests LoanRequest[]
@@ -485,7 +489,7 @@ tabela é a prova dele.
 | Coluna | Tipo | Observação |
 |---|---|---|
 | `id` | `CHAR(36)` | UUID v7 |
-| `user_id` | `CHAR(36)` | FK para `users` |
+| `user_id` | `CHAR(36)` | FK para `users`. Apagado junto com o usuário |
 | `terms_version` | `VARCHAR(20)` | Versão aceita |
 | `accepted_at` | `DATETIME(3)` | |
 
@@ -493,8 +497,8 @@ tabela é a prova dele.
   únicos).
 - Quando os termos mudarem, o novo aceite gera uma nova linha e o histórico é
   preservado.
-- A relação impede excluir um usuário que tenha aceites. O tratamento da
-  exclusão de conta fica para a spec dessa funcionalidade.
+- Os aceites são apagados junto com o usuário quando a conta é excluída
+  (spec `excluir-conta`).
 
 ### `verification_codes`
 
@@ -525,7 +529,7 @@ Livros oferecidos na estante de uma pessoa (spec `docs/specs/cadastro-livro`).
 | Coluna | Tipo | Observação |
 |---|---|---|
 | `id` | `CHAR(36)` | UUID v7 |
-| `owner_id` | `CHAR(36)` | FK para `users`: o usuário da sessão na criação |
+| `owner_id` | `CHAR(36)` | FK para `users`: o usuário da sessão na criação. Apagado junto com o usuário |
 | `title` | `VARCHAR(200)` | Sem espaços nas pontas |
 | `author` | `VARCHAR(150)` | Sem espaços nas pontas |
 | `condition` | enum | `LIKE_NEW`, `GOOD`, `WORN` ou `ANNOTATED` |
@@ -537,7 +541,9 @@ Livros oferecidos na estante de uma pessoa (spec `docs/specs/cadastro-livro`).
 
 - O índice `(owner_id, created_at)` atende a lista "meus livros", do mais
   novo para o mais antigo.
-- A relação com `users` impede apagar um usuário que tem livros.
+- Excluir a conta apaga fisicamente todos os livros do usuário, inclusive os
+  removidos logicamente, e com eles as formas e as fotos (spec
+  `excluir-conta`). A API apaga a pasta `books/<book_id>/` de cada um.
 - A remoção normal é lógica (`deleted_at`). Todas as leituras ignoram livros
   removidos.
 - `BookStatus` aceita `AVAILABLE`, `PAUSED` e `LENT`. A aprovação pelo

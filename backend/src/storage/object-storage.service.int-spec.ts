@@ -47,6 +47,30 @@ describe('ObjectStorageService (integração com o Garage)', () => {
     await expect(service.delete(missing)).resolves.toBeUndefined();
   });
 
+  it('apaga todos os arquivos de uma pasta e preserva as outras', async () => {
+    const userId = randomUUID();
+    const otherUserId = randomUUID();
+    const content = new Uint8Array([1, 2, 3]);
+    const photos = [randomUUID(), randomUUID()].map((photoId) =>
+      storageKeys.profilePhoto(userId, photoId),
+    );
+    const otherPhoto = storageKeys.profilePhoto(otherUserId, randomUUID());
+
+    for (const photoKey of [...photos, otherPhoto]) {
+      await service.put(photoKey, content, 'image/webp');
+    }
+
+    await service.deleteFolder(storageKeys.userFolder(userId));
+
+    for (const photoKey of photos) {
+      await expect(service.get(photoKey)).resolves.toBeNull();
+    }
+    await expect(service.get(otherPhoto)).resolves.toEqual(content);
+    await expect(
+      service.deleteFolder(storageKeys.userFolder(userId)),
+    ).resolves.toBeUndefined();
+  });
+
   it('registra a falha na subida quando o bucket não existe', async () => {
     const other = new ObjectStorageService(
       createS3Client(config),

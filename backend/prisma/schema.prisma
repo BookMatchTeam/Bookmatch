@@ -55,7 +55,7 @@ model TermsAcceptance {
   termsVersion String   @map("terms_version") @db.VarChar(20)
   acceptedAt   DateTime @map("accepted_at") @db.DateTime(3)
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, termsVersion])
   @@map("terms_acceptances")
@@ -115,7 +115,7 @@ model Book {
   updatedAt DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
   deletedAt DateTime?     @map("deleted_at") @db.DateTime(3)
 
-  owner        User            @relation(fields: [ownerId], references: [id])
+  owner        User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   shareTypes   BookShareType[]
   photos       BookPhoto[]
   loanRequests LoanRequest[]
