@@ -42,6 +42,7 @@ describe('CompleteGoogleSignUpUseCase', () => {
       email: 'ana@example.com',
       city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
       profilePhotoId: null,
+      profilePromptPending: true,
     });
     expect(db.userByEmail('ana@example.com')).toMatchObject({
       passwordHash: null,

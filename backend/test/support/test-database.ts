@@ -67,7 +67,7 @@ export function assertTestDatabase(databaseName: string | null | undefined) {
  * Tabelas de referencia populadas pelas migrations (estados e cidades do
  * IBGE, ADR-008). Os testes leem esses dados e nunca os apagam.
  */
-const REFERENCE_TABLES = ['_prisma_migrations', 'states', 'cities'];
+const REFERENCE_TABLES = ['_prisma_migrations', 'states', 'cities', 'genres'];
 
 /**
  * Apaga os dados de todas as tabelas do banco de teste, preservando o

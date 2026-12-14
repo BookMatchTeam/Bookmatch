@@ -24,21 +24,24 @@ enum VerificationPurpose {
 }
 
 model User {
-  id             String     @id @db.Char(36)
-  name           String     @db.VarChar(100)
-  email          String     @unique @db.VarChar(254)
-  passwordHash   String?    @map("password_hash") @db.VarChar(255)
-  googleSubject  String?    @unique @map("google_subject") @db.VarChar(255)
-  profilePhotoId String?    @map("profile_photo_id") @db.Char(36)
-  cityId         Int        @map("city_id") @db.UnsignedInt
-  status         UserStatus
-  createdAt      DateTime   @map("created_at") @db.DateTime(3)
-  updatedAt      DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+  id                  String     @id @db.Char(36)
+  name                String     @db.VarChar(100)
+  email               String     @unique @db.VarChar(254)
+  passwordHash        String?    @map("password_hash") @db.VarChar(255)
+  googleSubject       String?    @unique @map("google_subject") @db.VarChar(255)
+  profilePhotoId      String?    @map("profile_photo_id") @db.Char(36)
+  bio                 String?    @db.VarChar(300)
+  profilePromptSeenAt DateTime?  @map("profile_prompt_seen_at") @db.DateTime(3)
+  cityId              Int        @map("city_id") @db.UnsignedInt
+  status              UserStatus
+  createdAt           DateTime   @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
 
   city              City               @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
   books             Book[]
+  genres            UserGenre[]
 
   @@map("users")
 }
@@ -162,4 +165,24 @@ model City {
 
   @@index([stateId, name])
   @@map("cities")
+}
+
+// Catálogo fixo: slugs definidos pela migration, exceção ao UUID v7 (ADR-011).
+model Genre {
+  id    String      @id @db.VarChar(40)
+  name  String      @unique @db.VarChar(60)
+  users UserGenre[]
+
+  @@map("genres")
+}
+
+model UserGenre {
+  userId  String @map("user_id") @db.Char(36)
+  genreId String @map("genre_id") @db.VarChar(40)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  genre   Genre  @relation(fields: [genreId], references: [id], onDelete: Restrict)
+
+  @@id([userId, genreId])
+  @@index([genreId])
+  @@map("user_genres")
 }

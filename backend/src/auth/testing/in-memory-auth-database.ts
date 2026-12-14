@@ -26,6 +26,7 @@ export interface UserRecord {
   passwordHash: string | null;
   googleSubject?: string | null;
   profilePhotoId?: string | null;
+  profilePromptSeenAt?: Date | null;
   cityId: number;
   status: UserStatus;
   createdAt: Date;
@@ -246,6 +247,16 @@ export class InMemoryAuthDatabase
     }
   }
 
+  async changeName(user: User): Promise<boolean> {
+    this.ensureWriteSucceeds();
+    const record = this.users.find(
+      (record) => record.id === user.id && record.status === 'ACTIVE',
+    );
+    if (!record) return false;
+    record.name = user.name.value;
+    return true;
+  }
+
   // Auxiliares para os testes
 
   insertUser(record: Partial<UserRecord> & Pick<UserRecord, 'id' | 'email'>) {
@@ -335,6 +346,7 @@ export class InMemoryAuthDatabase
       passwordHash: record.passwordHash,
       googleSubject: record.googleSubject ?? null,
       profilePhotoId: record.profilePhotoId ?? null,
+      profilePromptSeenAt: record.profilePromptSeenAt ?? null,
       city: this.cityOf(record),
       status: record.status,
       createdAt: record.createdAt,

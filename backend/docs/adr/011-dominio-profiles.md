@@ -19,10 +19,24 @@ imagem, que só o `books` fazia, dentro do próprio domínio.
 ## Decisão
 
 - Criar o domínio **`src/profiles`**, com os casos de uso
-  `change-profile-photo` e `get-profile-photo`, seguindo o `ARCHITECTURE.md`.
+  `change-profile-photo`, `get-profile-photo`, `get-profile`, `update-profile`,
+  `list-genres` e `mark-profile-prompt-seen`, seguindo o `ARCHITECTURE.md`.
 - **Dados:** a foto atual fica na coluna `users.profile_photo_id`. O
   `profiles` é o único que grava essa coluna. O `auth` a lê, pelo mapper do
   `User`, só para devolver o endereço da foto nos dados da sessão.
+- **Sobre e convite:** `profiles` também é o único que grava `users.bio`,
+  `users.profile_prompt_seen_at`, `genres` e `user_genres`. Texto e gêneros são
+  substituídos na mesma transação, com trava da linha do usuário. O primeiro
+  aviso de exibição grava a data condicionalmente; avisos posteriores a preservam.
+  O `auth` lê a data para compor `profilePromptPending` na sessão.
+- **Identificadores de gêneros:** o catálogo fixo usa slugs de até 40 caracteres
+  inseridos pela migration, exceção ao UUID v7 do ADR-002. A chave composta de
+  `user_genres` impede repetições; o limite de cinco pertence à aplicação.
+- **Nome:** a troca continua no `auth`, pelo `PersonName` e pelo caso de uso
+  `change-name`. O `profiles` não grava o nome.
+- **Persistência:** bio e convite continuam em `users`, sem tabela própria de
+  perfil. A relação de muitos para muitos fica em `user_genres`; excluir a
+  conta remove suas associações, e um gênero em uso não pode ser excluído.
 - **Endereço da foto:** a função `profilePhotoUrl`, em
   `src/shared/infra/http`, monta o endereço da rota de foto. Ela fica em
   `shared` porque os dois domínios a usam: o `profiles` na resposta do envio
@@ -43,9 +57,9 @@ imagem, que só o `books` fazia, dentro do próprio domínio.
 
 - **Foto dentro de `auth`:** descartada. A foto não é conta nem sessão, e o
   perfil vai crescer com dados que não têm relação com o login.
-- **Tabela própria `profiles`:** descartada por ora. Com uma coluna só, a
+- **Tabela própria `profiles`:** descartada por ora. A
   tabela nova exigiria criar a linha junto com a conta nos dois cadastros.
-  Pode ser criada quando o perfil tiver mais dados.
+  A separação poderá ser reavaliada conforme o ciclo de vida do perfil.
 - **`auth` importar o endereço da foto do `profiles`:** descartada. Criaria
   dependência nos dois sentidos, já que o `profiles` usa o `SessionGuard` do
   `auth`.

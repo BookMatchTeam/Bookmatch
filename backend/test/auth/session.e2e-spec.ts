@@ -47,6 +47,7 @@ describe('autenticação por sessão (e2e)', () => {
       email: 'ana@exemplo.com',
       city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
       photoUrl: null,
+      profilePromptPending: true,
     });
     expect(response.headers['cache-control']).toBe('no-store');
     expect(cookie(response)).toContain('HttpOnly');
@@ -144,6 +145,7 @@ describe('autenticação por sessão (e2e)', () => {
       email: 'ana@exemplo.com',
       city: { id: 3550308, name: 'São Paulo', uf: 'SP' },
       photoUrl: null,
+      profilePromptPending: true,
     });
 
     // A migration link_users_to_cities apaga todos os usuários (RN-21).

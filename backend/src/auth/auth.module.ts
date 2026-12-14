@@ -1,3 +1,7 @@
+import { ChangeNameUseCase } from './application/usecases/change-name/change-name.use-case.js';
+import type { ChangeNameGateway } from './application/usecases/change-name/change-name.gateway.js';
+import { ChangeNameController } from './infra/http/change-name.controller.js';
+import { CHANGE_NAME_GATEWAY } from './infra/auth.tokens.js';
 import { Module } from '@nestjs/common';
 import type { Clock } from '../shared/application/clock.js';
 import type { CompleteGoogleSignUpGateway } from './application/usecases/complete-google-sign-up/complete-google-sign-up.gateway.js';
@@ -62,6 +66,7 @@ import { SessionGuard } from './infra/session/session.guard.js';
 @Module({
   imports: [EmailModule],
   controllers: [
+    ChangeNameController,
     CreateAccountController,
     VerifyEmailController,
     ResendVerificationCodeController,
@@ -69,6 +74,13 @@ import { SessionGuard } from './infra/session/session.guard.js';
     GoogleAuthController,
   ],
   providers: [
+    { provide: CHANGE_NAME_GATEWAY, useClass: PrismaSessionGateway },
+    {
+      provide: ChangeNameUseCase,
+      useFactory: (gateway: ChangeNameGateway) =>
+        new ChangeNameUseCase(gateway),
+      inject: [CHANGE_NAME_GATEWAY],
+    },
     { provide: CREATE_ACCOUNT_GATEWAY, useClass: PrismaCreateAccountGateway },
     { provide: VERIFY_EMAIL_GATEWAY, useClass: PrismaVerifyEmailGateway },
     {
