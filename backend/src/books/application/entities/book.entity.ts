@@ -7,9 +7,10 @@ import type { Sharing } from './vo/sharing.vo.js';
 
 /**
  * `AVAILABLE` na criação (RN-05). `PAUSED` ainda não tem ação que o grave:
- * entra com a spec de edição do livro.
+ * entra com a spec de edição do livro. `LENT` é gravado pela aprovação em
+ * `loans` (ADR-012).
  */
-export type BookStatus = 'AVAILABLE' | 'PAUSED';
+export type BookStatus = 'AVAILABLE' | 'PAUSED' | 'LENT';
 
 export interface BookProps {
   readonly id: string;

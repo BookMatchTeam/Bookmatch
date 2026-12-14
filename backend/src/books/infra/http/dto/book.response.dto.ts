@@ -44,7 +44,7 @@ export class BookResponseDto {
   @ApiProperty({ type: Number, nullable: true, example: 21 })
   readonly loanDays!: number | null;
 
-  @ApiProperty({ enum: ['AVAILABLE', 'PAUSED'] })
+  @ApiProperty({ enum: ['AVAILABLE', 'PAUSED', 'LENT'] })
   readonly status!: string;
 
   @ApiProperty({

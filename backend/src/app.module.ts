@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { LoansModule } from './loans/loans.module.js';
+import { ChatModule } from './chat/chat.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BooksModule } from './books/books.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
@@ -22,6 +24,8 @@ import { StorageModule } from './storage/storage.module.js';
     LocationsModule,
     BooksModule,
     ProfilesModule,
+    LoansModule,
+    ChatModule,
   ],
 })
 export class AppModule {}
