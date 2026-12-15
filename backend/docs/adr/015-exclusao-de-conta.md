@@ -12,14 +12,22 @@ conta, os aceites e os códigos no `auth`; "Sobre mim", foto e gêneros no
 Parte dos dados fica no Garage, nas pastas por dono do ADR-006.
 
 Até aqui, `terms_acceptances` e `books` tinham chave estrangeira `RESTRICT`
-para `users`: o banco recusava apagar um usuário com aceites ou livros.
+para `users`: o banco recusava apagar um usuário com aceites ou livros. O
+mesmo valia para as tabelas de `loans` e `chat` (ADR-012 e ADR-013), que
+apontam para `users`, `books` e umas para as outras.
 
 ## Decisão
 
 - **Dono:** a exclusão é um caso de uso do `auth` (`delete-account`), porque
   a conta e a tabela `users` são dele. A rota é `DELETE /api/me`.
 - **Banco:** `terms_acceptances.user_id` e `books.owner_id` passam a ser
-  `ON DELETE CASCADE`, como já eram `verification_codes` e `user_genres`. O
+  `ON DELETE CASCADE`, como já eram `verification_codes` e `user_genres`.
+  Também passam a `CASCADE` `loan_requests.book_id`,
+  `loan_requests.requester_id`, `conversations.loan_request_id`,
+  `conversation_participants.conversation_id`,
+  `conversation_participants.user_id` e `messages.conversation_id`: os
+  pedidos da pessoa e os dos livros dela somem com as conversas e mensagens,
+  inclusive para a outra pessoa. O
   `auth` apaga só a linha de `users`; o banco apaga o resto na mesma
   instrução. O `auth` não conhece as regras do `books` nem do `profiles`.
 - **Arquivos:** antes de apagar, o adaptador Prisma lê os ids de todos os

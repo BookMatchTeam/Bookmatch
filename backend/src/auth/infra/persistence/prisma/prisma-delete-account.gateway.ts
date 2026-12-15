@@ -7,7 +7,8 @@ import type {
 
 /**
  * Exclusão da conta (ADR-015). As chaves estrangeiras com `CASCADE` apagam
- * aceites, códigos, gêneros e livros com as formas e fotos (excluir-conta
+ * aceites, códigos, gêneros, livros com as formas e fotos, e os pedidos de
+ * empréstimo feitos ou recebidos com as conversas e mensagens (excluir-conta
  * RN-04): aqui só se apaga a linha de `users`.
  */
 @Injectable()

@@ -119,6 +119,76 @@ describe('PrismaDeleteAccountGateway (integração)', () => {
     });
   });
 
+  /** Pedido aprovado com a conversa e as mensagens dos dois participantes. */
+  async function storeApprovedLoan(
+    id: string,
+    bookId: string,
+    requesterId: string,
+    ownerId: string,
+  ) {
+    await prisma.loanRequest.create({
+      data: {
+        id,
+        bookId,
+        requesterId,
+        status: 'APPROVED',
+        loanDays: 30,
+        approvedAt: now,
+        createdAt: now,
+        conversation: {
+          create: {
+            id: `${id}-conversa`,
+            lastMessageAt: now,
+            createdAt: now,
+            participants: {
+              create: [{ userId: requesterId }, { userId: ownerId }],
+            },
+            messages: {
+              create: [
+                {
+                  id: `${id}-aprovado`,
+                  kind: 'LOAN_APPROVED',
+                  createdAt: now,
+                },
+                {
+                  id: `${id}-oi`,
+                  senderId: requesterId,
+                  kind: 'TEXT',
+                  body: 'Oi!',
+                  createdAt: now,
+                },
+                {
+                  id: `${id}-ola`,
+                  senderId: ownerId,
+                  kind: 'TEXT',
+                  body: 'Olá!',
+                  createdAt: now,
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+  }
+
+  it('apaga os pedidos, conversas e mensagens da conta, feitos ou recebidos', async () => {
+    await storeAccount('ana', null);
+    await storeAccount('bia', 'google-bia');
+    await storeApprovedLoan('ana-pede', 'bia-livro-1', 'ana', 'bia');
+    await storeApprovedLoan('bia-pede', 'ana-livro-1', 'bia', 'ana');
+
+    await expect(gateway.deleteAccount('ana')).resolves.toEqual({
+      bookIds: ['ana-livro-1', 'ana-livro-2'],
+    });
+
+    expect(await prisma.loanRequest.count()).toBe(0);
+    expect(await prisma.conversation.count()).toBe(0);
+    expect(await prisma.conversationParticipant.count()).toBe(0);
+    expect(await prisma.message.count()).toBe(0);
+    expect(await countRowsOf('bia')).toMatchObject({ users: 1, books: 2 });
+  });
+
   it('preserva as outras contas, o catálogo de gêneros e as cidades', async () => {
     await storeAccount('ana', null);
     await storeAccount('bia', 'google-bia');
