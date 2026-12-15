@@ -48,6 +48,15 @@ export type ChatMessage =
       kind: 'match'
       sentAt: string
     }
+  | {
+      id: string
+      /** Mensagem automática do match de troca (match-troca RN-14). */
+      kind: 'trade-matched'
+      sentAt: string
+      partnerName: string
+      myBookTitle: string
+      partnerBookTitle: string
+    }
 
 export interface Conversation {
   id: string
@@ -73,4 +82,11 @@ export interface ConversationSummary {
 export interface SendMessageInput {
   conversationId: string
   text: string
+}
+
+/** Match de troca que abre uma conversa de exemplo (match-troca RN-23). */
+export interface ExampleTradeMatch {
+  partner: ChatPartner
+  myBook: ChatBook
+  partnerBook: ChatBook
 }

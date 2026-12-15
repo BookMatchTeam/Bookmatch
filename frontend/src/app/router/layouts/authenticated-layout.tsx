@@ -45,7 +45,7 @@ import {
   type CompletedSignUp,
 } from '@/features/auth'
 import { useChatRealtime } from '@/features/chat'
-import { useLoanRequestCount } from '@/features/matches'
+import { useLoanRequestCount, useTradeLikeCount } from '@/features/matches'
 import { CompleteProfileDialog } from '@/features/profile'
 import { cn } from '@/lib/utils'
 import { buildApiUrl, isApiError } from '@/services/api'
@@ -276,7 +276,8 @@ function AuthenticatedShell({
   overlay?: ReactNode
 }) {
   const signOutMutation = useSignOutMutation()
-  const newLoanCount = useLoanRequestCount()
+  // Pedidos de empréstimo novos e curtidas de troca reais (match-troca RN-18).
+  const newLoanCount = useLoanRequestCount() + useTradeLikeCount()
   const session = useSession()
   // Conversas e mensagens em tempo real em todo o app logado (ADR-014).
   useChatRealtime(Boolean(session.data))
@@ -483,7 +484,7 @@ function MatchesBadge({
         'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-like px-1 text-xs font-semibold text-like-foreground',
         floating && 'absolute -top-1 -right-2',
       )}
-      aria-label={`${count} pedidos novos`}
+      aria-label={`${count} ${count === 1 ? 'novidade' : 'novidades'} em Matches`}
     >
       {count}
     </span>

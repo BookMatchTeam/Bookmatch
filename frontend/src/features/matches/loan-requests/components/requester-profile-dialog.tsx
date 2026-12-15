@@ -9,7 +9,7 @@ import { UserAvatar } from '@/components/user-avatar'
 import { buildApiUrl } from '@/services/api'
 
 import type { LoanRequester } from '../../api/loans.types'
-import { memberSince } from '../loan-request-format'
+import { memberSince } from '../../lib/request-format'
 
 export function RequesterProfileDialog({
   person,

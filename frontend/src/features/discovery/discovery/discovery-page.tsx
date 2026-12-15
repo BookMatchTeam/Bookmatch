@@ -1,11 +1,17 @@
 import { useCallback, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { generatePath, useNavigate } from 'react-router'
 
 import { paths } from '@/app/router/paths'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSession } from '@/features/auth'
-import { useRequestLoan } from '@/features/matches'
+import {
+  openTradeConversation,
+  TradeMatchDialog,
+  useLikeTradeBook,
+  useRequestLoan,
+  type TradeMatch,
+} from '@/features/matches'
 import { isApiError } from '@/services/api'
 
 import { FeedCardSkeleton } from './components/feed-card-skeleton'
@@ -16,50 +22,44 @@ import {
 } from './components/loan-request-toast'
 import type { FeedBook } from './discovery.types'
 import { getFirstName } from './feed-item-format'
+import { likedExamplesSnapshot, markExampleLiked } from './discovery.mock-data'
 import { useBookFeed } from './discovery.queries'
 
 export function DiscoveryPage() {
   const navigate = useNavigate()
   const session = useSession()
   const { mutateAsync: requestLoan } = useRequestLoan()
+  const { mutateAsync: likeTrade } = useLikeTradeBook()
   const [notice, setNotice] = useState<LoanRequestNotice | null>(null)
+  const [match, setMatch] = useState<TradeMatch | null>(null)
   const dismissNotice = useCallback(() => setNotice(null), [])
   const likeBook = useCallback(
     (item: FeedBook) => {
-      if (!item.shareTypes.includes('loan')) return
+      // Exemplo: dá match na hora, sem chamar a API (match-troca RN-23).
+      if (item.exampleMatch) {
+        markExampleLiked(item.id)
+        setMatch(item.exampleMatch)
+        return
+      }
+      const hasLoan = item.shareTypes.includes('loan')
+      const hasTrade = item.shareTypes.includes('trade')
+      if (!hasLoan && !hasTrade) return
       const name = getFirstName(item.owner.name)
-      const description = `${name} vê seu perfil e escolhe para quem emprestar. A resposta aparece em Matches, na aba Enviados.`
-      void requestLoan(item.id)
-        .then(() => {
-          setNotice({
-            id: crypto.randomUUID(),
-            title: `Pedido enviado para ${name}`,
-            description,
-            failed: false,
-          })
-        })
-        .catch((error: unknown) => {
-          const duplicate =
-            isApiError(error) &&
-            error.status === 409 &&
-            error.code === 'LOAN_ALREADY_REQUESTED'
-          setNotice({
-            id: crypto.randomUUID(),
-            title: duplicate
-              ? 'Você já pediu este livro'
-              : 'Não foi possível enviar o pedido',
-            description: duplicate
-              ? description
-              : isApiError(error) && error.status !== undefined
-                ? error.message
-                : 'Tente de novo em instantes.',
-            failed: !duplicate,
-          })
-        })
+      void Promise.allSettled([
+        hasLoan ? requestLoan(item.id) : null,
+        hasTrade ? likeTrade({ book: item }) : null,
+      ]).then(([loan, trade]) => {
+        if (trade.status === 'fulfilled' && trade.value) {
+          setMatch(trade.value)
+          return
+        }
+        setNotice(hasLoan ? loanNotice(loan, name) : tradeNotice(trade, name))
+      })
     },
-    [requestLoan],
+    [likeTrade, requestLoan],
   )
-  const feedQuery = useBookFeed()
+  const [hiddenExampleIds] = useState(likedExamplesSnapshot)
+  const feedQuery = useBookFeed(hiddenExampleIds)
   const {
     hasNextPage,
     isFetchingNextPage,
@@ -121,10 +121,20 @@ export function DiscoveryPage() {
           loadMoreFailed={isFetchNextPageError}
           onNearEnd={loadMore}
           onRetryLoadMore={() => void fetchNextPage()}
-          onStartChat={() => navigate(paths.messages)}
           onLike={likeBook}
         />
       )}
+      <TradeMatchDialog
+        match={match}
+        onOpenConversation={(opened) =>
+          navigate(
+            generatePath(paths.conversation, {
+              conversationId: openTradeConversation(opened),
+            }),
+          )
+        }
+        onContinue={() => setMatch(null)}
+      />
       {notice ? (
         <LoanRequestToast
           key={notice.id}
@@ -134,4 +144,70 @@ export function DiscoveryPage() {
       ) : null}
     </div>
   )
+}
+
+function noticeId() {
+  return crypto.randomUUID()
+}
+
+/** Aviso do pedido de empréstimo (emprestimo-livro RN-11, RN-12). */
+function loanNotice(
+  result: PromiseSettledResult<unknown>,
+  name: string,
+): LoanRequestNotice {
+  const description = `${name} vê seu perfil e escolhe para quem emprestar. A resposta aparece em Matches, na aba Enviados.`
+  if (result.status === 'fulfilled')
+    return {
+      id: noticeId(),
+      title: `Pedido enviado para ${name}`,
+      description,
+      failed: false,
+    }
+  const error: unknown = result.reason
+  const duplicate =
+    isApiError(error) &&
+    error.status === 409 &&
+    error.code === 'LOAN_ALREADY_REQUESTED'
+  return {
+    id: noticeId(),
+    title: duplicate
+      ? 'Você já pediu este livro'
+      : 'Não foi possível enviar o pedido',
+    description: duplicate ? description : failureMessage(error),
+    failed: !duplicate,
+  }
+}
+
+/** Aviso da curtida de troca sem match (match-troca RN-13). */
+function tradeNotice(
+  result: PromiseSettledResult<unknown>,
+  name: string,
+): LoanRequestNotice {
+  const description = `${name} vai ver sua estante. Se curtir um livro seu, dá match e a conversa abre.`
+  if (result.status === 'fulfilled')
+    return {
+      id: noticeId(),
+      title: 'Curtida enviada',
+      description,
+      failed: false,
+    }
+  const error: unknown = result.reason
+  const duplicate =
+    isApiError(error) &&
+    error.status === 409 &&
+    error.code === 'TRADE_ALREADY_LIKED'
+  return {
+    id: noticeId(),
+    title: duplicate
+      ? 'Você já curtiu este livro'
+      : 'Não foi possível enviar a curtida',
+    description: duplicate ? description : failureMessage(error),
+    failed: !duplicate,
+  }
+}
+
+function failureMessage(error: unknown) {
+  return isApiError(error) && error.status !== undefined
+    ? error.message
+    : 'Tente de novo em instantes.'
 }

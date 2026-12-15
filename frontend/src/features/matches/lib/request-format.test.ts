@@ -5,7 +5,7 @@ import {
   isNewMember,
   memberSince,
   requestTime,
-} from './loan-request-format'
+} from './request-format'
 
 /** Data no fuso do aparelho, como o usuário a vê. */
 function local(

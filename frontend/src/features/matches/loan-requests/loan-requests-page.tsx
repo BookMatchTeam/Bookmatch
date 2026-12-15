@@ -18,7 +18,7 @@ import { LoanBookCover } from '../components/loan-book-cover'
 import { LoansEmpty, LoansError } from '../components/loans-feedback'
 import { ApproveLoanDialog } from './components/approve-loan-dialog'
 import { RequesterProfileDialog } from './components/requester-profile-dialog'
-import { isNewMember, requestTime } from './loan-request-format'
+import { isNewMember, requestTime } from '../lib/request-format'
 
 export function LoanRequestsPage() {
   const { bookId = '' } = useParams()

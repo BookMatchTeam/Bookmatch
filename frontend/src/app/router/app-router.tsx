@@ -103,6 +103,16 @@ export const appRouter = createBrowserRouter([
         },
       },
       {
+        path: paths.tradeShelf,
+        lazy: async () => {
+          const { TradeShelfPage } =
+            await import('@/features/matches/trade-shelf/trade-shelf-page')
+          const handle: AuthenticatedRouteHandle = { fullHeight: true }
+
+          return { Component: TradeShelfPage, handle }
+        },
+      },
+      {
         path: paths.messages,
         lazy: async () => {
           const { MessagesPage } =

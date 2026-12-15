@@ -8,6 +8,7 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,6 @@ import type { FeedBook } from '../discovery.types'
 import { FeedCard } from './feed-card'
 import { FeedCardSkeleton } from './feed-card-skeleton'
 import { FeedEmptyState, type FeedEndReason } from './feed-empty-state'
-import { MatchDialog } from './match-dialog'
 
 /** Distância horizontal, em px, que decide entre curtir/pular e voltar. */
 const SWIPE_THRESHOLD_PX = 100
@@ -113,8 +113,11 @@ interface SwipeDeckProps {
   onNearEnd: () => void
   /** Pede de novo a página que falhou. */
   onRetryLoadMore: () => void
-  onStartChat: (item: FeedBook) => void
   onLike: (item: FeedBook) => void
+  /** Avisa a posição do card do topo, por exemplo para "1 de 3 livros". */
+  onIndexChange?: (index: number) => void
+  /** Substitui o fim do baralho do feed, para outras telas que usam o baralho. */
+  endState?: ReactNode
 }
 
 export function SwipeDeck({
@@ -127,8 +130,9 @@ export function SwipeDeck({
   loadMoreFailed,
   onNearEnd,
   onRetryLoadMore,
-  onStartChat,
   onLike,
+  onIndexChange,
+  endState,
 }: SwipeDeckProps) {
   const [index, setIndex] = useState(0)
   const [photoIndex, setPhotoIndex] = useState(0)
@@ -137,7 +141,6 @@ export function SwipeDeck({
     index: number
     title: string
   } | null>(null)
-  const [matchItem, setMatchItem] = useState<FeedBook | null>(null)
 
   const currentRef = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLDivElement>(null)
@@ -205,6 +208,10 @@ export function SwipeDeck({
 
     paint(0, 0)
   }, [index, paint])
+
+  useEffect(() => {
+    onIndexChange?.(index)
+  }, [index, onIndexChange])
 
   // Pede a próxima página quando restam poucos cards depois do atual.
   useEffect(() => {
@@ -278,8 +285,6 @@ export function SwipeDeck({
           setSkipped(null)
 
           onLike(item)
-          if (!item.shareTypes.includes('loan') && item.mutualLike)
-            setMatchItem(item)
         }
 
         setIndex(index + 1)
@@ -476,6 +481,8 @@ export function SwipeDeck({
 
         {current ? null : hasMore && !loadMoreFailed ? (
           <FeedCardSkeleton />
+        ) : endState !== undefined ? (
+          endState
         ) : (
           <FeedEmptyState
             reason={endReason(items.length, loadMoreFailed)}
@@ -526,15 +533,6 @@ export function SwipeDeck({
           </div>
         ) : null}
       </div>
-
-      <MatchDialog
-        item={matchItem}
-        onClose={() => setMatchItem(null)}
-        onStartChat={(item) => {
-          setMatchItem(null)
-          onStartChat(item)
-        }}
-      />
     </div>
   )
 }

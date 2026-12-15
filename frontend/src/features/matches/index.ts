@@ -1,1 +1,5 @@
 export { useRequestLoan, useLoanRequestCount } from './api/loans.queries'
+export { useLikeTradeBook, useTradeLikeCount } from './api/trades.queries'
+export { openTradeConversation } from './api/trades.api'
+export { TradeMatchDialog } from './components/trade-match-dialog'
+export type { TradeMatch } from './api/trades.types'

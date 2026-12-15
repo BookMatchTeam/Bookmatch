@@ -9,24 +9,56 @@ import { cn } from '@/lib/utils'
 import { buildApiUrl } from '@/services/api'
 
 import { useReceivedLoans, useSentLoans } from '../api/loans.queries'
+import { useReceivedTrades } from '../api/trades.queries'
 import { LoanBookCover } from '../components/loan-book-cover'
 import { LoansEmpty, LoansError } from '../components/loans-feedback'
+import { TradesTab } from './components/trades-tab'
+
+const tabs = ['pedidos', 'trocas', 'enviados'] as const
+type Tab = (typeof tabs)[number]
+
+const tabLabels: Record<Tab, string> = {
+  pedidos: 'Pedidos',
+  trocas: 'Trocas',
+  enviados: 'Enviados',
+}
+
+const tabDescriptions: Record<Tab, string> = {
+  pedidos:
+    'Quem curtiu seus livros de empréstimo. Abra um livro, veja quem pediu e escolha para quem ele vai.',
+  trocas:
+    'Gente que quer trocar com você. Abra a estante da pessoa e curta um livro dela: se curtir, dá match.',
+  enviados:
+    'Acompanhe os livros que você pediu e a resposta de quem vai emprestar.',
+}
+
+function TabBadge({ count }: { count: number }) {
+  if (count <= 0) return null
+  return (
+    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-like px-1.5 text-xs text-like-foreground">
+      {count}
+    </span>
+  )
+}
 
 export function MatchesPage() {
   const [params, setParams] = useSearchParams()
-  const tab = params.get('aba') === 'enviados' ? 'enviados' : 'pedidos'
+  const requested = params.get('aba')
+  const tab: Tab =
+    requested === 'enviados' || requested === 'trocas' ? requested : 'pedidos'
   const received = useReceivedLoans()
+  const trades = useReceivedTrades()
   const sent = useSentLoans(tab === 'enviados')
   const query = tab === 'pedidos' ? received : sent
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-6">
       <h1 className="text-2xl font-semibold tracking-tight">Matches</h1>
       <div
-        className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1"
+        className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1"
         role="group"
         aria-label="Abas de Matches"
       >
-        {(['pedidos', 'enviados'] as const).map((value) => (
+        {tabs.map((value) => (
           <button
             key={value}
             type="button"
@@ -43,21 +75,25 @@ export function MatchesPage() {
               })
             }
           >
-            {value === 'pedidos' ? 'Pedidos' : 'Enviados'}
-            {value === 'pedidos' && (received.data?.newCount ?? 0) > 0 ? (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-like px-1.5 text-xs text-like-foreground">
-                {received.data!.newCount}
-              </span>
-            ) : null}
+            {tabLabels[value]}
+            <TabBadge
+              count={
+                value === 'pedidos'
+                  ? (received.data?.newCount ?? 0)
+                  : value === 'trocas'
+                    ? (trades.data?.items.length ?? 0)
+                    : 0
+              }
+            />
           </button>
         ))}
       </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        {tab === 'pedidos'
-          ? 'Quem curtiu seus livros de empréstimo. Abra um livro, veja quem pediu e escolha para quem ele vai.'
-          : 'Acompanhe os livros que você pediu e a resposta de quem vai emprestar.'}
+        {tabDescriptions[tab]}
       </p>
-      {query.isPending ? (
+      {tab === 'trocas' ? (
+        <TradesTab query={trades} />
+      ) : query.isPending ? (
         <div
           className="flex flex-col gap-3"
           role="status"

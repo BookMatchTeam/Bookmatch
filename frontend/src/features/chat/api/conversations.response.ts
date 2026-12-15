@@ -10,14 +10,14 @@ export interface ApiChatBook {
 }
 export interface ApiChatMessage {
   id: string
-  kind: 'TEXT' | 'LOAN_APPROVED'
+  kind: 'TEXT' | 'LOAN_APPROVED' | 'TRADE_MATCHED'
   text: string | null
   sentAt: string
   fromMe: boolean
 }
 export interface ApiConversationSummary {
   id: string
-  type: 'LOAN'
+  type: 'LOAN' | 'TRADE'
   partner: ApiChatPartner
   book: ApiChatBook
   unreadCount: number
@@ -25,10 +25,13 @@ export interface ApiConversationSummary {
 }
 export interface ApiConversation {
   id: string
-  type: 'LOAN'
-  myRole: 'LENDER' | 'BORROWER'
+  type: 'LOAN' | 'TRADE'
+  /** `null` nas conversas de troca. */
+  myRole: 'LENDER' | 'BORROWER' | null
   partner: ApiChatPartner
-  loan: { status: 'APPROVED'; loanDays: number; book: ApiChatBook }
+  loan: { status: 'APPROVED'; loanDays: number; book: ApiChatBook } | null
+  /** Só nas conversas de troca (match-troca). */
+  trade: { myBook: ApiChatBook; partnerBook: ApiChatBook } | null
   unreadCount: number
   messages: ApiChatMessage[]
 }

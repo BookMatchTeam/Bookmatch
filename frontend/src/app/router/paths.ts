@@ -8,6 +8,7 @@ export const paths = {
   addBook: '/estante/adicionar-livro',
   matches: '/matches',
   bookLoanRequests: '/matches/pedidos/:bookId',
+  tradeShelf: '/matches/trocas/:likeId',
   messages: '/mensagens',
   conversation: '/mensagens/:conversationId',
   profile: '/perfil',
