@@ -28,11 +28,12 @@ as duas pessoas.
     da conversa, com `fromMe` do ponto de vista de quem recebe. Vai para todos
     os participantes, inclusive quem enviou (outras abas e aparelhos);
   - `conversation.created`: `conversationId`, para os dois participantes, na
-    aprovação de um empréstimo.
+    aprovação de um empréstimo e no match de troca (ADR-016).
 - O `RealtimeHub` (`shared/infra/realtime`) guarda as conexões abertas por
-  usuário. `chat` e `loans` publicam por ele, por adaptadores das portas
-  `MessageSentNotifier` e `LoanApprovedNotifier`, definidas nos casos de uso
-  `send-message` e `approve-loan-request`. O aviso sai depois da gravação e
+  usuário. `chat`, `loans` e `trades` publicam por ele, por adaptadores das
+  portas `MessageSentNotifier`, `LoanApprovedNotifier` e
+  `TradeMatchedNotifier`, definidas nos casos de uso `send-message`,
+  `approve-loan-request` e `like-trade-book`. O aviso sai depois da gravação e
   nunca desfaz a operação.
 - O servidor manda `ping` a cada 30 segundos e encerra a conexão sem `pong`
   até o ping seguinte. Fecha com `4401` quando o `exp` da sessão chega.

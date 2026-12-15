@@ -1018,7 +1018,7 @@ JSON:
   recebe. `message` tem o formato de `messages` da conversa. O evento não
   altera a leitura.
 - `conversation.created` vai para os dois participantes quando um empréstimo
-  é aprovado.
+  é aprovado ou quando dá match de troca.
 - Tipos desconhecidos devem ser ignorados.
 - O servidor manda `ping` a cada 30 segundos e fecha a conexão que não
   responder. Quando a sessão expira, fecha com o código `4401`; o cliente

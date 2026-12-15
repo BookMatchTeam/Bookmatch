@@ -21,7 +21,12 @@ depende das curtidas das duas pessoas.
   à que o completou, e cada curtida entra em no máximo um match.
 - Na curtida que completa o match, o adaptador grava as duas curtidas
   `MATCHED`, o match e as tabelas de conversa do ADR-013 em uma única
-  transação, com a mensagem sem remetente `TRADE_MATCHED`.
+  transação, com a mensagem sem remetente `TRADE_MATCHED`. Depois da
+  gravação, os dois participantes recebem `conversation.created` pelo
+  WebSocket (ADR-014), pela porta `TradeMatchedNotifier`.
+- As chaves estrangeiras de `trade_likes`, `trade_matches` e
+  `conversations.trade_match_id` são `ON DELETE CASCADE`, para que a exclusão
+  da conta (ADR-015) apague as curtidas, os matches e as conversas da troca.
 - `conversations.loan_request_id` passa a ser opcional e entra
   `conversations.trade_match_id`, único e opcional. Cada conversa tem
   exatamente um dos dois. O adaptador de `chat` lê o pedido aprovado ou o
