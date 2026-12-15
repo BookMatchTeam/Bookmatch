@@ -10,25 +10,30 @@ export interface ChatBookView {
 }
 export interface MessageView {
   id: string;
-  kind: 'TEXT' | 'LOAN_APPROVED';
+  kind: 'TEXT' | 'LOAN_APPROVED' | 'TRADE_MATCHED';
   text: string | null;
   sentAt: string;
   fromMe: boolean;
 }
+export type ConversationType = 'LOAN' | 'TRADE';
 export interface ConversationSummaryView {
   id: string;
-  type: 'LOAN';
+  type: ConversationType;
   partner: ChatPartnerView;
+  /** No empréstimo, o livro emprestado; na troca, o livro da outra pessoa. */
   book: ChatBookView;
   unreadCount: number;
   lastMessage: Omit<MessageView, 'id'>;
 }
 export interface ConversationView {
   id: string;
-  type: 'LOAN';
-  myRole: 'LENDER' | 'BORROWER';
+  type: ConversationType;
+  /** Só no empréstimo; `null` na troca. */
+  myRole: 'LENDER' | 'BORROWER' | null;
   partner: ChatPartnerView;
-  loan: { status: 'APPROVED'; loanDays: number; book: ChatBookView };
+  loan: { status: 'APPROVED'; loanDays: number; book: ChatBookView } | null;
+  /** Só na troca (spec `match-troca`); `null` no empréstimo. */
+  trade: { myBook: ChatBookView; partnerBook: ChatBookView } | null;
   unreadCount: number;
   messages: MessageView[];
 }

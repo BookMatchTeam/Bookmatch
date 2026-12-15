@@ -13,10 +13,15 @@ import type { GetConversationGateway } from '../../application/usecases/get-conv
 import type { SendMessageGateway } from '../../application/usecases/send-message/send-message.gateway.js';
 import type { MarkConversationAsReadGateway } from '../../application/usecases/mark-conversation-as-read/mark-conversation-as-read.gateway.js';
 
+const bookWithCover = {
+  include: { photos: { where: { role: 'COVER' as const } } },
+} satisfies Prisma.BookDefaultArgs;
 const include = {
-  loanRequest: {
+  loanRequest: { include: { book: bookWithCover } },
+  tradeMatch: {
     include: {
-      book: { include: { photos: { where: { role: 'COVER' as const } } } },
+      firstLike: { include: { book: bookWithCover } },
+      secondLike: { include: { book: bookWithCover } },
     },
   },
   participants: { include: { user: true } },
@@ -27,10 +32,17 @@ const include = {
 type ConversationRow = Prisma.ConversationGetPayload<{
   include: typeof include;
 }>;
+const bookSummarySelect = {
+  select: {
+    id: true,
+    title: true,
+    photos: { where: { role: 'COVER' as const }, select: { id: true } },
+  },
+} satisfies Prisma.BookDefaultArgs;
 function messageView(
   row: {
     id: string;
-    kind: 'TEXT' | 'LOAN_APPROVED';
+    kind: 'TEXT' | 'LOAN_APPROVED' | 'TRADE_MATCHED';
     body: string | null;
     senderId: string | null;
     createdAt: Date;
@@ -71,6 +83,48 @@ function bookView(book: {
       : '',
   };
 }
+/** Na troca, as duas curtidas: a do usuário e a da outra pessoa. */
+function tradeLikesOf<T extends { likerId: string }>(
+  match: { firstLike: T; secondLike: T },
+  userId: string,
+): { mine: T; theirs: T } {
+  const { firstLike, secondLike } = match;
+  return firstLike.likerId === userId
+    ? { mine: firstLike, theirs: secondLike }
+    : { mine: secondLike, theirs: firstLike };
+}
+/**
+ * A conversa vem de um pedido aprovado (ADR-013) ou de um match de troca
+ * (ADR-016). Na troca, o livro da outra pessoa é o que o usuário curtiu.
+ */
+function dealView(
+  row: ConversationRow,
+  userId: string,
+): Pick<ConversationView, 'type' | 'myRole' | 'loan' | 'trade'> {
+  if (row.tradeMatch) {
+    const { mine, theirs } = tradeLikesOf(row.tradeMatch, userId);
+    return {
+      type: 'TRADE',
+      myRole: null,
+      loan: null,
+      trade: {
+        myBook: bookView(theirs.book),
+        partnerBook: bookView(mine.book),
+      },
+    };
+  }
+  const loanRequest = row.loanRequest!;
+  return {
+    type: 'LOAN',
+    myRole: loanRequest.book.ownerId === userId ? 'LENDER' : 'BORROWER',
+    loan: {
+      status: 'APPROVED',
+      loanDays: loanRequest.loanDays!,
+      book: bookView(loanRequest.book),
+    },
+    trade: null,
+  };
+}
 /** Mensagens que contam como não lidas para `userId` (RN-31). */
 function unreadWhere(
   userId: string,
@@ -89,7 +143,6 @@ function conversationView(
 ): ConversationView {
   const me = row.participants.find((p) => p.userId === userId)!;
   const partner = row.participants.find((p) => p.userId !== userId)!.user;
-  const book = row.loanRequest.book;
   const unreadCount = row.messages.filter(
     (m) =>
       m.senderId !== userId &&
@@ -97,14 +150,8 @@ function conversationView(
   ).length;
   return {
     id: row.id,
-    type: 'LOAN',
-    myRole: book.ownerId === userId ? 'LENDER' : 'BORROWER',
+    ...dealView(row, userId),
     partner: partnerView(partner),
-    loan: {
-      status: 'APPROVED',
-      loanDays: row.loanRequest.loanDays!,
-      book: bookView(book),
-    },
     unreadCount,
     messages: row.messages.map((m) => messageView(m, userId)),
   };
@@ -133,17 +180,14 @@ export class PrismaChatGateway
           select: {
             id: true,
             lastMessageAt: true,
-            loanRequest: {
+            loanRequest: { select: { book: bookSummarySelect } },
+            tradeMatch: {
               select: {
-                book: {
-                  select: {
-                    id: true,
-                    title: true,
-                    photos: {
-                      where: { role: 'COVER' },
-                      select: { id: true },
-                    },
-                  },
+                firstLike: {
+                  select: { likerId: true, book: bookSummarySelect },
+                },
+                secondLike: {
+                  select: { likerId: true, book: bookSummarySelect },
                 },
               },
             },
@@ -197,12 +241,20 @@ export class PrismaChatGateway
       const last = lastByConversation.get(conversation.id);
       const partner = conversation.participants[0]?.user;
       if (!last || !partner) return [];
+      // Na troca, a lista mostra o livro da outra pessoa, o que o usuário curtiu.
+      const { tradeMatch, loanRequest } = conversation;
+      const deal = tradeMatch
+        ? {
+            type: 'TRADE' as const,
+            book: tradeLikesOf(tradeMatch, userId).mine.book,
+          }
+        : { type: 'LOAN' as const, book: loanRequest!.book };
       return [
         {
           id: conversation.id,
-          type: 'LOAN' as const,
+          type: deal.type,
           partner: partnerView(partner),
-          book: bookView(conversation.loanRequest.book),
+          book: bookView(deal.book),
           unreadCount: unreadByConversation.get(conversation.id) ?? 0,
           lastMessage: {
             kind: last.kind,

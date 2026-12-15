@@ -24,7 +24,7 @@ export const chatSchemas: Record<string, SchemaObject> = {
             },
             type: {
               type: 'string',
-              enum: ['LOAN'],
+              enum: ['LOAN', 'TRADE'],
             },
             partner: {
               type: 'object',
@@ -68,7 +68,7 @@ export const chatSchemas: Record<string, SchemaObject> = {
               properties: {
                 kind: {
                   type: 'string',
-                  enum: ['TEXT', 'LOAN_APPROVED'],
+                  enum: ['TEXT', 'LOAN_APPROVED', 'TRADE_MATCHED'],
                 },
                 text: {
                   type: 'string',
@@ -96,6 +96,7 @@ export const chatSchemas: Record<string, SchemaObject> = {
       'myRole',
       'partner',
       'loan',
+      'trade',
       'unreadCount',
       'messages',
     ],
@@ -106,11 +107,13 @@ export const chatSchemas: Record<string, SchemaObject> = {
       },
       type: {
         type: 'string',
-        enum: ['LOAN'],
+        enum: ['LOAN', 'TRADE'],
       },
       myRole: {
         type: 'string',
         enum: ['LENDER', 'BORROWER'],
+        nullable: true,
+        description: 'Só nas conversas de empréstimo; `null` nas de troca.',
       },
       partner: {
         type: 'object',
@@ -131,6 +134,7 @@ export const chatSchemas: Record<string, SchemaObject> = {
       },
       loan: {
         type: 'object',
+        nullable: true,
         required: ['status', 'loanDays', 'book'],
         properties: {
           status: {
@@ -141,6 +145,46 @@ export const chatSchemas: Record<string, SchemaObject> = {
             type: 'integer',
           },
           book: {
+            type: 'object',
+            required: ['id', 'title', 'coverUrl'],
+            properties: {
+              id: {
+                type: 'string',
+                format: 'uuid',
+              },
+              title: {
+                type: 'string',
+              },
+              coverUrl: {
+                type: 'string',
+              },
+            },
+          },
+        },
+      },
+      trade: {
+        type: 'object',
+        nullable: true,
+        description: 'Só nas conversas de troca; `null` nas de empréstimo.',
+        required: ['myBook', 'partnerBook'],
+        properties: {
+          myBook: {
+            type: 'object',
+            required: ['id', 'title', 'coverUrl'],
+            properties: {
+              id: {
+                type: 'string',
+                format: 'uuid',
+              },
+              title: {
+                type: 'string',
+              },
+              coverUrl: {
+                type: 'string',
+              },
+            },
+          },
+          partnerBook: {
             type: 'object',
             required: ['id', 'title', 'coverUrl'],
             properties: {
@@ -173,7 +217,7 @@ export const chatSchemas: Record<string, SchemaObject> = {
             },
             kind: {
               type: 'string',
-              enum: ['TEXT', 'LOAN_APPROVED'],
+              enum: ['TEXT', 'LOAN_APPROVED', 'TRADE_MATCHED'],
             },
             text: {
               type: 'string',
