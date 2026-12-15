@@ -2,7 +2,10 @@ import type { Clock } from '../../../../shared/application/clock.js';
 import type { IdGenerator } from '../../../../shared/application/id-generator.js';
 import { TradeLike } from '../../entities/trade-like.entity.js';
 import { TradeException } from '../../exceptions/trade.exception.js';
-import type { LikeTradeBookGateway } from './like-trade-book.gateway.js';
+import type {
+  LikeTradeBookGateway,
+  TradeMatchedNotifier,
+} from './like-trade-book.gateway.js';
 import type { LikeTradeBookInput } from './like-trade-book.input.js';
 import type { LikeTradeBookOutput } from './like-trade-book.output.js';
 
@@ -10,6 +13,7 @@ import type { LikeTradeBookOutput } from './like-trade-book.output.js';
 export class LikeTradeBookUseCase {
   constructor(
     private readonly gateway: LikeTradeBookGateway,
+    private readonly notifier: TradeMatchedNotifier,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
   ) {}
@@ -33,6 +37,11 @@ export class LikeTradeBookUseCase {
       messageId: this.ids.generate(),
       now,
     });
+    if (match)
+      this.notifier.conversationOpened({
+        conversationId: match.conversationId,
+        participantIds: [input.userId, match.partner.id],
+      });
     const props = like.snapshot;
     return {
       id: props.id,

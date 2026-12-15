@@ -16,6 +16,8 @@ import { GetTradeShelfController } from './infra/http/get-trade-shelf.controller
 import { LikeTradeBookController } from './infra/http/like-trade-book.controller.js';
 import { ListReceivedTradeLikesController } from './infra/http/list-received-trade-likes.controller.js';
 import { PrismaTradesGateway } from './infra/persistence/prisma-trades.gateway.js';
+import { RealtimeTradeMatchedNotifier } from './infra/realtime/realtime-trade-matched.notifier.js';
+import { RealtimeHub } from '../shared/infra/realtime/realtime-hub.js';
 import { TRADES_GATEWAY } from './infra/trades.tokens.js';
 
 @Module({
@@ -32,10 +34,17 @@ import { TRADES_GATEWAY } from './infra/trades.tokens.js';
       provide: LikeTradeBookUseCase,
       useFactory: (
         gateway: LikeTradeBookGateway,
+        hub: RealtimeHub,
         ids: IdGenerator,
         clock: Clock,
-      ) => new LikeTradeBookUseCase(gateway, ids, clock),
-      inject: [TRADES_GATEWAY, ID_GENERATOR, CLOCK],
+      ) =>
+        new LikeTradeBookUseCase(
+          gateway,
+          new RealtimeTradeMatchedNotifier(hub),
+          ids,
+          clock,
+        ),
+      inject: [TRADES_GATEWAY, RealtimeHub, ID_GENERATOR, CLOCK],
     },
     {
       provide: ListReceivedTradeLikesUseCase,

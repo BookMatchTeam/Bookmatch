@@ -16,3 +16,12 @@ export interface LikeTradeBookGateway {
     now: Date;
   }): Promise<TradeMatchView | null>;
 }
+
+/** Aviso em tempo real de que a conversa do match foi aberta (RN-21). */
+export interface TradeMatchedNotifier {
+  /** Não lança: uma falha no aviso não desfaz o match. */
+  conversationOpened(input: {
+    conversationId: string;
+    participantIds: readonly string[];
+  }): void;
+}

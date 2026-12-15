@@ -26,12 +26,14 @@ function setup(overrides: Partial<Record<string, unknown>> = {}) {
     saveLike: vi.fn().mockResolvedValue(null),
     ...overrides,
   };
+  const notifier = { conversationOpened: vi.fn() };
   const useCase = new LikeTradeBookUseCase(
     gateway,
+    notifier,
     new FixedIdGenerator('like', 'match', 'conversation', 'message'),
     new FixedClock(now),
   );
-  return { gateway, useCase };
+  return { gateway, notifier, useCase };
 }
 
 describe('LikeTradeBookUseCase', () => {
@@ -104,5 +106,22 @@ describe('LikeTradeBookUseCase', () => {
     expect(gateway.saveLike.mock.calls[0][0]).toMatchObject({
       replyToLikeId: 'bia-like',
     });
+  });
+
+  it('avisa os dois participantes da conversa aberta pelo match (RN-21)', async () => {
+    const { notifier, useCase } = setup({
+      saveLike: vi.fn().mockResolvedValue(match),
+    });
+    await useCase.execute({ userId: 'clara', bookId: 'dom-casmurro' });
+    expect(notifier.conversationOpened).toHaveBeenCalledExactlyOnceWith({
+      conversationId: 'conversation',
+      participantIds: ['clara', 'bia'],
+    });
+  });
+
+  it('não avisa ninguém quando a curtida fica pendente', async () => {
+    const { notifier, useCase } = setup();
+    await useCase.execute({ userId: 'clara', bookId: 'dom-casmurro' });
+    expect(notifier.conversationOpened).not.toHaveBeenCalled();
   });
 });

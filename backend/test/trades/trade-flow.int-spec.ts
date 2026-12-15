@@ -26,7 +26,12 @@ describe('Curtidas e match de troca (integração)', () => {
     prisma = new PrismaService(validateEnvironment(process.env));
     trades = new PrismaTradesGateway(prisma);
     chat = new PrismaChatGateway(prisma);
-    like = new LikeTradeBookUseCase(trades, ids, clock);
+    like = new LikeTradeBookUseCase(
+      trades,
+      { conversationOpened: () => undefined },
+      ids,
+      clock,
+    );
     dismiss = new DismissTradeLikeUseCase(trades, clock);
     shelf = new GetTradeShelfUseCase(trades);
   });
