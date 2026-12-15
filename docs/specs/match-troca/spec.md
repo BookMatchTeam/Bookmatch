@@ -133,10 +133,10 @@ Mensagens uma conversa real da troca, com os dois livros fixados no topo.
   `TRADE_LIKE_NOT_FOUND`.
 - **RN-18**: "N livros para troca" conta os livros de quem curtiu que estão
   `AVAILABLE`, não removidos, com `TRADE` e que o usuário ainda não curtiu. A
-  aba e o item Matches da navegação somam ao badge de pedidos o número de
-  cartões da aba Trocas. Sem cartões, a aba mostra "Nenhuma troca por
-  enquanto" e "Quando alguém curtir um livro seu de troca, a pessoa aparece
-  aqui."
+  aba Trocas mostra no badge o número de cartões, exemplos incluídos. O item
+  Matches da navegação soma ao badge de pedidos o número de curtidas reais
+  da aba. Sem cartões, a aba mostra "Nenhuma troca por enquanto" e "Quando
+  alguém curtir um livro seu de troca, a pessoa aparece aqui."
 
 **Estante de troca**
 - **RN-19**: "Ver estante" abre a tela 3, com "Estante de <primeiro nome>",
@@ -180,8 +180,8 @@ Mensagens uma conversa real da troca, com os dois livros fixados no topo.
   Clara Lima (3 livros) e Rafael Souza (2 livros), que curtiram o seu "Dom
   Casmurro" de exemplo. A estante deles usa livros de exemplo, e curtir
   qualquer livro dá match, como na RN-23. Dispensar ou dar match em um
-  exemplo o tira da aba até recarregar a página. Os exemplos não contam no
-  badge (RN-18).
+  exemplo o tira da aba até recarregar a página. Os exemplos contam só no
+  badge da aba, não no da navegação (RN-18).
 - **RN-25**: Exemplos nunca chamam a API: a curtida, o match, a conversa e as
   mensagens ficam só na memória da tela, como as conversas de exemplo
   (emprestimo-livro RN-33).
