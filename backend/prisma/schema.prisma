@@ -242,7 +242,7 @@ model Conversation {
   createdAt     DateTime @map("created_at") @db.DateTime(3)
 
   loanRequest  LoanRequest?              @relation(fields: [loanRequestId], references: [id], onDelete: Cascade)
-  tradeMatch   TradeMatch?               @relation(fields: [tradeMatchId], references: [id], onDelete: Restrict)
+  tradeMatch   TradeMatch?               @relation(fields: [tradeMatchId], references: [id], onDelete: Cascade)
   participants ConversationParticipant[]
   messages     Message[]
 
@@ -286,8 +286,8 @@ model TradeLike {
   dismissedAt DateTime?       @map("dismissed_at") @db.DateTime(3)
   createdAt   DateTime        @map("created_at") @db.DateTime(3)
 
-  book        Book        @relation(fields: [bookId], references: [id])
-  liker       User        @relation(fields: [likerId], references: [id])
+  book        Book        @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  liker       User        @relation(fields: [likerId], references: [id], onDelete: Cascade)
   firstMatch  TradeMatch? @relation("FirstLike")
   secondMatch TradeMatch? @relation("SecondLike")
 
@@ -304,8 +304,8 @@ model TradeMatch {
   secondLikeId String   @unique @map("second_like_id") @db.Char(36)
   createdAt    DateTime @map("created_at") @db.DateTime(3)
 
-  firstLike    TradeLike     @relation("FirstLike", fields: [firstLikeId], references: [id])
-  secondLike   TradeLike     @relation("SecondLike", fields: [secondLikeId], references: [id])
+  firstLike    TradeLike     @relation("FirstLike", fields: [firstLikeId], references: [id], onDelete: Cascade)
+  secondLike   TradeLike     @relation("SecondLike", fields: [secondLikeId], references: [id], onDelete: Cascade)
   conversation Conversation?
 
   @@map("trade_matches")

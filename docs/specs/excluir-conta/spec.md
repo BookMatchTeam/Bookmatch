@@ -37,8 +37,10 @@ forma permanente.
   (`user_genres`) e todos os livros do usuário, inclusive os removidos
   logicamente, com suas formas de compartilhamento e fotos. Também apaga os
   pedidos de empréstimo feitos pela pessoa e os recebidos nos livros dela,
-  com as conversas, os participantes e as mensagens de cada um: a outra
-  pessoa perde a conversa. "Sobre mim", foto
+  com as conversas, os participantes e as mensagens de cada um, e as
+  curtidas de troca feitas pela pessoa ou recebidas nos livros dela, com os
+  matches e as conversas da troca: a outra pessoa perde a conversa. "Sobre
+  mim", foto
   de perfil e demais colunas saem com a própria linha de `users`. O catálogo
   de gêneros e as cidades não são apagados.
 - **RN-05**: Depois de apagar no banco, a API apaga do Garage a pasta do
@@ -133,6 +135,7 @@ com `Max-Age=0`: `bookmatch_session` e `bookmatch_google_signup`.
 | CA-10 | Pop-up aberto | A API falha | O pop-up continua aberto com a mensagem de erro | RN-10 |
 | CA-11 | Pessoa em Ajustes | Abre a tela | Não há "Trocas e entregas", "Distância do Descobrir" nem "Onde posso entregar" | RN-11 |
 | CA-12 | Conta com um pedido feito e um pedido recebido, os dois aprovados e com mensagens | É excluída | Os dois pedidos, as conversas, os participantes e as mensagens somem; a outra conta e os livros dela continuam | RN-04 |
+| CA-13 | Conta com um match de troca com conversa, uma curtida feita e uma recebida, pendentes | É excluída | As curtidas da conta e as dos livros dela, o match e a conversa da troca somem; as curtidas entre as outras contas continuam | RN-04 |
 
 ## Modelo de dados
 

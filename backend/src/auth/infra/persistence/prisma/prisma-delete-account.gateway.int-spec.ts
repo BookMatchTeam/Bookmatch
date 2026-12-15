@@ -189,6 +189,74 @@ describe('PrismaDeleteAccountGateway (integração)', () => {
     expect(await countRowsOf('bia')).toMatchObject({ users: 1, books: 2 });
   });
 
+  /** Curtida de troca de `likerId` em `bookId`, pendente ou já no match. */
+  async function storeTradeLike(
+    id: string,
+    bookId: string,
+    likerId: string,
+    status: 'PENDING' | 'MATCHED',
+  ) {
+    await prisma.tradeLike.create({
+      data: {
+        id,
+        bookId,
+        likerId,
+        status,
+        matchedAt: status === 'MATCHED' ? now : null,
+        createdAt: now,
+      },
+    });
+  }
+
+  it('apaga as curtidas de troca, os matches e as conversas da troca', async () => {
+    await storeAccount('ana', null);
+    await storeAccount('bia', 'google-bia');
+    await storeAccount('carla', null);
+    await storeTradeLike('ana-curte', 'bia-livro-1', 'ana', 'MATCHED');
+    await storeTradeLike('bia-curte', 'ana-livro-1', 'bia', 'MATCHED');
+    await storeTradeLike('carla-curte', 'ana-livro-1', 'carla', 'PENDING');
+    await storeTradeLike('ana-pendente', 'carla-livro-1', 'ana', 'PENDING');
+    await storeTradeLike('bia-curte-carla', 'carla-livro-1', 'bia', 'PENDING');
+    await prisma.tradeMatch.create({
+      data: {
+        id: 'troca',
+        firstLikeId: 'ana-curte',
+        secondLikeId: 'bia-curte',
+        createdAt: now,
+        conversation: {
+          create: {
+            id: 'troca-conversa',
+            lastMessageAt: now,
+            createdAt: now,
+            participants: {
+              create: [{ userId: 'ana' }, { userId: 'bia' }],
+            },
+            messages: {
+              create: [
+                { id: 'troca-match', kind: 'TRADE_MATCHED', createdAt: now },
+                {
+                  id: 'troca-oi',
+                  senderId: 'bia',
+                  kind: 'TEXT',
+                  body: 'Oi!',
+                  createdAt: now,
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+
+    await gateway.deleteAccount('ana');
+
+    expect(await prisma.tradeMatch.count()).toBe(0);
+    expect(await prisma.conversation.count()).toBe(0);
+    expect(await prisma.message.count()).toBe(0);
+    const likes = await prisma.tradeLike.findMany({ select: { id: true } });
+    expect(likes).toEqual([{ id: 'bia-curte-carla' }]);
+  });
+
   it('preserva as outras contas, o catálogo de gêneros e as cidades', async () => {
     await storeAccount('ana', null);
     await storeAccount('bia', 'google-bia');
