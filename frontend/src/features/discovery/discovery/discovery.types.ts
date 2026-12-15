@@ -1,3 +1,5 @@
+import type { TradeMatch } from '@/features/matches'
+
 /** Formatos de `GET /api/books/feed` (`docs/contrato-api.md`, seção Livros). */
 
 export type ApiBookCondition = 'LIKE_NEW' | 'GOOD' | 'WORN' | 'ANNOTATED'
@@ -52,11 +54,8 @@ export interface FeedBook {
   photos: string[]
   surface: CardSurface
   /**
-   * Preenchido quando o dono já curtiu um livro da estante do usuário. A API
-   * ainda não o envia: entra com a spec de match.
+   * Só nos livros de exemplo (match-troca RN-23): o match que a curtida abre,
+   * sem chamar a API.
    */
-  mutualLike?: {
-    bookTitle: string
-    bookPhoto: string
-  }
+  exampleMatch?: TradeMatch
 }

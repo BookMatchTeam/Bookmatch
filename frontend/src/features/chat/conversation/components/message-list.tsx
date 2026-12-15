@@ -50,6 +50,8 @@ export function MessageList({ messages, bookTitle }: MessageListProps) {
                 </li>
               ) : message.kind === 'loan-approved' ? (
                 <LoanApprovedMessage message={message} />
+              ) : message.kind === 'trade-matched' ? (
+                <TradeMatchedMessage message={message} />
               ) : (
                 <TextMessage message={message} />
               )}
@@ -121,6 +123,34 @@ function LoanApprovedMessage({
           : `Você aprovou o pedido de ${name} para `}
         <strong>{message.bookTitle}</strong>. O prazo é de {message.loanDays}{' '}
         dias a partir da entrega. Combinem por aqui onde e quando se encontrar.
+      </p>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Mensagem automática da BookMatch ·{' '}
+        <time dateTime={message.sentAt}>
+          {formatMessageTime(message.sentAt)}
+        </time>
+      </p>
+    </li>
+  )
+}
+
+/** Cartão da mensagem automática do match de troca (match-troca RN-14). */
+function TradeMatchedMessage({
+  message,
+}: {
+  message: Extract<ChatMessage, { kind: 'trade-matched' }>
+}) {
+  const name = message.partnerName.trim().split(/\s+/)[0]
+  return (
+    <li className="my-2 rounded-2xl border border-brand-teal/25 bg-brand-mint p-4 text-foreground">
+      <h2 className="mb-2 flex items-center gap-2 text-base font-semibold text-brand-pine">
+        <Heart className="size-5" aria-hidden="true" />
+        Deu match!
+      </h2>
+      <p className="text-base leading-relaxed">
+        Você e {name} querem trocar <strong>{message.myBookTitle}</strong> por{' '}
+        <strong>{message.partnerBookTitle}</strong>. Combinem por aqui onde e
+        quando fazer a troca.
       </p>
       <p className="mt-3 text-xs text-muted-foreground">
         Mensagem automática da BookMatch ·{' '}

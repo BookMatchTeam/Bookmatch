@@ -13,7 +13,7 @@ import { buildApiUrl } from '@/services/api'
 
 import type { BookLoanRequest, LoanBook } from '../../api/loans.types'
 import { LoanBookCover } from '../../components/loan-book-cover'
-import { firstName } from '../loan-request-format'
+import { firstName } from '../../lib/request-format'
 
 export function ApproveLoanDialog({
   book,

@@ -1,5 +1,6 @@
 import { apiClient, buildApiUrl, isApiError } from '@/services/api'
 import type {
+  ApiChatBook,
   ApiChatMessage,
   ApiConversation,
   ApiConversationSummary,
@@ -9,6 +10,7 @@ import type {
   ChatMessage,
   Conversation,
   ConversationSummary,
+  ExampleTradeMatch,
   SendMessageInput,
 } from './conversations.types'
 
@@ -80,7 +82,7 @@ function partnerFromApi(partner: ApiConversation['partner']) {
       : null,
   }
 }
-function bookFromApi(book: ApiConversation['loan']['book']) {
+function bookFromApi(book: ApiChatBook) {
   return {
     title: book.title,
     photo: book.coverUrl ? buildApiUrl(book.coverUrl).toString() : '',
@@ -90,49 +92,76 @@ function summaryFromApi(row: ApiConversationSummary): ConversationSummary {
   return {
     id: row.id,
     partner: partnerFromApi(row.partner),
-    dealType: 'loan',
+    dealType: row.type === 'TRADE' ? 'trade' : 'loan',
     book: bookFromApi(row.book),
     unreadCount: row.unreadCount,
     lastMessage: {
       text:
         row.lastMessage.kind === 'LOAN_APPROVED'
           ? 'Empréstimo aprovado'
-          : (row.lastMessage.text ?? ''),
+          : row.lastMessage.kind === 'TRADE_MATCHED'
+            ? matchPreviewText
+            : (row.lastMessage.text ?? ''),
       sentAt: row.lastMessage.sentAt,
       fromMe: row.lastMessage.fromMe,
     },
+  }
+}
+function dealFromApi(row: ApiConversation): Conversation['deal'] {
+  if (row.trade) {
+    return {
+      type: 'trade',
+      status: 'Deu match',
+      book: bookFromApi(row.trade.partnerBook),
+      offeredBook: bookFromApi(row.trade.myBook),
+      detail: `pelo seu ${row.trade.myBook.title}`,
+    }
+  }
+  return {
+    type: 'loan',
+    status: 'Aprovado',
+    book: bookFromApi(row.loan!.book),
+    detail: `${row.loan!.loanDays} dias a partir da entrega`,
+  }
+}
+function messageFromApi(
+  row: ApiConversation,
+  message: ApiChatMessage,
+): ChatMessage {
+  if (message.kind === 'TEXT')
+    return {
+      id: message.id,
+      kind: 'text',
+      text: message.text ?? '',
+      sentAt: message.sentAt,
+      fromMe: message.fromMe,
+    }
+  if (message.kind === 'TRADE_MATCHED')
+    return {
+      id: message.id,
+      kind: 'trade-matched',
+      sentAt: message.sentAt,
+      partnerName: row.partner.name,
+      myBookTitle: row.trade?.myBook.title ?? '',
+      partnerBookTitle: row.trade?.partnerBook.title ?? '',
+    }
+  return {
+    id: message.id,
+    kind: 'loan-approved',
+    sentAt: message.sentAt,
+    myRole: row.myRole ?? 'BORROWER',
+    loanDays: row.loan?.loanDays ?? 0,
+    partnerName: row.partner.name,
+    bookTitle: row.loan?.book.title ?? '',
   }
 }
 function conversationFromApi(row: ApiConversation): Conversation {
   return {
     id: row.id,
     partner: partnerFromApi(row.partner),
-    deal: {
-      type: 'loan',
-      status: 'Aprovado',
-      book: bookFromApi(row.loan.book),
-      detail: `${row.loan.loanDays} dias a partir da entrega`,
-    },
+    deal: dealFromApi(row),
     unreadCount: row.unreadCount,
-    messages: row.messages.map((message) =>
-      message.kind === 'TEXT'
-        ? {
-            id: message.id,
-            kind: 'text',
-            text: message.text ?? '',
-            sentAt: message.sentAt,
-            fromMe: message.fromMe,
-          }
-        : {
-            id: message.id,
-            kind: 'loan-approved',
-            sentAt: message.sentAt,
-            myRole: row.myRole,
-            loanDays: row.loan.loanDays,
-            partnerName: row.partner.name,
-            bookTitle: row.loan.book.title,
-          },
-    ),
+    messages: row.messages.map((message) => messageFromApi(row, message)),
   }
 }
 export async function listConversations(
@@ -225,4 +254,43 @@ export async function sendMessage({
     messages: [...conversation.messages, message],
   }))
   return message
+}
+
+/**
+ * Cria a conversa de exemplo aberta por um match de troca de exemplo, com a
+ * mensagem automática de match (match-troca RN-23 a RN-25). Fica só na
+ * memória da tela, como as demais conversas de exemplo.
+ */
+export function createExampleTradeConversation(
+  match: ExampleTradeMatch,
+): string {
+  const id = `exemplo-troca-${crypto.randomUUID()}`
+
+  mockConversations = [
+    {
+      id,
+      partner: match.partner,
+      deal: {
+        type: 'trade',
+        status: 'Deu match',
+        book: match.partnerBook,
+        offeredBook: match.myBook,
+        detail: `pelo seu ${match.myBook.title}`,
+      },
+      unreadCount: 0,
+      messages: [
+        {
+          id: `${id}-match`,
+          kind: 'trade-matched',
+          sentAt: new Date().toISOString(),
+          partnerName: match.partner.name,
+          myBookTitle: match.myBook.title,
+          partnerBookTitle: match.partnerBook.title,
+        },
+      ],
+    },
+    ...mockConversations,
+  ]
+
+  return id
 }

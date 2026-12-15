@@ -27,7 +27,10 @@ apontam para `users`, `books` e umas para as outras.
   `conversation_participants.conversation_id`,
   `conversation_participants.user_id` e `messages.conversation_id`: os
   pedidos da pessoa e os dos livros dela somem com as conversas e mensagens,
-  inclusive para a outra pessoa. O
+  inclusive para a outra pessoa. Do mesmo jeito, `trade_likes.book_id`,
+  `trade_likes.liker_id`, `trade_matches.first_like_id`,
+  `trade_matches.second_like_id` e `conversations.trade_match_id` (ADR-016)
+  são `CASCADE`. O
   `auth` apaga só a linha de `users`; o banco apaga o resto na mesma
   instrução. O `auth` não conhece as regras do `books` nem do `profiles`.
 - **Arquivos:** antes de apagar, o adaptador Prisma lê os ids de todos os

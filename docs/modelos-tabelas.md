@@ -124,8 +124,9 @@ erDiagram
   Excluir a conta apaga suas associações; excluir gênero em uso é recusado.
 - Excluir a conta (spec `excluir-conta`) apaga a linha de `users`, e o banco
   apaga em cascata aceites, códigos, gêneros escolhidos e livros, com as
-  formas e fotos de cada um, e os pedidos de empréstimo feitos ou recebidos,
-  com as conversas e mensagens. Os arquivos no Garage são apagados pela API
+  formas e fotos de cada um, os pedidos de empréstimo feitos ou recebidos e
+  as curtidas de troca feitas ou recebidas, com os matches, as conversas e as
+  mensagens. Os arquivos no Garage são apagados pela API
   (ADR-015).
 - `bio` vazia vira `NULL`; `profile_prompt_seen_at` começa em `NULL` inclusive
   para contas antigas e guarda a primeira exibição do convite, sem sobrescrita.

@@ -12,6 +12,7 @@ import {
   useMarkConversationAsRead,
   useSendMessage,
 } from '../api/conversations.queries'
+import type { Conversation } from '../api/conversations.types'
 import { dealSubtitles } from '../lib/conversation-format'
 import { DealCard } from './components/deal-card'
 import { MessageComposer } from './components/message-composer'
@@ -98,7 +99,9 @@ export function ConversationPage() {
             <p className="truncate text-xs text-muted-foreground">
               {deal.type === 'loan' && deal.status === 'Aprovado'
                 ? `Empréstimo · ${deal.book.title}`
-                : dealSubtitles[deal.type]}
+                : deal.type === 'trade' && deal.status === 'Deu match'
+                  ? `Troca · ${deal.book.title}`
+                  : dealSubtitles[deal.type]}
             </p>
           </div>
           {/* Ainda sem ações na conversa, como na referência. */}
@@ -124,6 +127,7 @@ export function ConversationPage() {
         </p>
       ) : null}
       <MessageComposer
+        suggestions={tradeSuggestions(conversation)}
         isSending={sendMessage.isPending}
         onSend={(text) =>
           sendMessage.mutateAsync({ conversationId: conversation.id, text })
@@ -131,6 +135,24 @@ export function ConversationPage() {
       />
     </ConversationShell>
   )
+}
+
+/**
+ * Atalhos da conversa de troca enquanto ninguém escreveu (match-troca
+ * RN-22): cada um preenche o campo de mensagem.
+ */
+function tradeSuggestions(conversation: Conversation) {
+  if (
+    conversation.deal.type !== 'trade' ||
+    conversation.messages.some((message) => message.kind === 'text')
+  )
+    return []
+  const name = conversation.partner.name.trim().split(/\s+/)[0]
+  return [
+    { label: 'Sugerir um local', text: 'Podemos fazer a troca em ' },
+    { label: 'Sugerir um horário', text: 'Que tal trocarmos ' },
+    { label: `Oi, ${name}!`, text: `Oi, ${name}!` },
+  ]
 }
 
 function ConversationShell({

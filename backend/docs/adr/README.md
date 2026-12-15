@@ -26,6 +26,7 @@ Os ADRs contam como se chegou a ela.
 | [013](013-dominio-chat.md) | Domínio `chat`, participantes, mensagens e leitura | Proposto |
 | [014](014-tempo-real-por-websocket.md) | Conversas e mensagens em tempo real por WebSocket | Proposto |
 | [015](015-exclusao-de-conta.md) | Exclusão da conta pelo `auth`, com cascata no banco | Proposto |
+| [016](016-dominio-trades.md) | Domínio `trades`, curtidas de troca, match e conversa | Proposto |
 
 ## Quando escrever um ADR
 

@@ -765,7 +765,9 @@ Resposta `200`, da última mensagem mais recente para a mais antiga:
 }
 ```
 
-`type` é sempre `LOAN` nesta spec. `partner` é o outro participante.
+`type` é `LOAN` (pedido aprovado) ou `TRADE` (match de troca). Na troca,
+`book` é o livro da outra pessoa, e a primeira mensagem tem `kind`
+`TRADE_MATCHED`, sem texto nem remetente. `partner` é o outro participante.
 `unreadCount` conta textos da outra pessoa e mensagens automáticas posteriores
 ao `last_read_at` do participante. Sem marcador, conta todas essas mensagens. Em `LOAN_APPROVED`, `text` é `null` e `fromMe` é
 `false`.
@@ -815,6 +817,24 @@ Resposta `200`, com as mensagens da mais antiga para a mais recente:
 
 `myRole` é `LENDER` para o dono do livro e `BORROWER` para quem pediu. O
 frontend usa esse campo para escolher o texto da mensagem automática.
+Na conversa de empréstimo, `trade` é `null`.
+
+Na conversa de troca (`type: "TRADE"`), `myRole` e `loan` são `null`, e
+`trade` traz os dois livros do match:
+
+```json
+{
+  "type": "TRADE",
+  "myRole": null,
+  "loan": null,
+  "trade": {
+    "myBook": { "id": "…", "title": "Memórias póstumas de Brás Cubas", "coverUrl": "/api/books/…/photos/…" },
+    "partnerBook": { "id": "…", "title": "Dom Casmurro", "coverUrl": "/api/books/…/photos/…" }
+  }
+}
+```
+
+`myBook` é o livro do usuário da sessão; `partnerBook`, o da outra pessoa.
 A rota não marca a conversa como lida, porque `GET` não altera estado.
 
 | Status | `code` | Quando |
@@ -860,6 +880,100 @@ Resposta `204`.
 | 422 | `VALIDATION_ERROR` | `conversationId` que não é UUID |
 | 404 | `CONVERSATION_NOT_FOUND` | Conversa inexistente ou usuário fora dos participantes |
 
+## Trocas (`trades`)
+
+Curtidas de troca, a aba Trocas, a estante de troca de quem curtiu e o match.
+Valem as mesmas regras de sessão, CSRF, `Origin`, `Cache-Control: no-store` e
+endereços de foto das seções de Empréstimos e Conversas. Toda rota responde
+`401` `UNAUTHENTICATED` sem sessão válida. As políticas e os textos das telas
+estão na [spec do match de troca](../../docs/specs/match-troca/spec.md).
+
+O frontend também mostra exemplos mocados na home e na aba Trocas. Os IDs dos
+exemplos começam com `exemplo-` e nunca chegam à API (match-troca RN-23 a
+RN-25).
+
+### `POST /api/trade-likes`
+
+```json
+{
+  "bookId": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+  "replyToLikeId": "0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f"
+}
+```
+
+`replyToLikeId` é opcional: a estante de troca envia a curtida que a abriu, e
+o match usa essa curtida. Sem ele (home), o match usa a curtida pendente mais
+recente do dono do livro em um livro de troca do usuário.
+
+Resposta `201`:
+
+```json
+{
+  "id": "0193d2b0-1a2b-7c3d-8e4f-5a6b7c8d9e0f",
+  "bookId": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+  "createdAt": "2026-12-14T15:30:00.000Z",
+  "match": {
+    "conversationId": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60",
+    "partner": { "id": "…", "name": "Clara Lima", "photoUrl": null },
+    "myBook": { "id": "…", "title": "Dom Casmurro", "coverUrl": "/api/books/…/photos/…" },
+    "partnerBook": { "id": "…", "title": "Memórias póstumas de Brás Cubas", "coverUrl": "/api/books/…/photos/…" }
+  }
+}
+```
+
+`match` é `null` quando a curtida ficou pendente.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `bookId` ausente ou não UUID; `replyToLikeId` não UUID |
+| 404 | `BOOK_NOT_AVAILABLE` | Livro inexistente, pausado, emprestado ou removido |
+| 422 | `CANNOT_LIKE_OWN_BOOK` | Livro do próprio usuário |
+| 422 | `BOOK_NOT_FOR_TRADE` | Livro sem `TRADE` |
+| 409 | `TRADE_ALREADY_LIKED` | O usuário já curtiu o livro, em qualquer status |
+| 404 | `TRADE_LIKE_NOT_FOUND` | `replyToLikeId` não é mais uma curtida válida para o match |
+
+### `GET /api/me/trade-likes/received`
+
+Resposta `200`, da curtida mais recente para a mais antiga. Só curtidas
+pendentes em livros de troca disponíveis do usuário:
+
+```json
+{
+  "items": [
+    {
+      "id": "0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f",
+      "createdAt": "2026-12-14T13:00:00.000Z",
+      "book": { "id": "…", "title": "Dom Casmurro", "coverUrl": "/api/books/…/photos/…" },
+      "liker": { "id": "…", "name": "Clara Lima", "photoUrl": null },
+      "likerTradeBookCount": 3
+    }
+  ]
+}
+```
+
+`likerTradeBookCount` conta os livros de troca disponíveis de quem curtiu que
+o usuário ainda não curtiu. O número de itens entra no badge de Matches.
+
+### `GET /api/me/trade-likes/:likeId/shelf`
+
+Resposta `200`: `like`, no formato de um item da rota anterior, e `items`,
+os livros contados em `likerTradeBookCount`, do mais novo para o mais antigo,
+no formato dos itens de `GET /api/books/feed`.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `likeId` que não é UUID |
+| 404 | `TRADE_LIKE_NOT_FOUND` | Curtida inexistente, de outra pessoa ou não pendente |
+
+### `POST /api/trade-likes/:likeId/dismiss`
+
+Sem corpo. Dispensa a curtida, que sai da aba Trocas. Resposta `204`.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `likeId` que não é UUID |
+| 404 | `TRADE_LIKE_NOT_FOUND` | Curtida inexistente, de outra pessoa ou não pendente |
+
 ## Tempo real (WebSocket)
 
 Mensagens e conversas novas chegam sem recarregar a tela por um WebSocket:
@@ -904,7 +1018,7 @@ JSON:
   recebe. `message` tem o formato de `messages` da conversa. O evento não
   altera a leitura.
 - `conversation.created` vai para os dois participantes quando um empréstimo
-  é aprovado.
+  é aprovado ou quando dá match de troca.
 - Tipos desconhecidos devem ser ignorados.
 - O servidor manda `ping` a cada 30 segundos e fecha a conexão que não
   responder. Quando a sessão expira, fecha com o código `4401`; o cliente

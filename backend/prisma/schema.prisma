@@ -43,6 +43,7 @@ model User {
   books             Book[]
   genres            UserGenre[]
   loanRequests      LoanRequest[]
+  tradeLikes        TradeLike[]
   conversations     ConversationParticipant[]
   messages          Message[]
 
@@ -119,6 +120,7 @@ model Book {
   shareTypes   BookShareType[]
   photos       BookPhoto[]
   loanRequests LoanRequest[]
+  tradeLikes   TradeLike[]
 
   @@index([ownerId, createdAt])
   @@map("books")
@@ -201,6 +203,13 @@ enum LoanRequestStatus {
 enum MessageKind {
   TEXT
   LOAN_APPROVED
+  TRADE_MATCHED
+}
+
+enum TradeLikeStatus {
+  PENDING
+  MATCHED
+  DISMISSED
 }
 
 model LoanRequest {
@@ -224,13 +233,16 @@ model LoanRequest {
   @@map("loan_requests")
 }
 
+// Cada conversa tem exatamente um dos dois: pedido aprovado ou match de troca.
 model Conversation {
   id            String   @id @db.Char(36)
-  loanRequestId String   @unique @map("loan_request_id") @db.Char(36)
+  loanRequestId String?  @unique @map("loan_request_id") @db.Char(36)
+  tradeMatchId  String?  @unique @map("trade_match_id") @db.Char(36)
   lastMessageAt DateTime @map("last_message_at") @db.DateTime(3)
   createdAt     DateTime @map("created_at") @db.DateTime(3)
 
-  loanRequest  LoanRequest               @relation(fields: [loanRequestId], references: [id], onDelete: Cascade)
+  loanRequest  LoanRequest?              @relation(fields: [loanRequestId], references: [id], onDelete: Cascade)
+  tradeMatch   TradeMatch?               @relation(fields: [tradeMatchId], references: [id], onDelete: Cascade)
   participants ConversationParticipant[]
   messages     Message[]
 
@@ -263,4 +275,38 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@map("messages")
+}
+
+model TradeLike {
+  id          String          @id @db.Char(36)
+  bookId      String          @map("book_id") @db.Char(36)
+  likerId     String          @map("liker_id") @db.Char(36)
+  status      TradeLikeStatus
+  matchedAt   DateTime?       @map("matched_at") @db.DateTime(3)
+  dismissedAt DateTime?       @map("dismissed_at") @db.DateTime(3)
+  createdAt   DateTime        @map("created_at") @db.DateTime(3)
+
+  book        Book        @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  liker       User        @relation(fields: [likerId], references: [id], onDelete: Cascade)
+  firstMatch  TradeMatch? @relation("FirstLike")
+  secondMatch TradeMatch? @relation("SecondLike")
+
+  @@unique([bookId, likerId])
+  @@index([bookId, status, createdAt])
+  @@index([likerId, status, createdAt])
+  @@map("trade_likes")
+}
+
+// O match liga a curtida que já existia (first) à que o completou (second).
+model TradeMatch {
+  id           String   @id @db.Char(36)
+  firstLikeId  String   @unique @map("first_like_id") @db.Char(36)
+  secondLikeId String   @unique @map("second_like_id") @db.Char(36)
+  createdAt    DateTime @map("created_at") @db.DateTime(3)
+
+  firstLike    TradeLike     @relation("FirstLike", fields: [firstLikeId], references: [id], onDelete: Cascade)
+  secondLike   TradeLike     @relation("SecondLike", fields: [secondLikeId], references: [id], onDelete: Cascade)
+  conversation Conversation?
+
+  @@map("trade_matches")
 }

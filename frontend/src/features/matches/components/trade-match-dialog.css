@@ -1,0 +1,122 @@
+/* Animação do modal "Deu match!" (trade-match-dialog.tsx, match-troca RN-15):
+   as capas entram pelos lados e se aproximam, o selo de troca aparece e o
+   título pulsa. Sem animação para quem prefere menos movimento. */
+@keyframes trade-match-title {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes trade-match-cover-left {
+  0% {
+    opacity: 0;
+    transform: translateX(-120%) rotate(-24deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(6%) rotate(-2deg);
+  }
+  100% {
+    transform: translateX(0) rotate(-5deg);
+  }
+}
+
+@keyframes trade-match-cover-right {
+  0% {
+    opacity: 0;
+    transform: translateX(120%) rotate(24deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-6%) rotate(2deg);
+  }
+  100% {
+    transform: translateX(0) rotate(5deg);
+  }
+}
+
+@keyframes trade-match-swap {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-180deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.25) rotate(10deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes trade-match-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes trade-match-burst {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.4);
+  }
+}
+
+.trade-match .trade-match-title {
+  animation: trade-match-title 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.trade-match .trade-match-cover-left {
+  transform: rotate(-5deg);
+  animation: trade-match-cover-left 0.7s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1)
+    both;
+}
+
+.trade-match .trade-match-cover-right {
+  transform: rotate(5deg);
+  animation: trade-match-cover-right 0.7s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1)
+    both;
+}
+
+.trade-match .trade-match-swap {
+  animation: trade-match-swap 0.5s 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.trade-match .trade-match-burst {
+  animation: trade-match-burst 0.9s 0.75s ease-out both;
+}
+
+.trade-match .trade-match-rise {
+  animation: trade-match-rise 0.45s 0.95s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trade-match .trade-match-title,
+  .trade-match .trade-match-cover-left,
+  .trade-match .trade-match-cover-right,
+  .trade-match .trade-match-swap,
+  .trade-match .trade-match-rise {
+    animation: none;
+  }
+
+  .trade-match .trade-match-burst {
+    display: none;
+  }
+}

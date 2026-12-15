@@ -13,6 +13,7 @@ const view: ConversationView = {
     loanDays: 30,
     book: { id: 'book', title: 'Torto arado', coverUrl: '/c' },
   },
+  trade: null,
   unreadCount: 1,
   messages: [],
 };

@@ -37,6 +37,8 @@ export class PrismaListBookFeedGateway implements ListBookFeedGateway {
         status: 'AVAILABLE',
         deletedAt: null,
         loanRequests: { none: { requesterId: viewerId } },
+        // Livros já curtidos para troca saem do feed (match-troca RN-07).
+        tradeLikes: { none: { likerId: viewerId } },
         ...(after === null
           ? {}
           : {
