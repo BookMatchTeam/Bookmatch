@@ -44,6 +44,8 @@ import {
   useSignOutMutation,
   type CompletedSignUp,
 } from '@/features/auth'
+import { useChatRealtime } from '@/features/chat'
+import { useLoanRequestCount } from '@/features/matches'
 import { CompleteProfileDialog } from '@/features/profile'
 import { cn } from '@/lib/utils'
 import { buildApiUrl, isApiError } from '@/services/api'
@@ -274,6 +276,10 @@ function AuthenticatedShell({
   overlay?: ReactNode
 }) {
   const signOutMutation = useSignOutMutation()
+  const newLoanCount = useLoanRequestCount()
+  const session = useSession()
+  // Conversas e mensagens em tempo real em todo o app logado (ADR-014).
+  useChatRealtime(Boolean(session.data))
   const {
     headerActions: HeaderActions,
     fullHeight,
@@ -313,7 +319,7 @@ function AuthenticatedShell({
               <NavLink
                 className={({ isActive }) =>
                   cn(
-                    'rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                    'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
                     isActive && 'bg-secondary font-semibold text-foreground',
                   )
                 }
@@ -321,6 +327,9 @@ function AuthenticatedShell({
                 to={item.to}
               >
                 {item.label}
+                {item.to === paths.matches ? (
+                  <MatchesBadge count={newLoanCount} />
+                ) : null}
               </NavLink>
             ))}
           </nav>
@@ -357,7 +366,7 @@ function AuthenticatedShell({
         {content ?? <Outlet />}
       </main>
 
-      <BottomNavigation />
+      <BottomNavigation newLoanCount={newLoanCount} />
       {overlay}
     </div>
   )
@@ -421,7 +430,7 @@ function AccountMenu({
   )
 }
 
-function BottomNavigation() {
+function BottomNavigation({ newLoanCount }: { newLoanCount: number }) {
   return (
     <nav
       className="grid flex-none grid-cols-5 border-t bg-background px-1 pt-2 pb-2.5 md:hidden"
@@ -442,11 +451,14 @@ function BottomNavigation() {
             <>
               <span
                 className={cn(
-                  'flex h-7.5 items-center justify-center rounded-full transition-colors',
+                  'relative flex h-7.5 items-center justify-center rounded-full transition-colors',
                   isActive && 'w-13 bg-secondary',
                 )}
               >
                 <Icon className="size-5" aria-hidden="true" />
+                {to === paths.matches ? (
+                  <MatchesBadge count={newLoanCount} floating />
+                ) : null}
               </span>
               {label}
             </>
@@ -454,5 +466,26 @@ function BottomNavigation() {
         </NavLink>
       ))}
     </nav>
+  )
+}
+
+function MatchesBadge({
+  count,
+  floating = false,
+}: {
+  count: number
+  floating?: boolean
+}) {
+  if (count <= 0) return null
+  return (
+    <span
+      className={cn(
+        'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-like px-1 text-xs font-semibold text-like-foreground',
+        floating && 'absolute -top-1 -right-2',
+      )}
+      aria-label={`${count} pedidos novos`}
+    >
+      {count}
+    </span>
   )
 }

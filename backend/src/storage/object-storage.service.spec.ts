@@ -1,7 +1,9 @@
 import {
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  ListObjectsV2Command,
   NoSuchKey,
   PutObjectCommand,
   type S3Client,
@@ -85,6 +87,78 @@ describe('ObjectStorageService', () => {
     expect(command).toBeInstanceOf(DeleteObjectCommand);
     expect(command.input).toEqual({ Bucket: 'bookmatch', Key: 'pasta/a.webp' });
   });
+
+  it('apaga todos os arquivos de uma pasta, página por página', async () => {
+    const pages: Record<string, unknown> = {
+      start: {
+        Contents: [{ Key: 'users/u1/a.webp' }, { Key: 'users/u1/b.webp' }],
+        IsTruncated: true,
+        NextContinuationToken: 'p2',
+      },
+      p2: { Contents: [{ Key: 'users/u1/c.webp' }], IsTruncated: false },
+    };
+    const { client, service } = setup(async (command) =>
+      command instanceof ListObjectsV2Command
+        ? pages[command.input.ContinuationToken ?? 'start']
+        : {},
+    );
+
+    await service.deleteFolder('users/u1/');
+
+    const commands = client.send.mock.calls.map(
+      ([command]) => command as object,
+    );
+    expect(commands.map((command) => command.constructor)).toEqual([
+      ListObjectsV2Command,
+      DeleteObjectsCommand,
+      ListObjectsV2Command,
+      DeleteObjectsCommand,
+    ]);
+    expect((commands[0] as ListObjectsV2Command).input).toEqual({
+      Bucket: 'bookmatch',
+      Prefix: 'users/u1/',
+    });
+    expect((commands[1] as DeleteObjectsCommand).input).toEqual({
+      Bucket: 'bookmatch',
+      Delete: {
+        Objects: [{ Key: 'users/u1/a.webp' }, { Key: 'users/u1/b.webp' }],
+        Quiet: true,
+      },
+    });
+    expect((commands[3] as DeleteObjectsCommand).input.Delete?.Objects).toEqual(
+      [{ Key: 'users/u1/c.webp' }],
+    );
+  });
+
+  it('não faz nada numa pasta vazia', async () => {
+    const { client, service } = setup(async () => ({ IsTruncated: false }));
+
+    await service.deleteFolder('books/b1/');
+
+    expect(client.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha quando algum arquivo da pasta não é apagado', async () => {
+    const { service } = setup(async (command) =>
+      command instanceof ListObjectsV2Command
+        ? { Contents: [{ Key: 'books/b1/a.webp' }] }
+        : { Errors: [{ Key: 'books/b1/a.webp', Code: 'InternalError' }] },
+    );
+
+    await expect(service.deleteFolder('books/b1/')).rejects.toThrow(
+      'books/b1/',
+    );
+  });
+
+  it.each(['', 'users', '/'])(
+    'recusa o prefixo %j, que não é uma pasta de dono',
+    async (prefix) => {
+      const { client, service } = setup(async () => ({}));
+
+      await expect(service.deleteFolder(prefix)).rejects.toThrow();
+      expect(client.send).not.toHaveBeenCalled();
+    },
+  );
 
   it('confere o bucket na subida e registra o sucesso', async () => {
     const { client, logger, service } = setup(async () => ({}));

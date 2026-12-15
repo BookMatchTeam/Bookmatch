@@ -1,15 +1,14 @@
 import {
   Bell,
-  Handshake,
   Lock,
   LogOut,
   Mail,
   MapPin,
   Pencil,
   Shield,
-  Target,
   UserRound,
 } from 'lucide-react'
+import { useState } from 'react'
 
 import { useNavigate } from 'react-router'
 
@@ -19,8 +18,8 @@ import { useSession, useSignOutMutation } from '@/features/auth'
 import { useMyProfile } from '../api/profile.queries'
 import type { ProfilePreferences } from '../api/profile.types'
 import { ScreenHeader } from '../components/screen-header'
-import { pluralize } from '../lib/profile-format'
 import { AppearanceRow } from './components/appearance-row'
+import { DeleteAccountDialog } from './components/delete-account-dialog'
 import { SettingsGroup, SettingsRow } from './components/settings-group'
 
 // Os demais ajustes aguardam suas specs; foto, nome e Sobre já usam a API.
@@ -29,6 +28,7 @@ export function SettingsPage() {
   const user = useSession().data
   const preferences = useMyProfile().data?.preferences
   const signOutMutation = useSignOutMutation()
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col px-4 pb-8">
@@ -52,22 +52,6 @@ export function SettingsPage() {
             icon={MapPin}
             label="Cidade e estado"
             value={user && `${user.city.name}, ${user.city.uf}`}
-          />
-        </SettingsGroup>
-
-        <SettingsGroup title="Trocas e entregas">
-          <SettingsRow
-            icon={Target}
-            label="Distância do Descobrir"
-            value={preferences && `Até ${preferences.discoveryRadiusKm} km`}
-          />
-          <SettingsRow
-            icon={Handshake}
-            label="Onde posso entregar"
-            value={
-              preferences &&
-              pluralize(preferences.deliverySpotsCount, 'lugar', 'lugares')
-            }
           />
         </SettingsGroup>
 
@@ -120,11 +104,13 @@ export function SettingsPage() {
           <button
             className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             type="button"
+            onClick={() => setDeleteOpen(true)}
           >
             Excluir minha conta
           </button>{' '}
           · versão 1.0
         </p>
+        <DeleteAccountDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
       </div>
     </div>
   )

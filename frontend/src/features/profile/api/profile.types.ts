@@ -36,8 +36,6 @@ export interface ProfileStats {
 }
 
 export interface ProfilePreferences {
-  discoveryRadiusKm: number
-  deliverySpotsCount: number
   notificationsEnabled: boolean
   signInMethod: 'google' | 'email'
 }

@@ -1,7 +1,8 @@
 # Modelos de tabelas
 
 Tabelas do cadastro de usuário com verificação de e-mail por código de 6
-dígitos, dos estados e cidades do IBGE e dos livros da estante. O schema
+dígitos, dos estados e cidades do IBGE, dos livros da estante, dos pedidos e das
+conversas de empréstimo. O schema
 fica em `backend/prisma/schema.prisma`.
 
 ## Relações
@@ -17,6 +18,13 @@ erDiagram
   users ||--o{ books : "oferece"
   books ||--|{ book_share_types : "aceita"
   books ||--|{ book_photos : "tem"
+  users ||--o{ loan_requests : "pede"
+  books ||--o{ loan_requests : "recebe"
+  loan_requests ||--o| conversations : "abre na aprovação"
+  conversations ||--|{ conversation_participants : "tem dois"
+  users ||--o{ conversation_participants : "participa"
+  conversations ||--|{ messages : "contém"
+  users o|--o{ messages : "envia texto"
 
   users {
     string id PK
@@ -114,6 +122,11 @@ erDiagram
 - O usuário escolhe de zero a cinco gêneros, substituídos junto com `bio` em
   uma transação. `user_genres` tem chave composta e índice em `genre_id`.
   Excluir a conta apaga suas associações; excluir gênero em uso é recusado.
+- Excluir a conta (spec `excluir-conta`) apaga a linha de `users`, e o banco
+  apaga em cascata aceites, códigos, gêneros escolhidos e livros, com as
+  formas e fotos de cada um, e os pedidos de empréstimo feitos ou recebidos,
+  com as conversas e mensagens. Os arquivos no Garage são apagados pela API
+  (ADR-015).
 - `bio` vazia vira `NULL`; `profile_prompt_seen_at` começa em `NULL` inclusive
   para contas antigas e guarda a primeira exibição do convite, sem sobrescrita.
   Essas colunas e as tabelas de gêneros são gravadas apenas por `profiles`.
@@ -135,6 +148,21 @@ erDiagram
 ## Schema
 
 ```prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// Convencoes (detalhes em docs/modelos-tabelas.md):
+// - IDs UUID v7 gerados pela aplicacao (IdGenerator), sem @default no banco.
+//   Excecao: estados e cidades usam os codigos do IBGE (ADR-008).
+// - Datas de criacao e de eventos vem da aplicacao (Clock), sem @default(now()).
+// - Tabelas e colunas em snake_case via @@map e @map.
+
 enum UserStatus {
   PENDING_VERIFICATION
   ACTIVE
@@ -159,11 +187,14 @@ model User {
   createdAt           DateTime   @map("created_at") @db.DateTime(3)
   updatedAt           DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
 
-  city              City               @relation(fields: [cityId], references: [id])
+  city              City                      @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
   books             Book[]
   genres            UserGenre[]
+  loanRequests      LoanRequest[]
+  conversations     ConversationParticipant[]
+  messages          Message[]
 
   @@map("users")
 }
@@ -174,7 +205,7 @@ model TermsAcceptance {
   termsVersion String   @map("terms_version") @db.VarChar(20)
   acceptedAt   DateTime @map("accepted_at") @db.DateTime(3)
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, termsVersion])
   @@map("terms_acceptances")
@@ -207,6 +238,7 @@ enum BookCondition {
 enum BookStatus {
   AVAILABLE
   PAUSED
+  LENT
 }
 
 enum ShareType {
@@ -233,9 +265,10 @@ model Book {
   updatedAt DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
   deletedAt DateTime?     @map("deleted_at") @db.DateTime(3)
 
-  owner      User            @relation(fields: [ownerId], references: [id])
-  shareTypes BookShareType[]
-  photos     BookPhoto[]
+  owner        User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  shareTypes   BookShareType[]
+  photos       BookPhoto[]
+  loanRequests LoanRequest[]
 
   @@index([ownerId, createdAt])
   @@map("books")
@@ -307,6 +340,79 @@ model UserGenre {
   @@id([userId, genreId])
   @@index([genreId])
   @@map("user_genres")
+}
+
+enum LoanRequestStatus {
+  PENDING
+  APPROVED
+  CLOSED
+}
+
+enum MessageKind {
+  TEXT
+  LOAN_APPROVED
+}
+
+model LoanRequest {
+  id          String            @id @db.Char(36)
+  bookId      String            @map("book_id") @db.Char(36)
+  requesterId String            @map("requester_id") @db.Char(36)
+  status      LoanRequestStatus
+  loanDays    Int?              @map("loan_days") @db.UnsignedTinyInt
+  seenAt      DateTime?         @map("seen_at") @db.DateTime(3)
+  approvedAt  DateTime?         @map("approved_at") @db.DateTime(3)
+  closedAt    DateTime?         @map("closed_at") @db.DateTime(3)
+  createdAt   DateTime          @map("created_at") @db.DateTime(3)
+
+  book         Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  requester    User          @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  conversation Conversation?
+
+  @@unique([bookId, requesterId])
+  @@index([bookId, status, createdAt])
+  @@index([requesterId, createdAt])
+  @@map("loan_requests")
+}
+
+model Conversation {
+  id            String   @id @db.Char(36)
+  loanRequestId String   @unique @map("loan_request_id") @db.Char(36)
+  lastMessageAt DateTime @map("last_message_at") @db.DateTime(3)
+  createdAt     DateTime @map("created_at") @db.DateTime(3)
+
+  loanRequest  LoanRequest               @relation(fields: [loanRequestId], references: [id], onDelete: Cascade)
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  conversationId String    @map("conversation_id") @db.Char(36)
+  userId         String    @map("user_id") @db.Char(36)
+  lastReadAt     DateTime? @map("last_read_at") @db.DateTime(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String      @id @db.Char(36)
+  conversationId String      @map("conversation_id") @db.Char(36)
+  senderId       String?     @map("sender_id") @db.Char(36)
+  kind           MessageKind
+  body           String?     @db.VarChar(1000)
+  createdAt      DateTime    @map("created_at") @db.DateTime(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?        @relation(fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
 }
 ```
 
@@ -384,7 +490,7 @@ tabela é a prova dele.
 | Coluna | Tipo | Observação |
 |---|---|---|
 | `id` | `CHAR(36)` | UUID v7 |
-| `user_id` | `CHAR(36)` | FK para `users` |
+| `user_id` | `CHAR(36)` | FK para `users`. Apagado junto com o usuário |
 | `terms_version` | `VARCHAR(20)` | Versão aceita |
 | `accepted_at` | `DATETIME(3)` | |
 
@@ -392,8 +498,8 @@ tabela é a prova dele.
   únicos).
 - Quando os termos mudarem, o novo aceite gera uma nova linha e o histórico é
   preservado.
-- A relação impede excluir um usuário que tenha aceites. O tratamento da
-  exclusão de conta fica para a spec dessa funcionalidade.
+- Os aceites são apagados junto com o usuário quando a conta é excluída
+  (spec `excluir-conta`).
 
 ### `verification_codes`
 
@@ -424,23 +530,26 @@ Livros oferecidos na estante de uma pessoa (spec `docs/specs/cadastro-livro`).
 | Coluna | Tipo | Observação |
 |---|---|---|
 | `id` | `CHAR(36)` | UUID v7 |
-| `owner_id` | `CHAR(36)` | FK para `users`: o usuário da sessão na criação |
+| `owner_id` | `CHAR(36)` | FK para `users`: o usuário da sessão na criação. Apagado junto com o usuário |
 | `title` | `VARCHAR(200)` | Sem espaços nas pontas |
 | `author` | `VARCHAR(150)` | Sem espaços nas pontas |
 | `condition` | enum | `LIKE_NEW`, `GOOD`, `WORN` ou `ANNOTATED` |
 | `loan_days` | `TINYINT UNSIGNED NULL` | 15, 21 ou 30 com `LOAN`; nulo sem `LOAN` |
-| `status` | enum | `AVAILABLE` na criação, ou `PAUSED` |
+| `status` | enum | `AVAILABLE` na criação, `PAUSED` ou `LENT` |
 | `created_at` | `DATETIME(3)` | |
 | `updated_at` | `DATETIME(3)` | Atualizado pelo Prisma |
 | `deleted_at` | `DATETIME(3) NULL` | Remoção lógica: nulo enquanto o livro existe |
 
 - O índice `(owner_id, created_at)` atende a lista "meus livros", do mais
   novo para o mais antigo.
-- A relação com `users` impede apagar um usuário que tem livros.
+- Excluir a conta apaga fisicamente todos os livros do usuário, inclusive os
+  removidos logicamente, e com eles as formas e as fotos (spec
+  `excluir-conta`). A API apaga a pasta `books/<book_id>/` de cada um.
 - A remoção normal é lógica (`deleted_at`). Todas as leituras ignoram livros
   removidos.
-- `BookStatus` nasce só com `AVAILABLE` e `PAUSED`. Os outros status entram
-  com as specs de match e empréstimo.
+- `BookStatus` aceita `AVAILABLE`, `PAUSED` e `LENT`. A aprovação pelo
+  domínio `loans` grava `LENT` na mesma transação de pedido e conversa.
+  O feed exclui livros já pedidos pelo usuário, em qualquer status do pedido.
 
 ### `book_share_types`
 
@@ -474,6 +583,84 @@ guardada no banco.
   do livro é apagada. Isso só acontece num apagamento físico, porque a
   remoção normal é lógica. Os arquivos no Garage não são apagados pelo banco:
   quem apagar o livro precisa apagar a pasta `books/<book_id>/`.
+
+### `loan_requests`
+
+| Coluna | Tipo | Regra |
+|---|---|---|
+| `id` | `Char(36)` | UUID v7 |
+| `book_id` | FK `books` | Livro pedido |
+| `requester_id` | FK `users` | Quem pediu |
+| `status` | `LoanRequestStatus` | [RN-07](specs/emprestimo-livro/spec.md), [RN-21](specs/emprestimo-livro/spec.md) |
+| `loan_days` | `UnsignedTinyInt`, opcional | Prazo copiado do livro na aprovação ([RN-21](specs/emprestimo-livro/spec.md)). Vazio nos outros status |
+| `seen_at` | `DateTime(3)`, opcional | Quando o dono viu o pedido ([RN-18](specs/emprestimo-livro/spec.md)) |
+| `approved_at` | `DateTime(3)`, opcional | [RN-21](specs/emprestimo-livro/spec.md) |
+| `closed_at` | `DateTime(3)`, opcional | [RN-21](specs/emprestimo-livro/spec.md) |
+| `created_at` | `DateTime(3)` | Ordem das listas e "Pediu há" ([RN-16](specs/emprestimo-livro/spec.md), [RN-26](specs/emprestimo-livro/spec.md)) |
+
+- Único em `(book_id, requester_id)`: garante a [RN-06](specs/emprestimo-livro/spec.md) também em pedidos
+  simultâneos. O adaptador traduz a violação para `LOAN_ALREADY_REQUESTED`.
+- Índices em `(book_id, status, created_at)`, para Pedidos e quem pediu, e
+  em `(requester_id, created_at)`, para Enviados e a exclusão no feed ([RN-09](specs/emprestimo-livro/spec.md)).
+
+Transições do pedido:
+
+```text
+PENDING --aprovado pelo dono--> APPROVED
+PENDING --outro pedido do livro aprovado--> CLOSED
+```
+
+`APPROVED` e `CLOSED` são finais nesta spec.
+
+Transições do livro: `AVAILABLE --pedido aprovado--> LENT`. `LENT` é final
+nesta spec (a devolução terá spec própria).
+
+### `conversations`
+
+| Coluna | Tipo | Regra |
+|---|---|---|
+| `id` | `Char(36)` | UUID v7 |
+| `loan_request_id` | FK `loan_requests`, único | Um pedido aprovado tem uma conversa ([RN-28](specs/emprestimo-livro/spec.md)) |
+| `last_message_at` | `DateTime(3)` | Ordem da lista de conversas. Atualizada a cada mensagem |
+| `created_at` | `DateTime(3)` | Momento da aprovação |
+
+O tipo da conversa (`LOAN`), o livro e o prazo vêm do pedido. Por isso, não
+são repetidos aqui. Índice em `last_message_at` não é preciso: a lista parte
+dos participantes.
+
+### `conversation_participants`
+
+| Coluna | Tipo | Regra |
+|---|---|---|
+| `conversation_id` | FK `conversations` | Chave composta com `user_id` |
+| `user_id` | FK `users` | Dono do livro ou quem pediu |
+| `last_read_at` | `DateTime(3)`, opcional | [RN-31](specs/emprestimo-livro/spec.md), [RN-32](specs/emprestimo-livro/spec.md) |
+
+Índice em `user_id`, para listar as conversas de uma pessoa. Toda conversa tem
+exatamente dois participantes. O caso de uso de aprovação garante isso.
+
+### `messages`
+
+| Coluna | Tipo | Regra |
+|---|---|---|
+| `id` | `Char(36)` | UUID v7 |
+| `conversation_id` | FK `conversations` | — |
+| `sender_id` | FK `users`, opcional | Vazio só em `LOAN_APPROVED` ([RN-29](specs/emprestimo-livro/spec.md)) |
+| `kind` | `MessageKind` | [RN-29](specs/emprestimo-livro/spec.md) |
+| `body` | `VarChar(1000)`, opcional | Texto já sem espaços nas pontas ([RN-30](specs/emprestimo-livro/spec.md)). Vazio em `LOAN_APPROVED` |
+| `created_at` | `DateTime(3)` | Ordem das mensagens e não lidas ([RN-31](specs/emprestimo-livro/spec.md)) |
+
+Índice em `(conversation_id, created_at)`. A tabela usa `utf8mb4`, como as
+demais, e o limite de 1000 é contado em caracteres Unicode (code points), como
+a bio do perfil (perfil-sobre).
+
+
+A migration `emprestimo_livro` cria essas tabelas e acrescenta `LENT`. A
+migration `cascade_loans_and_chat_on_deletion` põe exclusão em cascata nas
+relações: excluir a conta apaga os pedidos feitos pela pessoa e os recebidos
+nos livros dela, com as conversas, participantes e mensagens
+([excluir-conta RN-04](specs/excluir-conta/spec.md)). O domínio `loans` cria a conversa e o
+`chat` grava as mensagens seguintes e a leitura de cada participante.
 
 ## Estados
 

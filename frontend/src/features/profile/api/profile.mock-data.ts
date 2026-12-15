@@ -72,8 +72,6 @@ export const mockProfile: MyProfile = {
     },
   ],
   preferences: {
-    discoveryRadiusKm: 5,
-    deliverySpotsCount: 2,
     notificationsEnabled: true,
     signInMethod: 'google',
   },

@@ -6,6 +6,7 @@ export interface ChatBook {
 }
 
 export interface ChatPartner {
+  photoUrl?: string | null
   id: string
   name: string
 }
@@ -24,6 +25,15 @@ export interface Deal {
 }
 
 export type ChatMessage =
+  | {
+      id: string
+      kind: 'loan-approved'
+      sentAt: string
+      myRole: 'LENDER' | 'BORROWER'
+      loanDays: number
+      partnerName: string
+      bookTitle: string
+    }
   | {
       id: string
       kind: 'text'

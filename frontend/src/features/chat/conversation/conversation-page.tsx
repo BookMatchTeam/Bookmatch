@@ -23,9 +23,11 @@ export function ConversationPage() {
   const { mutate: markAsRead } = useMarkConversationAsRead()
   const sendMessage = useSendMessage()
 
+  const loadedId = conversationQuery.data?.id
+  const messageCount = conversationQuery.data?.messages.length
   useEffect(() => {
-    if (conversationId) markAsRead(conversationId)
-  }, [conversationId, markAsRead])
+    if (loadedId) markAsRead(loadedId)
+  }, [loadedId, messageCount, markAsRead])
 
   const conversation = conversationQuery.data
 
@@ -89,11 +91,14 @@ export function ConversationPage() {
             className="size-9.5 text-xs"
             name={partner.name}
             colorSeed={partner.id}
+            photoUrl={partner.photoUrl}
           />
           <div className="flex min-w-0 flex-1 flex-col">
             <h1 className="truncate text-base font-semibold">{partner.name}</h1>
             <p className="truncate text-xs text-muted-foreground">
-              {dealSubtitles[deal.type]}
+              {deal.type === 'loan' && deal.status === 'Aprovado'
+                ? `Empréstimo · ${deal.book.title}`
+                : dealSubtitles[deal.type]}
             </p>
           </div>
           {/* Ainda sem ações na conversa, como na referência. */}
@@ -109,7 +114,10 @@ export function ConversationPage() {
       }
     >
       <DealCard deal={deal} />
-      <MessageList messages={conversation.messages} bookTitle={deal.book.title} />
+      <MessageList
+        messages={conversation.messages}
+        bookTitle={deal.book.title}
+      />
       {sendMessage.isError ? (
         <p className="px-4 pb-2 text-sm text-destructive" role="alert">
           Não foi possível enviar. {sendMessage.error.message}

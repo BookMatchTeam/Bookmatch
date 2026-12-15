@@ -33,7 +33,8 @@ export function MessageList({ messages, bookTitle }: MessageListProps) {
         {messages.map((message, index) => {
           const previous = messages[index - 1]
           const startsDay =
-            !previous || getDayKey(previous.sentAt) !== getDayKey(message.sentAt)
+            !previous ||
+            getDayKey(previous.sentAt) !== getDayKey(message.sentAt)
 
           return (
             <Fragment key={message.id}>
@@ -47,6 +48,8 @@ export function MessageList({ messages, bookTitle }: MessageListProps) {
                   <Heart className="size-3.5 flex-none" strokeWidth={2.2} />
                   Vocês deram match em {bookTitle}
                 </li>
+              ) : message.kind === 'loan-approved' ? (
+                <LoanApprovedMessage message={message} />
               ) : (
                 <TextMessage message={message} />
               )}
@@ -85,7 +88,9 @@ function TextMessage({
         {message.text}
       </p>
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
-        <time dateTime={message.sentAt}>{formatMessageTime(message.sentAt)}</time>
+        <time dateTime={message.sentAt}>
+          {formatMessageTime(message.sentAt)}
+        </time>
         {fromMe ? (
           <Check
             className="size-3.5 text-brand-teal"
@@ -94,6 +99,35 @@ function TextMessage({
           />
         ) : null}
       </span>
+    </li>
+  )
+}
+
+function LoanApprovedMessage({
+  message,
+}: {
+  message: Extract<ChatMessage, { kind: 'loan-approved' }>
+}) {
+  const name = message.partnerName.trim().split(/\s+/)[0]
+  return (
+    <li className="my-2 rounded-2xl border border-brand-teal/25 bg-brand-mint p-4 text-foreground">
+      <h2 className="mb-2 flex items-center gap-2 text-base font-semibold text-brand-pine">
+        <Check className="size-5" aria-hidden="true" />
+        Empréstimo aprovado
+      </h2>
+      <p className="text-base leading-relaxed">
+        {message.myRole === 'BORROWER'
+          ? `${name} aprovou seu pedido de `
+          : `Você aprovou o pedido de ${name} para `}
+        <strong>{message.bookTitle}</strong>. O prazo é de {message.loanDays}{' '}
+        dias a partir da entrega. Combinem por aqui onde e quando se encontrar.
+      </p>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Mensagem automática da BookMatch ·{' '}
+        <time dateTime={message.sentAt}>
+          {formatMessageTime(message.sentAt)}
+        </time>
+      </p>
     </li>
   )
 }

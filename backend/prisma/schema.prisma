@@ -37,11 +37,14 @@ model User {
   createdAt           DateTime   @map("created_at") @db.DateTime(3)
   updatedAt           DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
 
-  city              City               @relation(fields: [cityId], references: [id])
+  city              City                      @relation(fields: [cityId], references: [id])
   termsAcceptances  TermsAcceptance[]
   verificationCodes VerificationCode[]
   books             Book[]
   genres            UserGenre[]
+  loanRequests      LoanRequest[]
+  conversations     ConversationParticipant[]
+  messages          Message[]
 
   @@map("users")
 }
@@ -52,7 +55,7 @@ model TermsAcceptance {
   termsVersion String   @map("terms_version") @db.VarChar(20)
   acceptedAt   DateTime @map("accepted_at") @db.DateTime(3)
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, termsVersion])
   @@map("terms_acceptances")
@@ -85,6 +88,7 @@ enum BookCondition {
 enum BookStatus {
   AVAILABLE
   PAUSED
+  LENT
 }
 
 enum ShareType {
@@ -111,9 +115,10 @@ model Book {
   updatedAt DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
   deletedAt DateTime?     @map("deleted_at") @db.DateTime(3)
 
-  owner      User            @relation(fields: [ownerId], references: [id])
-  shareTypes BookShareType[]
-  photos     BookPhoto[]
+  owner        User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  shareTypes   BookShareType[]
+  photos       BookPhoto[]
+  loanRequests LoanRequest[]
 
   @@index([ownerId, createdAt])
   @@map("books")
@@ -185,4 +190,77 @@ model UserGenre {
   @@id([userId, genreId])
   @@index([genreId])
   @@map("user_genres")
+}
+
+enum LoanRequestStatus {
+  PENDING
+  APPROVED
+  CLOSED
+}
+
+enum MessageKind {
+  TEXT
+  LOAN_APPROVED
+}
+
+model LoanRequest {
+  id          String            @id @db.Char(36)
+  bookId      String            @map("book_id") @db.Char(36)
+  requesterId String            @map("requester_id") @db.Char(36)
+  status      LoanRequestStatus
+  loanDays    Int?              @map("loan_days") @db.UnsignedTinyInt
+  seenAt      DateTime?         @map("seen_at") @db.DateTime(3)
+  approvedAt  DateTime?         @map("approved_at") @db.DateTime(3)
+  closedAt    DateTime?         @map("closed_at") @db.DateTime(3)
+  createdAt   DateTime          @map("created_at") @db.DateTime(3)
+
+  book         Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  requester    User          @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  conversation Conversation?
+
+  @@unique([bookId, requesterId])
+  @@index([bookId, status, createdAt])
+  @@index([requesterId, createdAt])
+  @@map("loan_requests")
+}
+
+model Conversation {
+  id            String   @id @db.Char(36)
+  loanRequestId String   @unique @map("loan_request_id") @db.Char(36)
+  lastMessageAt DateTime @map("last_message_at") @db.DateTime(3)
+  createdAt     DateTime @map("created_at") @db.DateTime(3)
+
+  loanRequest  LoanRequest               @relation(fields: [loanRequestId], references: [id], onDelete: Cascade)
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  conversationId String    @map("conversation_id") @db.Char(36)
+  userId         String    @map("user_id") @db.Char(36)
+  lastReadAt     DateTime? @map("last_read_at") @db.DateTime(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String      @id @db.Char(36)
+  conversationId String      @map("conversation_id") @db.Char(36)
+  senderId       String?     @map("sender_id") @db.Char(36)
+  kind           MessageKind
+  body           String?     @db.VarChar(1000)
+  createdAt      DateTime    @map("created_at") @db.DateTime(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?        @relation(fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
 }

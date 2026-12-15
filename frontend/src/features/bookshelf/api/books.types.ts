@@ -4,7 +4,7 @@ export type ApiBookCondition = 'LIKE_NEW' | 'GOOD' | 'WORN' | 'ANNOTATED'
 
 export type ApiShareType = 'LOAN' | 'TRADE' | 'DONATION'
 
-export type ApiBookStatus = 'AVAILABLE' | 'PAUSED'
+export type ApiBookStatus = 'AVAILABLE' | 'PAUSED' | 'LENT'
 
 export type ApiBookPhotoRole = 'COVER' | 'PAGES' | 'DETAIL'
 

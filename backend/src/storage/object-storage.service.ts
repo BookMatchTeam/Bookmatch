@@ -1,7 +1,9 @@
 import {
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  ListObjectsV2Command,
   NoSuchKey,
   PutObjectCommand,
   type S3Client,
@@ -72,5 +74,52 @@ export class ObjectStorageService implements OnModuleInit {
     await this.client.send(
       new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
     );
+  }
+
+  /**
+   * Apaga todos os objetos de uma pasta, como `users/<userId>/`. Só aceita
+   * pastas de algum dono, para que um prefixo vazio nunca apague o bucket.
+   * Falha se algum objeto não for apagado.
+   */
+  async deleteFolder(prefix: string): Promise<void> {
+    if (!/^[^/]+\/.+\/$/.test(prefix)) {
+      throw new Error(`Pasta inválida para apagar: ${JSON.stringify(prefix)}`);
+    }
+
+    let continuationToken: string | undefined;
+
+    do {
+      const page = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefix,
+          ...(continuationToken
+            ? { ContinuationToken: continuationToken }
+            : {}),
+        }),
+      );
+      const objects = (page.Contents ?? []).flatMap(({ Key }) =>
+        Key === undefined ? [] : [{ Key }],
+      );
+
+      if (objects.length > 0) {
+        const result = await this.client.send(
+          new DeleteObjectsCommand({
+            Bucket: this.bucket,
+            Delete: { Objects: objects, Quiet: true },
+          }),
+        );
+
+        if ((result.Errors?.length ?? 0) > 0) {
+          throw new Error(
+            `${result.Errors?.length} arquivo(s) de ${prefix} não foram apagados`,
+          );
+        }
+      }
+
+      continuationToken = page.IsTruncated
+        ? page.NextContinuationToken
+        : undefined;
+    } while (continuationToken !== undefined);
   }
 }

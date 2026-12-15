@@ -24,7 +24,12 @@ export function toOfferedBook(book: BookResponse): OfferedBook {
     author: book.author,
     photo: cover ? buildApiUrl(cover.url).toString() : '',
     shareTypes: book.shareTypes.map((type) => shareTypesFromApi[type]),
-    status: book.status === 'PAUSED' ? 'paused' : 'available',
+    status:
+      book.status === 'LENT'
+        ? 'lent'
+        : book.status === 'PAUSED'
+          ? 'paused'
+          : 'available',
     // Curtidas e matches entram com as specs de descoberta e de match.
     likes: 0,
     matches: 0,

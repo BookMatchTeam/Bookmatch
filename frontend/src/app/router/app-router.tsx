@@ -17,9 +17,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.signIn,
         lazy: async () => {
-          const { SignInPage } = await import(
-            '@/features/auth/sign-in/sign-in-page'
-          )
+          const { SignInPage } =
+            await import('@/features/auth/sign-in/sign-in-page')
 
           return { Component: SignInPage }
         },
@@ -27,7 +26,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.signUp,
         lazy: async () => {
-          const { SignUpPage } = await import('@/features/auth/sign-up/sign-up-page')
+          const { SignUpPage } =
+            await import('@/features/auth/sign-up/sign-up-page')
 
           return { Component: SignUpPage }
         },
@@ -35,9 +35,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.emailVerification,
         lazy: async () => {
-          const { EmailVerificationPage } = await import(
-            '@/features/auth/email-verification/email-verification-page'
-          )
+          const { EmailVerificationPage } =
+            await import('@/features/auth/email-verification/email-verification-page')
 
           return { Component: EmailVerificationPage }
         },
@@ -45,9 +44,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.recoverPassword,
         lazy: async () => {
-          const { RecoverPasswordPage } = await import(
-            '@/features/auth/recover-password/recover-password-page'
-          )
+          const { RecoverPasswordPage } =
+            await import('@/features/auth/recover-password/recover-password-page')
 
           return { Component: RecoverPasswordPage }
         },
@@ -60,9 +58,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.discovery,
         lazy: async () => {
-          const { DiscoveryPage } = await import(
-            '@/features/discovery/discovery/discovery-page'
-          )
+          const { DiscoveryPage } =
+            await import('@/features/discovery/discovery/discovery-page')
           const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
           return { Component: DiscoveryPage, handle }
@@ -71,9 +68,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.bookshelf,
         lazy: async () => {
-          const { BookshelfPage } = await import(
-            '@/features/bookshelf/bookshelf/bookshelf-page'
-          )
+          const { BookshelfPage } =
+            await import('@/features/bookshelf/bookshelf/bookshelf-page')
           const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
           return { Component: BookshelfPage, handle }
@@ -82,9 +78,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.addBook,
         lazy: async () => {
-          const { AddBookPage } = await import(
-            '@/features/bookshelf/add-book/add-book-page'
-          )
+          const { AddBookPage } =
+            await import('@/features/bookshelf/add-book/add-book-page')
           const handle: AuthenticatedRouteHandle = { immersive: true }
 
           return { Component: AddBookPage, handle }
@@ -93,19 +88,25 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.matches,
         lazy: async () => {
-          const { MatchesPage } = await import(
-            '@/features/matches/matches/matches-page'
-          )
+          const { MatchesPage } =
+            await import('@/features/matches/matches/matches-page')
 
           return { Component: MatchesPage }
         },
       },
       {
+        path: paths.bookLoanRequests,
+        lazy: async () => {
+          const { LoanRequestsPage } =
+            await import('@/features/matches/loan-requests/loan-requests-page')
+          return { Component: LoanRequestsPage }
+        },
+      },
+      {
         path: paths.messages,
         lazy: async () => {
-          const { MessagesPage } = await import(
-            '@/features/chat/messages/messages-page'
-          )
+          const { MessagesPage } =
+            await import('@/features/chat/messages/messages-page')
           const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
           return { Component: MessagesPage, handle }
@@ -114,9 +115,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.conversation,
         lazy: async () => {
-          const { ConversationPage } = await import(
-            '@/features/chat/conversation/conversation-page'
-          )
+          const { ConversationPage } =
+            await import('@/features/chat/conversation/conversation-page')
           const handle: AuthenticatedRouteHandle = { immersive: true }
 
           return { Component: ConversationPage, handle }
@@ -125,9 +125,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.profile,
         lazy: async () => {
-          const { ProfilePage } = await import(
-            '@/features/profile/profile/profile-page'
-          )
+          const { ProfilePage } =
+            await import('@/features/profile/profile/profile-page')
 
           const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
@@ -137,9 +136,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.editAbout,
         lazy: async () => {
-          const { EditAboutPage } = await import(
-            '@/features/profile/edit-about/edit-about-page'
-          )
+          const { EditAboutPage } =
+            await import('@/features/profile/edit-about/edit-about-page')
           const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
           return { Component: EditAboutPage, handle }
@@ -148,9 +146,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.editIdentity,
         lazy: async () => {
-          const { EditIdentityPage } = await import(
-            '@/features/profile/edit-identity/edit-identity-page'
-          )
+          const { EditIdentityPage } =
+            await import('@/features/profile/edit-identity/edit-identity-page')
           const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
           return { Component: EditIdentityPage, handle }
@@ -159,9 +156,8 @@ export const appRouter = createBrowserRouter([
       {
         path: paths.settings,
         lazy: async () => {
-          const { SettingsPage } = await import(
-            '@/features/profile/settings/settings-page'
-          )
+          const { SettingsPage } =
+            await import('@/features/profile/settings/settings-page')
           const handle: AuthenticatedRouteHandle = { fullHeight: true }
 
           return { Component: SettingsPage, handle }

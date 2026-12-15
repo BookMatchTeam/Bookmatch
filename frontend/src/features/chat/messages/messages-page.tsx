@@ -45,14 +45,15 @@ export function MessagesPage() {
   const { filter, setFilter } = useConversationFilter()
   const [search, setSearch] = useState('')
 
-  const conversations = conversationsQuery.data ?? []
+  const conversations = conversationsQuery.data?.items ?? []
   const unreadTotal = conversations.reduce(
     (total, conversation) => total + conversation.unreadCount,
     0,
   )
   const visibleConversations = conversations.filter(
     (conversation) =>
-      matchesFilter(conversation, filter) && matchesSearch(conversation, search),
+      matchesFilter(conversation, filter) &&
+      matchesSearch(conversation, search),
   )
 
   return (
@@ -105,6 +106,23 @@ export function MessagesPage() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        {conversationsQuery.data?.realError ? (
+          <div
+            className="mx-5 my-3 flex flex-col items-center gap-2 rounded-2xl border p-4 text-center"
+            role="alert"
+          >
+            <p className="text-sm font-semibold">
+              {conversationsQuery.data.realError}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => void conversationsQuery.refetch()}
+              disabled={conversationsQuery.isFetching}
+            >
+              Tentar novamente
+            </Button>
+          </div>
+        ) : null}
         {conversationsQuery.isPending ? (
           <ConversationListSkeleton />
         ) : conversationsQuery.isError ? (

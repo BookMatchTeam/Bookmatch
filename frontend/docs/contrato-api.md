@@ -266,6 +266,22 @@ os dados das telas. O log `account_name_changed` contém só o `userId`.
 | 422 | `VALIDATION_ERROR` | Nome ausente ou de tipo errado |
 | 422 | `INVALID_NAME` | Nome fora do limite após remover espaços das pontas |
 
+#### `DELETE /api/me`
+
+Exclui de forma permanente a conta da sessão, criada por e-mail ou pelo Google
+(spec `docs/specs/excluir-conta`). Exige sessão, `X-BookMatch-Client: web` e
+`Origin` permitido, sem corpo. O banco apaga junto aceites, códigos, gêneros e
+todos os livros com formas e fotos; a API apaga as pastas do usuário e dos
+livros no Garage. Responde `204`, `Cache-Control: no-store`, e apaga o cookie
+de sessão e o `bookmatch_google_signup` (`Max-Age=0`). O frontend descarta a
+sessão e o cache com `clearSession`, e o `AuthenticatedLayout` leva a pessoa
+para `/entrar`. O log `account_deleted` contém só o `userId`.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Sessão ausente, inválida ou conta já excluída (o cookie é apagado) |
+| 403 | `CSRF_CHECK_FAILED` | Header ausente ou `Origin` fora da lista |
+
 `POST /api/auth/sign-out` responde `204` e apaga o cookie de sessão e o cookie `bookmatch_google_signup` (`Max-Age=0`), mesmo sem sessão. É a rota do "Sair da conta" do pop-up de cadastro pelo Google. Os dois endpoints `POST` exigem `X-BookMatch-Client: web` e passam pela checagem de `Origin`; falhas respondem `403` `CSRF_CHECK_FAILED`.
 
 ### Livros (`books`)
@@ -301,7 +317,7 @@ Formato de um livro, igual na criação e na lista:
 - `condition`: `LIKE_NEW`, `GOOD`, `WORN` ou `ANNOTATED`.
 - `shareTypes`: sempre na ordem `LOAN`, `TRADE`, `DONATION`. Sem `LOAN`,
   `loanDays` vem `null`.
-- `status`: `AVAILABLE` ou `PAUSED`.
+- `status`: `AVAILABLE`, `PAUSED` ou `LENT` (emprestado após aprovação).
 - `photos`: na ordem `COVER`, `PAGES`, `DETAIL`. A `url` é relativa à raiz da
   API: o frontend a usa no `<img>` prefixada com `VITE_API_URL`. Frontend e
   API são o mesmo site (`galpao.tech`), e o navegador envia o cookie
@@ -342,6 +358,9 @@ o mais antigo, sem paginação, e `Cache-Control: no-store`. Sem livros,
 responde `[]`. Livros removidos não aparecem.
 
 #### `GET /api/books/feed?cursor=<cursor>`
+
+O feed exclui também livros já pedidos pelo usuário, em qualquer status do
+pedido. Livros `LENT` não aparecem.
 
 Feed da home: os livros `AVAILABLE` e não removidos de outras pessoas da
 cidade do usuário da sessão (mesmo `cityId`, lido do banco a cada chamada).
@@ -528,3 +547,367 @@ Concluída na integração do login. O `QueryCache` e o `MutationCache`
 `AuthenticatedLayout` leva a pessoa para `/entrar`, guardando a página de
 origem para voltar a ela depois do login.
 - [ ] Remover `navigateFallbackDenylist: [/^\/api/]` da configuração do PWA, que não tem efeito porque a API está em outro subdomínio.
+
+
+## Empréstimos (`loans`)
+
+As rotas de pedido e aprovação pertencem a `loans`, e as de conversa a `chat`. Todas exigem o cookie de sessão. As rotas `POST`
+exigem também `X-BookMatch-Client: web` e o `Origin` permitido, e respondem
+`403` `CSRF_CHECK_FAILED` sem eles. Os erros seguem o formato único do ADR-003
+(`statusCode`, `code`, `message`). As respostas JSON usam `Cache-Control: no-store`.
+Toda rota responde `401` `UNAUTHENTICATED`
+sem sessão válida, e as tabelas abaixo não repetem esse erro. A aprovação
+é atômica: fixa o prazo do pedido, marca o livro como `LENT`, encerra os
+outros pedidos pendentes e cria conversa, participantes e mensagem automática.
+
+Os endereços de foto (`coverUrl`, `photoUrl`) são relativos à raiz da API e
+usam as rotas de foto que já existem: `GET /api/books/:bookId/photos/:photoId`
+para a capa (`COVER`) e `GET /api/users/:userId/profile-photo/:photoId` para a
+foto de perfil. `photoUrl` é `null` quando a pessoa não tem foto.
+
+As políticas e os textos das telas estão na [spec de empréstimo](../../docs/specs/emprestimo-livro/spec.md).
+
+### `POST /api/loan-requests`
+
+```json
+{ "bookId": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90" }
+```
+
+Resposta `201`:
+
+```json
+{
+  "id": "0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f",
+  "bookId": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+  "status": "PENDING",
+  "createdAt": "2026-12-14T15:30:00.000Z"
+}
+```
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `bookId` ausente ou que não é UUID (DTO) |
+| 404 | `BOOK_NOT_AVAILABLE` | Livro inexistente, removido, pausado ou emprestado |
+| 422 | `CANNOT_REQUEST_OWN_BOOK` | Tentativa de pedir o próprio livro |
+| 422 | `BOOK_NOT_FOR_LOAN` | Livro sem LOAN |
+| 409 | `LOAN_ALREADY_REQUESTED` | A pessoa já pediu o livro, em qualquer status |
+
+### `GET /api/me/loan-requests/received`
+
+Resposta `200`, com os livros ordenados pelo pedido pendente mais recente:
+
+```json
+{
+  "newCount": 2,
+  "items": [
+    {
+      "book": {
+        "id": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+        "title": "Torto arado",
+        "loanDays": 30,
+        "coverUrl": "/api/books/0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90/photos/0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f"
+      },
+      "pendingCount": 4,
+      "newCount": 2,
+      "latestRequesters": [
+        {
+          "id": "0193a3b2-7c4e-7a1d-9f00-2b6c1d8e4f10",
+          "name": "Clara Lima",
+          "photoUrl": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+`newCount` na raiz é o total de pedidos pendentes não vistos, usado nos badges.
+`latestRequesters` contém até 4 pessoas, das mais recentes para as mais antigas.
+
+### `GET /api/me/books/:bookId/loan-requests`
+
+Resposta `200`, com os pedidos `PENDING` do mais recente para o mais antigo:
+
+```json
+{
+  "book": {
+    "id": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+    "title": "Torto arado",
+    "loanDays": 30,
+    "coverUrl": "/api/books/0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90/photos/0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f"
+  },
+  "items": [
+    {
+      "id": "0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f",
+      "createdAt": "2026-12-14T15:30:00.000Z",
+      "seen": false,
+      "requester": {
+        "id": "0193a3b2-7c4e-7a1d-9f00-2b6c1d8e4f10",
+        "name": "Clara Lima",
+        "photoUrl": null,
+        "memberSince": "2026-12-01T10:00:00.000Z",
+        "city": { "name": "Campinas", "uf": "SP" },
+        "bio": "Leio de tudo um pouco.",
+        "genres": [{ "id": "romance", "name": "Romance" }]
+      }
+    }
+  ]
+}
+```
+
+`memberSince` é o `users.created_at`, usado no selo "Nova" para contas com
+menos de 30 dias e no painel do perfil. `bio` é `null` quando vazia, e `genres` pode ser
+vazio. A rota não traz e-mail nem outro dado da conta.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `bookId` que não é UUID |
+| 404 | `BOOK_NOT_FOUND` | Livro removido ou pertencente a outra pessoa |
+
+### `POST /api/me/books/:bookId/loan-requests/seen`
+
+```json
+{ "requestIds": ["0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f"] }
+```
+
+`requestIds` traz os pedidos que a tela mostrou, até 500. Marca como vistos
+só os que são pedidos `PENDING` desse livro, sem sobrescrever uma leitura
+anterior. IDs de outro livro, já encerrados ou inexistentes são ignorados, e
+um pedido que chegou depois de a tela carregar continua novo.
+
+Resposta `204`.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `bookId` que não é UUID, ou `requestIds` ausente, que não é lista, com item que não é UUID ou com mais de 500 itens |
+| 404 | `BOOK_NOT_FOUND` | Livro removido ou pertencente a outra pessoa |
+
+### `POST /api/loan-requests/:requestId/approve`
+
+Sem corpo.
+
+Resposta `200`:
+
+```json
+{ "conversationId": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60" }
+```
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `requestId` que não é UUID |
+| 404 | `LOAN_REQUEST_NOT_FOUND` | Pedido inexistente ou livro pertencente a outra pessoa |
+| 409 | `LOAN_REQUEST_NOT_PENDING` | Pedido já aprovado ou encerrado |
+| 409 | `BOOK_NOT_AVAILABLE` | Livro pausado, removido ou já emprestado |
+
+### `GET /api/me/loan-requests/sent`
+
+Resposta `200`, do pedido mais recente para o mais antigo:
+
+```json
+{
+  "items": [
+    {
+      "id": "0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f",
+      "status": "APPROVED",
+      "createdAt": "2026-12-14T15:30:00.000Z",
+      "book": {
+        "id": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+        "title": "Torto arado",
+        "loanDays": 30,
+        "coverUrl": "/api/books/0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90/photos/0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f"
+      },
+      "owner": { "id": "0193a3b2-7c4e-7a1d-9f00-aaaaaaaaaaaa", "name": "Bia Martins" },
+      "conversationId": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60"
+    }
+  ]
+}
+```
+
+`status` é `PENDING`, `APPROVED` ou `CLOSED`. `conversationId` só é preenchido
+em `APPROVED`. Nos outros status, é `null`. `loanDays` é o do pedido aprovado
+em `APPROVED` e o do livro nos demais.
+
+## Conversas (`chat`)
+
+Todas as rotas exigem sessão. Os `POST` exigem `X-BookMatch-Client: web` e
+um `Origin` presente e permitido, com `403` `CSRF_CHECK_FAILED` se faltar
+ou for inválido. As respostas JSON usam `Cache-Control: no-store`.
+
+### `GET /api/conversations`
+
+Resposta `200`, da última mensagem mais recente para a mais antiga:
+
+```json
+{
+  "items": [
+    {
+      "id": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60",
+      "type": "LOAN",
+      "partner": {
+        "id": "0193a3b2-7c4e-7a1d-9f00-aaaaaaaaaaaa",
+        "name": "Bia Martins",
+        "photoUrl": null
+      },
+      "book": {
+        "id": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+        "title": "Torto arado",
+        "coverUrl": "/api/books/0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90/photos/0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f"
+      },
+      "unreadCount": 1,
+      "lastMessage": {
+        "kind": "LOAN_APPROVED",
+        "text": null,
+        "sentAt": "2026-12-14T16:00:00.000Z",
+        "fromMe": false
+      }
+    }
+  ]
+}
+```
+
+`type` é sempre `LOAN` nesta spec. `partner` é o outro participante.
+`unreadCount` conta textos da outra pessoa e mensagens automáticas posteriores
+ao `last_read_at` do participante. Sem marcador, conta todas essas mensagens. Em `LOAN_APPROVED`, `text` é `null` e `fromMe` é
+`false`.
+
+### `GET /api/conversations/:conversationId`
+
+Resposta `200`, com as mensagens da mais antiga para a mais recente:
+
+```json
+{
+  "id": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60",
+  "type": "LOAN",
+  "myRole": "BORROWER",
+  "partner": {
+    "id": "0193a3b2-7c4e-7a1d-9f00-aaaaaaaaaaaa",
+    "name": "Bia Martins",
+    "photoUrl": null
+  },
+  "loan": {
+    "status": "APPROVED",
+    "loanDays": 30,
+    "book": {
+      "id": "0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90",
+      "title": "Torto arado",
+      "coverUrl": "/api/books/0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90/photos/0193c1a2-7c01-7d22-8b10-1a2b3c4d5e6f"
+    }
+  },
+  "unreadCount": 1,
+  "messages": [
+    {
+      "id": "0193d1a0-5b6d-7000-8000-000000000001",
+      "kind": "LOAN_APPROVED",
+      "text": null,
+      "sentAt": "2026-12-14T16:00:00.000Z",
+      "fromMe": false
+    },
+    {
+      "id": "0193d1a2-0000-7000-8000-000000000002",
+      "kind": "TEXT",
+      "text": "Oi, Bia! Posso buscar sábado de manhã?",
+      "sentAt": "2026-12-14T16:05:00.000Z",
+      "fromMe": true
+    }
+  ]
+}
+```
+
+`myRole` é `LENDER` para o dono do livro e `BORROWER` para quem pediu. O
+frontend usa esse campo para escolher o texto da mensagem automática.
+A rota não marca a conversa como lida, porque `GET` não altera estado.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `conversationId` que não é UUID |
+| 404 | `CONVERSATION_NOT_FOUND` | Conversa inexistente ou usuário fora dos participantes |
+
+### `POST /api/conversations/:conversationId/messages`
+
+```json
+{ "text": "Oi, Bia! Posso buscar sábado de manhã?" }
+```
+
+Resposta `201`, com a mensagem no mesmo formato de `messages`:
+
+```json
+{
+  "id": "0193d1a2-0000-7000-8000-000000000002",
+  "kind": "TEXT",
+  "text": "Oi, Bia! Posso buscar sábado de manhã?",
+  "sentAt": "2026-12-14T16:05:00.000Z",
+  "fromMe": true
+}
+```
+
+Enviar uma mensagem também marca a conversa como lida para quem enviou.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `text` ausente ou que não é texto (DTO) |
+| 422 | `INVALID_MESSAGE_TEXT` | Texto vazio ou acima de 1000 code points após trim |
+| 404 | `CONVERSATION_NOT_FOUND` | Conversa inexistente ou usuário fora dos participantes |
+
+### `POST /api/conversations/:conversationId/read`
+
+Sem corpo. Avança a leitura da conversa para o momento atual para o usuário
+da sessão, sem recuar um marcador mais recente.
+
+Resposta `204`.
+
+| Status | `code` | Quando |
+|---|---|---|
+| 422 | `VALIDATION_ERROR` | `conversationId` que não é UUID |
+| 404 | `CONVERSATION_NOT_FOUND` | Conversa inexistente ou usuário fora dos participantes |
+
+## Tempo real (WebSocket)
+
+Mensagens e conversas novas chegam sem recarregar a tela por um WebSocket:
+`wss://api-bookmatch.galpao.tech/api/realtime` (em desenvolvimento,
+`ws://localhost:3000/api/realtime`). A decisão está no
+[ADR-014](../../backend/docs/adr/014-tempo-real-por-websocket.md).
+
+O navegador envia o cookie de sessão no upgrade. A API recusa antes de abrir
+a conexão, com status HTTP e sem corpo JSON:
+
+| Status | Quando |
+|---|---|
+| 404 | Caminho diferente de `/api/realtime` |
+| 403 | `Origin` ausente ou fora da lista do CORS |
+| 401 | Sessão ausente, inválida ou expirada |
+
+O canal só vai do servidor para o cliente: enviar mensagem continua sendo
+`POST /api/conversations/:conversationId/messages`, e o que o cliente
+escreve no socket é ignorado (no máximo 1 KiB por quadro). Os eventos são
+JSON:
+
+```json
+{
+  "type": "message.created",
+  "conversationId": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60",
+  "message": {
+    "id": "0193d1a2-0000-7000-8000-000000000002",
+    "kind": "TEXT",
+    "text": "Oi, Bia! Posso buscar sábado de manhã?",
+    "sentAt": "2026-12-14T16:05:00.000Z",
+    "fromMe": false
+  }
+}
+```
+
+```json
+{ "type": "conversation.created", "conversationId": "0193d1a0-5b6c-7d8e-9f0a-1b2c3d4e5f60" }
+```
+
+- `message.created` vai para todos os participantes, inclusive para quem
+  enviou (outras abas e aparelhos), com `fromMe` do ponto de vista de quem
+  recebe. `message` tem o formato de `messages` da conversa. O evento não
+  altera a leitura.
+- `conversation.created` vai para os dois participantes quando um empréstimo
+  é aprovado.
+- Tipos desconhecidos devem ser ignorados.
+- O servidor manda `ping` a cada 30 segundos e fecha a conexão que não
+  responder. Quando a sessão expira, fecha com o código `4401`; o cliente
+  confere a sessão em vez de reconectar.
+- Eventos emitidos com a conexão caída não são reenviados. Ao conectar ou
+  reconectar, o cliente busca de novo as conversas.

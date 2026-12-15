@@ -326,7 +326,8 @@ src/shared/
 |   `-- id-generator.ts          # contrato IdGenerator
 |-- infra/
 |   |-- http/                    # filtro global e formato de erro
-|   |-- shared.module.ts         # fornece ID_GENERATOR e CLOCK
+|   |-- realtime/                # RealtimeHub: conexoes WebSocket por usuario (ADR-014)
+|   |-- shared.module.ts         # fornece ID_GENERATOR, CLOCK e RealtimeHub
 |   |-- system-clock.ts
 |   `-- uuid-v7-id-generator.ts
 `-- testing/                     # fakes para testes, fora do build

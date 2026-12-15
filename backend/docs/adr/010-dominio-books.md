@@ -77,3 +77,9 @@ ainda não fazia.
   o `auth` faz com `cities` (ADR-009). A tabela `users` passa a ser o contrato
   entre os dois domínios: uma mudança nessas colunas exige revisar também o
   `PrismaListBookFeedGateway`. A decisão deste ADR não muda.
+
+- **2026-12-14 — pedidos de empréstimo.** O `BookStatus` ganha `LENT`. A
+  aprovação em `loans` grava esse estado junto com pedido e conversa, numa
+  transação (ADR-012). O `PrismaListBookFeedGateway` passa a ler
+  `loan_requests` e excluir livros já pedidos pelo usuário, em qualquer
+  status. `loan_requests` e `books.status` são contratos entre os domínios.

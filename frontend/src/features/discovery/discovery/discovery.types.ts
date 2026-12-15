@@ -37,6 +37,7 @@ export type CardSurface = 'mint' | 'cream'
 
 /** Livro como o card da home o mostra. */
 export interface FeedBook {
+  loanDays: number | null
   id: string
   title: string
   author: string

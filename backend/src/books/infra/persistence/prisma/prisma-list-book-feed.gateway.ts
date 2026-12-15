@@ -36,6 +36,7 @@ export class PrismaListBookFeedGateway implements ListBookFeedGateway {
         ownerId: { not: viewerId },
         status: 'AVAILABLE',
         deletedAt: null,
+        loanRequests: { none: { requesterId: viewerId } },
         ...(after === null
           ? {}
           : {

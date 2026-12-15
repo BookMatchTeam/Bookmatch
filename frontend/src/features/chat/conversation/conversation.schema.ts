@@ -7,7 +7,10 @@ export const sendMessageSchema = z.object({
     .string()
     .trim()
     .min(1, 'Escreva uma mensagem.')
-    .max(messageMaxLength, `Use no máximo ${messageMaxLength} caracteres.`),
+    .refine(
+      (value) => [...value].length <= messageMaxLength,
+      `Use no máximo ${messageMaxLength} caracteres.`,
+    ),
 })
 
 export type SendMessageFormInput = z.input<typeof sendMessageSchema>

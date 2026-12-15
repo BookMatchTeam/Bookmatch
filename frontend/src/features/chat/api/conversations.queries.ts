@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { withMessage } from './chat-realtime'
 import {
   getConversation,
   listConversations,
@@ -17,6 +18,8 @@ export function useConversations() {
   return useQuery({
     queryKey: conversationsQueryKey,
     queryFn: ({ signal }) => listConversations(signal),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   })
 }
 
@@ -24,6 +27,8 @@ export function useConversation(id: string) {
   return useQuery({
     queryKey: conversationQueryKey(id),
     queryFn: ({ signal }) => getConversation(id, signal),
+    // Mensagens novas chegam pelo WebSocket (useChatRealtime), sem polling.
+    refetchOnMount: 'always',
   })
 }
 
@@ -45,14 +50,14 @@ export function useSendMessage() {
 
   return useMutation({
     mutationFn: sendMessage,
-    onSuccess: (message, { conversationId }: SendMessageInput) => {
+    onSuccess: async (message, { conversationId }: SendMessageInput) => {
+      await queryClient.cancelQueries({
+        queryKey: conversationQueryKey(conversationId),
+      })
       // A mensagem aparece na hora, sem esperar a conversa ser buscada de novo.
       queryClient.setQueryData<Conversation | null>(
         conversationQueryKey(conversationId),
-        (conversation) =>
-          conversation
-            ? { ...conversation, messages: [...conversation.messages, message] }
-            : conversation,
+        (conversation) => withMessage(conversation, message),
       )
 
       return queryClient.invalidateQueries({

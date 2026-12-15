@@ -42,6 +42,7 @@ export function getBookFeed(cursor: string | null, signal?: AbortSignal) {
 export function toFeedBook(book: FeedBookResponse, position: number): FeedBook {
   return {
     id: book.id,
+    loanDays: book.loanDays,
     title: book.title,
     author: book.author,
     shareTypes: book.shareTypes.map((type) => shareTypesFromApi[type]),
