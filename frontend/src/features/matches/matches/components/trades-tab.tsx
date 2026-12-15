@@ -11,6 +11,7 @@ import type { useReceivedTrades } from '../../api/trades.queries'
 import { useDismissTradeLike } from '../../api/trades.queries'
 import type { ReceivedTradeLike } from '../../api/trades.types'
 import { LoansEmpty, LoansError } from '../../components/loans-feedback'
+import { RealErrorAlert } from '../../components/real-error-alert'
 import { firstName, requestTime } from '../../lib/request-format'
 
 /** Aba Trocas: quem curtiu seus livros de troca (match-troca RN-17). */
@@ -45,20 +46,11 @@ export function TradesTab({
   return (
     <>
       {realError ? (
-        <div
-          className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm"
-          role="alert"
-        >
-          <span>{realError}</span>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            {query.isFetching ? 'Tentando…' : 'Tentar novamente'}
-          </Button>
-        </div>
+        <RealErrorAlert
+          message={realError}
+          retrying={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
       ) : null}
       {dismiss.isError ? (
         <p className="text-sm text-destructive" role="alert">

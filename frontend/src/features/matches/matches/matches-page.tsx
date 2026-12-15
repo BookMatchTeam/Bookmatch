@@ -12,6 +12,7 @@ import { useReceivedLoans, useSentLoans } from '../api/loans.queries'
 import { useReceivedTrades } from '../api/trades.queries'
 import { LoanBookCover } from '../components/loan-book-cover'
 import { LoansEmpty, LoansError } from '../components/loans-feedback'
+import { RealErrorAlert } from '../components/real-error-alert'
 import { TradesTab } from './components/trades-tab'
 
 const tabs = ['pedidos', 'trocas', 'enviados'] as const
@@ -79,7 +80,7 @@ export function MatchesPage() {
             <TabBadge
               count={
                 value === 'pedidos'
-                  ? (received.data?.newCount ?? 0)
+                  ? (received.data?.tabNewCount ?? 0)
                   : value === 'trocas'
                     ? (trades.data?.items.length ?? 0)
                     : 0
@@ -108,117 +109,128 @@ export function MatchesPage() {
           retrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />
-      ) : tab === 'pedidos' ? (
-        received.data?.items.length ? (
-          <ul className="flex flex-col gap-3" aria-label="Pedidos recebidos">
-            {received.data.items.map((item) => (
-              <li key={item.book.id}>
-                <Link
-                  className="flex items-center gap-3.5 rounded-3xl border p-3.5 transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  to={generatePath(paths.bookLoanRequests, {
-                    bookId: item.book.id,
-                  })}
+      ) : (
+        <>
+          {query.data?.realError ? (
+            <RealErrorAlert
+              message={query.data.realError}
+              retrying={query.isFetching}
+              onRetry={() => void query.refetch()}
+            />
+          ) : null}
+          {tab === 'pedidos' ? (
+            received.data?.items.length ? (
+              <ul className="flex flex-col gap-3" aria-label="Pedidos recebidos">
+                {received.data.items.map((item) => (
+                  <li key={item.book.id}>
+                    <Link
+                      className="flex items-center gap-3.5 rounded-3xl border p-3.5 transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      to={generatePath(paths.bookLoanRequests, {
+                        bookId: item.book.id,
+                      })}
+                    >
+                      <LoanBookCover url={item.book.coverUrl} />
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="truncate text-base font-semibold">
+                          {item.book.title}
+                        </span>
+                        <span className="text-sm text-soft-foreground">
+                          <span className="mr-1.5 inline-block size-2 rounded-full bg-listing-loan" />
+                          Empréstimo · {item.book.loanDays} dias
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-2">
+                          <span className="flex -space-x-2">
+                            {item.latestRequesters.map((person) => (
+                              <UserAvatar
+                                key={person.id}
+                                className="size-7 text-xs ring-2 ring-background"
+                                name={person.name}
+                                colorSeed={person.id}
+                                photoUrl={
+                                  person.photoUrl
+                                    ? buildApiUrl(person.photoUrl).toString()
+                                    : null
+                                }
+                              />
+                            ))}
+                          </span>
+                          <span className="text-sm font-semibold">
+                            {item.pendingCount}{' '}
+                            {item.pendingCount === 1 ? 'pedido' : 'pedidos'}
+                          </span>
+                          {item.newCount > 0 ? (
+                            <span className="text-xs font-semibold text-brand-teal">
+                              {item.newCount}{' '}
+                              {item.newCount === 1 ? 'novo' : 'novos'}
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        className="size-5 flex-none text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <LoansEmpty
+                title="Nenhum pedido por enquanto"
+                description="Quando alguém curtir um livro seu de empréstimo, o pedido aparece aqui."
+              />
+            )
+          ) : sent.data?.items.length ? (
+            <ul className="flex flex-col gap-3" aria-label="Pedidos enviados">
+              {sent.data.items.map((item) => (
+                <li
+                  className="flex items-center gap-3.5 rounded-3xl border p-3.5"
+                  key={item.id}
                 >
                   <LoanBookCover url={item.book.coverUrl} />
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate text-base font-semibold">
-                      {item.book.title}
-                    </span>
-                    <span className="text-sm text-soft-foreground">
-                      <span className="mr-1.5 inline-block size-2 rounded-full bg-listing-loan" />
-                      Empréstimo · {item.book.loanDays} dias
-                    </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-2">
-                      <span className="flex -space-x-2">
-                        {item.latestRequesters.map((person) => (
-                          <UserAvatar
-                            key={person.id}
-                            className="size-7 text-xs ring-2 ring-background"
-                            name={person.name}
-                            colorSeed={person.id}
-                            photoUrl={
-                              person.photoUrl
-                                ? buildApiUrl(person.photoUrl).toString()
-                                : null
-                            }
-                          />
-                        ))}
-                      </span>
-                      <span className="text-sm font-semibold">
-                        {item.pendingCount}{' '}
-                        {item.pendingCount === 1 ? 'pedido' : 'pedidos'}
-                      </span>
-                      {item.newCount > 0 ? (
-                        <span className="text-xs font-semibold text-brand-teal">
-                          {item.newCount}{' '}
-                          {item.newCount === 1 ? 'novo' : 'novos'}
-                        </span>
-                      ) : null}
-                    </span>
-                  </span>
-                  <ChevronRight
-                    className="size-5 flex-none text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <LoansEmpty
-            title="Nenhum pedido por enquanto"
-            description="Quando alguém curtir um livro seu de empréstimo, o pedido aparece aqui."
-          />
-        )
-      ) : sent.data?.items.length ? (
-        <ul className="flex flex-col gap-3" aria-label="Pedidos enviados">
-          {sent.data.items.map((item) => (
-            <li
-              className="flex items-center gap-3.5 rounded-3xl border p-3.5"
-              key={item.id}
-            >
-              <LoanBookCover url={item.book.coverUrl} />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <h2 className="truncate font-semibold">{item.book.title}</h2>
-                <p className="truncate text-sm text-muted-foreground">
-                  {item.owner.name}
-                </p>
-                <p
-                  className={cn(
-                    'text-sm',
-                    item.status === 'APPROVED'
-                      ? 'font-semibold text-brand-teal'
-                      : 'text-muted-foreground',
-                  )}
-                >
-                  {item.status === 'PENDING'
-                    ? `Aguardando ${item.owner.name.trim().split(/\s+/)[0]}`
-                    : item.status === 'APPROVED'
-                      ? 'Aprovado'
-                      : 'Emprestado para outra pessoa'}
-                </p>
-                {item.status === 'APPROVED' && item.conversationId ? (
-                  <Link
-                    className={buttonVariants({
-                      variant: 'outline',
-                      className: 'mt-1 self-start',
-                    })}
-                    to={generatePath(paths.conversation, {
-                      conversationId: item.conversationId,
-                    })}
-                  >
-                    Abrir conversa
-                  </Link>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <LoansEmpty
-          title="Você ainda não pediu nenhum livro"
-          description="Curta um livro de empréstimo na home para pedir."
-        />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <h2 className="truncate font-semibold">{item.book.title}</h2>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {item.owner.name}
+                    </p>
+                    <p
+                      className={cn(
+                        'text-sm',
+                        item.status === 'APPROVED'
+                          ? 'font-semibold text-brand-teal'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      {item.status === 'PENDING'
+                        ? `Aguardando ${item.owner.name.trim().split(/\s+/)[0]}`
+                        : item.status === 'APPROVED'
+                          ? 'Aprovado'
+                          : 'Emprestado para outra pessoa'}
+                    </p>
+                    {item.status === 'APPROVED' && item.conversationId ? (
+                      <Link
+                        className={buttonVariants({
+                          variant: 'outline',
+                          className: 'mt-1 self-start',
+                        })}
+                        to={generatePath(paths.conversation, {
+                          conversationId: item.conversationId,
+                        })}
+                      >
+                        Abrir conversa
+                      </Link>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <LoansEmpty
+              title="Você ainda não pediu nenhum livro"
+              description="Curta um livro de empréstimo na home para pedir."
+            />
+          )}
+        </>
       )}
     </div>
   )

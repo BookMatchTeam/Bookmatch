@@ -10,6 +10,7 @@ import type {
   ChatMessage,
   Conversation,
   ConversationSummary,
+  ExampleLoanApproval,
   ExampleTradeMatch,
   SendMessageInput,
 } from './conversations.types'
@@ -19,6 +20,8 @@ const MOCK_LATENCY_MS = 600
 
 /** Texto da prévia de uma conversa que só tem o aviso de match. */
 export const matchPreviewText = 'Deu match! Diga oi para combinar.'
+/** Prévia de uma conversa que só tem a mensagem de aprovação (RN-34). */
+const loanApprovedPreviewText = 'Empréstimo aprovado'
 
 /**
  * Conversas guardadas em memória: as mensagens enviadas e as conversas lidas
@@ -54,7 +57,10 @@ function summarize(conversation: Conversation): ConversationSummary {
             fromMe: lastMessage.fromMe,
           }
         : {
-            text: matchPreviewText,
+            text:
+              lastMessage?.kind === 'loan-approved'
+                ? loanApprovedPreviewText
+                : matchPreviewText,
             sentAt: lastMessage?.sentAt ?? new Date(0).toISOString(),
             fromMe: false,
           },
@@ -98,7 +104,7 @@ function summaryFromApi(row: ApiConversationSummary): ConversationSummary {
     lastMessage: {
       text:
         row.lastMessage.kind === 'LOAN_APPROVED'
-          ? 'Empréstimo aprovado'
+          ? loanApprovedPreviewText
           : row.lastMessage.kind === 'TRADE_MATCHED'
             ? matchPreviewText
             : (row.lastMessage.text ?? ''),
@@ -286,6 +292,45 @@ export function createExampleTradeConversation(
           partnerName: match.partner.name,
           myBookTitle: match.myBook.title,
           partnerBookTitle: match.partnerBook.title,
+        },
+      ],
+    },
+    ...mockConversations,
+  ]
+
+  return id
+}
+
+/**
+ * Cria a conversa de exemplo aberta pela aprovação de um pedido de exemplo,
+ * com a mensagem automática de aprovação do ponto de vista de quem empresta
+ * (emprestimo-livro RN-37). Fica só na memória da tela.
+ */
+export function createExampleLoanConversation(
+  approval: ExampleLoanApproval,
+): string {
+  const id = `exemplo-emprestimo-${crypto.randomUUID()}`
+
+  mockConversations = [
+    {
+      id,
+      partner: approval.partner,
+      deal: {
+        type: 'loan',
+        status: 'Aprovado',
+        book: approval.book,
+        detail: `${approval.loanDays} dias a partir da entrega`,
+      },
+      unreadCount: 0,
+      messages: [
+        {
+          id: `${id}-aprovado`,
+          kind: 'loan-approved',
+          sentAt: new Date().toISOString(),
+          myRole: 'LENDER',
+          loanDays: approval.loanDays,
+          partnerName: approval.partner.name,
+          bookTitle: approval.book.title,
         },
       ],
     },
