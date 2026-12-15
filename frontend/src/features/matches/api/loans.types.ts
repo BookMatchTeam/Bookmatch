@@ -21,28 +21,46 @@ export interface BookLoanRequest {
   seen: boolean
   requester: LoanRequester
 }
-export interface ReceivedLoans {
+export interface ReceivedLoanItem {
+  book: LoanBook
+  pendingCount: number
   newCount: number
-  items: {
-    book: LoanBook
-    pendingCount: number
-    newCount: number
-    latestRequesters: Requester[]
-  }[]
+  latestRequesters: Requester[]
+}
+/** Resposta de `GET /api/me/loan-requests/received`. */
+export interface ApiReceivedLoans {
+  newCount: number
+  items: ReceivedLoanItem[]
+}
+/** Aba Pedidos: os exemplos vêm antes dos livros reais (RN-37). */
+export interface ReceivedLoans {
+  /** Pedidos novos reais, para o badge da navegação. */
+  newCount: number
+  /** Pedidos novos reais e de exemplo, para o badge da aba. */
+  tabNewCount: number
+  items: (ReceivedLoanItem & { example: boolean })[]
+  realError: string | null
 }
 export interface BookLoans {
   book: LoanBook
   items: BookLoanRequest[]
 }
+export interface SentLoanItem {
+  id: string
+  status: 'PENDING' | 'APPROVED' | 'CLOSED'
+  createdAt: string
+  book: LoanBook
+  owner: { id: string; name: string }
+  conversationId: string | null
+}
+/** Resposta de `GET /api/me/loan-requests/sent`. */
+export interface ApiSentLoans {
+  items: SentLoanItem[]
+}
+/** Aba Enviados: os exemplos vêm antes dos pedidos reais (RN-38). */
 export interface SentLoans {
-  items: {
-    id: string
-    status: 'PENDING' | 'APPROVED' | 'CLOSED'
-    createdAt: string
-    book: LoanBook
-    owner: { id: string; name: string }
-    conversationId: string | null
-  }[]
+  items: (SentLoanItem & { example: boolean })[]
+  realError: string | null
 }
 export interface RequestedLoan {
   id: string

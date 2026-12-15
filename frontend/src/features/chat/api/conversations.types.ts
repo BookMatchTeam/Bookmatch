@@ -90,3 +90,10 @@ export interface ExampleTradeMatch {
   myBook: ChatBook
   partnerBook: ChatBook
 }
+
+/** Aprovação de exemplo que abre uma conversa de exemplo (emprestimo-livro RN-37). */
+export interface ExampleLoanApproval {
+  partner: ChatPartner
+  book: ChatBook
+  loanDays: number
+}
