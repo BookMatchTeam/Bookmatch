@@ -6,6 +6,7 @@ import {
 import { SessionTokenService } from '../../src/auth/infra/session/session-token.service.js';
 import { LOANS_GATEWAY } from '../../src/loans/infra/loans.tokens.js';
 import { CHAT_GATEWAY } from '../../src/chat/infra/chat.tokens.js';
+import type { LoanBook } from '../../src/loans/application/entities/loan-request.entity.js';
 
 const bookId = '0193c1a2-7b4e-7c10-9a2f-5d8e1f3b6a90';
 const requestId = '0193d0f1-2a3b-7c4d-8e5f-6a7b8c9d0e1f';
@@ -21,7 +22,7 @@ describe('Rotas de empréstimo e conversa (e2e)', () => {
     markSeen: vi.fn(),
     listSent: vi.fn(),
   };
-  const book = {
+  const book: LoanBook = {
     id: bookId,
     ownerId: 'owner',
     status: 'AVAILABLE',
@@ -145,7 +146,10 @@ describe('Rotas de empréstimo e conversa (e2e)', () => {
     loans.markSeen.mockResolvedValue(true);
     chat.markRead.mockResolvedValue(true);
     for (const [url, payload] of [
-      [`/api/me/books/${bookId}/loan-requests/seen`, { requestIds: [requestId] }],
+      [
+        `/api/me/books/${bookId}/loan-requests/seen`,
+        { requestIds: [requestId] },
+      ],
       [`/api/conversations/${conversationId}/read`, undefined],
     ] as const) {
       const res = await app.request({
@@ -183,9 +187,8 @@ describe('Rotas de empréstimo e conversa (e2e)', () => {
   });
   it('aprova o pedido e devolve a conversa aberta', async () => {
     loans.approveWithLockedBook.mockImplementation(async (_input, decide) => {
-      const { LoanRequest } = await import(
-        '../../src/loans/application/entities/loan-request.entity.js'
-      );
+      const { LoanRequest } =
+        await import('../../src/loans/application/entities/loan-request.entity.js');
       decide({
         request: LoanRequest.request({
           id: requestId,
