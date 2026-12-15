@@ -231,6 +231,22 @@ sobre esse livro, com o aviso "Empréstimo aprovado", e podem trocar mensagens.
 - **RN-36**: Se a lista de conversas reais falhar, a tela de Mensagens mostra
   as conversas de exemplo e o aviso "Não foi possível carregar suas conversas"
   com o botão "Tentar novamente".
+- **RN-37**: Para demonstração, a aba Pedidos mostra, antes dos livros reais,
+  o livro de exemplo "A hora da estrela" (21 dias), pedido por Marina Costa,
+  João Pereira e Paula Reis, dos quais dois são novos. A tela de quem pediu
+  funciona como a real: marca como vistos, mostra o perfil e aprova. Aprovar
+  um exemplo abre uma conversa de exemplo com a mensagem automática de
+  aprovação, e o livro sai da aba até recarregar a página. Os novos do
+  exemplo contam só no badge da aba, não no da navegação.
+- **RN-38**: Para demonstração, a aba Enviados mostra, antes dos pedidos
+  reais, três exemplos, um em cada estado: "Grande sertão: veredas" aguardando
+  Marina, "Ensaio sobre a cegueira" aprovado por Rafael Souza, com "Abrir
+  conversa" para a conversa de exemplo que já existe em Mensagens, e "O
+  cortiço" emprestado para outra pessoa.
+- **RN-39**: Exemplos de Pedidos e Enviados nunca chamam a API, como as
+  conversas de exemplo (RN-33). Se a lista real falhar, os exemplos continuam
+  na tela com o aviso "Não foi possível carregar seus pedidos" (ou "seus
+  pedidos enviados") e o botão "Tentar novamente".
 
 ## Fluxos
 
@@ -685,6 +701,10 @@ WebSocket no mesmo servidor da API (RN-35), detalhado no ADR-014 e no
 | CA-45 | Conversa real só com a mensagem automática | Clara vê a lista e abre a conversa | A prévia é "Empréstimo aprovado". O cabeçalho mostra "Bia Martins" e "Empréstimo · Torto arado", e o card mostra "Empréstimo", "Aprovado" e "30 dias a partir da entrega" | RN-34 |
 | CA-46 | A conversa aberta por Bia | Clara envia uma mensagem | A mensagem aparece para Clara na hora, e para Bia em tempo real, sem recarregar | RN-35 |
 | CA-47 | `GET /api/conversations` falha | Clara abre Mensagens | As conversas de exemplo aparecem, com "Não foi possível carregar suas conversas" e "Tentar novamente" | RN-36 |
+| CA-48 | Bia sem pedidos reais | Abre Matches > Pedidos | "A hora da estrela" de exemplo aparece com 3 pedidos e 2 novos, e o badge da aba mostra 2; o da navegação, não | RN-37 |
+| CA-49 | Pedido de exemplo aberto | Bia toca em "Emprestar" e confirma | Nenhuma chamada à API; abre a conversa de exemplo com a mensagem de aprovação, e o livro sai de Pedidos | RN-37, RN-39 |
+| CA-50 | Clara em Matches > Enviados | Abre a aba | Os três exemplos aparecem antes dos reais, e "Abrir conversa" do aprovado leva à conversa de exemplo | RN-38 |
+| CA-51 | `GET /api/me/loan-requests/sent` falha | Clara abre Enviados | Os exemplos aparecem com "Não foi possível carregar seus pedidos enviados" e "Tentar novamente" | RN-39 |
 
 ## Modelo de dados
 
