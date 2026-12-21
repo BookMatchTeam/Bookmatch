@@ -138,12 +138,24 @@ function BookPhotos({
 
   return (
     <>
-      <img
-        className="pointer-events-none absolute inset-0 size-full object-cover"
-        src={item.photos[current]}
-        alt={`Foto de ${item.title} tirada por ${ownerFirstName}`}
-        draggable={false}
-      />
+      {/* Todas as fotos ficam montadas, para já estarem baixadas quando a
+          pessoa tocar para trocar. Só a atual aparece. */}
+      {item.photos.map((photo, index) => (
+        <img
+          className={cn(
+            'pointer-events-none absolute inset-0 size-full object-cover',
+            index !== current && 'opacity-0',
+          )}
+          src={photo}
+          alt={
+            index === current
+              ? `Foto de ${item.title} tirada por ${ownerFirstName}`
+              : ''
+          }
+          draggable={false}
+          key={photo}
+        />
+      ))}
       <div className="absolute inset-x-0 top-0 h-24 bg-linear-to-b from-shelf-board/40 to-transparent" />
       <div className="absolute inset-x-4 top-2.5 flex gap-1" aria-hidden="true">
         {item.photos.map((photo, index) => (

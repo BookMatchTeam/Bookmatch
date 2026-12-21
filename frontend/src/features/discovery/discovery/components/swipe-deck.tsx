@@ -26,7 +26,6 @@ const DRAG_START_PX = 6
 const FLING_DISTANCE_PX = 520
 const FLING_DURATION_MS = 300
 const DOUBLE_TAP_MS = 320
-const PHOTO_TAP_DELAY_MS = 300
 const UNDO_TIMEOUT_MS = 5000
 /** Quantos cards depois do atual disparam o pedido da próxima página. */
 const LOAD_MORE_REMAINING = 3
@@ -148,7 +147,6 @@ export function SwipeDeck({
   const busyRef = useRef(false)
   const dragRef = useRef<DragState | null>(null)
   const lastTapRef = useRef(0)
-  const tapTimerRef = useRef<number>(undefined)
   const undoTimerRef = useRef<number>(undefined)
   const introTimerIdsRef = useRef<number[]>([])
   const introPlayingRef = useRef(false)
@@ -262,7 +260,6 @@ export function SwipeDeck({
       if (busyRef.current || !item) return
 
       stopIntro()
-      timers.clear(tapTimerRef.current)
       busyRef.current = true
       refocusRef.current = document.activeElement === currentRef.current
       paint(
@@ -322,11 +319,13 @@ export function SwipeDeck({
     })
   }
 
-  /** Toque simples troca a foto; dois toques seguidos curtem. */
+  /**
+   * Toque simples troca a foto na hora; dois toques seguidos curtem. A foto
+   * não espera o segundo toque, senão cada troca atrasaria o tempo do toque
+   * duplo.
+   */
   function handleTap(drag: DragState) {
     const now = Date.now()
-
-    timers.clear(tapTimerRef.current)
 
     if (now - lastTapRef.current < DOUBLE_TAP_MS) {
       lastTapRef.current = 0
@@ -340,11 +339,7 @@ export function SwipeDeck({
 
     const photoCount = current.photos.length
 
-    tapTimerRef.current = timers.set(() => {
-      if (busyRef.current) return
-
-      setPhotoIndex((value) => clamp(value + drag.side, 0, photoCount - 1))
-    }, PHOTO_TAP_DELAY_MS)
+    setPhotoIndex((value) => clamp(value + drag.side, 0, photoCount - 1))
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
